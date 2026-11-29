@@ -6,11 +6,14 @@ en DuckDB en memoria. No reconstruye el warehouse ni modifica `raw/` o `dw/`.
 
 **Estado:** implementación local, consultas parametrizadas BigQuery y tablas
 dbt `kpi_*` por contexto para todas las familias del dashboard, con paridad
-offline. Power BI consumirá las tablas `kpi_*` desde BigQuery. Las reglas siguientes son
-decisiones provisionales de implementación, revisables con el usuario/docente.
-No acreditan la migración de Looker, el consumo sin cálculos en Power BI ni
-validación cloud real. La integración anterior de Looker sigue operativa sin
-cambios. No se ejecutaron las consultas nuevas en BigQuery real.
+offline y validación real en BigQuery de las tablas `kpi_*` (ver
+[Validación](#validación)). Power BI consumirá esas tablas desde BigQuery.
+Las reglas siguientes son decisiones de implementación, revisables con el
+docente. No acreditan la migración de Looker ni el consumo sin cálculos en
+Power BI, todavía pendientes. La integración anterior de Looker sigue operativa
+sin cambios. Las consultas parametrizadas de `cloud/metricas.py` y
+`cloud/ranking_mensual.py` no se ejecutaron en BigQuery real; el dashboard
+usa las tablas `kpi_*`.
 
 ## Ejecutar
 
@@ -290,6 +293,18 @@ cálculo individual, las referencias históricas, que los contextos por canal
 conservan las sesiones del rango, la no aditividad de compradores y los
 rechazos de catálogos inválidos sin escribir salida.
 
-Quedan pendientes el `dbt build` real en BigQuery con las tablas `kpi_*`,
-el informe Power BI y su validación. Los modelos `looker_*` actuales siguen siendo fuentes de
+**Validación real en BigQuery (29/11/2026, commit `b440fa0`):** en el proyecto
+`marketing-513302` (US), `dbt build --select kpi_context_catalog+` cargó el seed
+(45 contextos), creó las seis tablas `kpi_*` y aprobó sus 20 pruebas, incluida
+`kpi_contracts` (`PASS=27 WARN=0 ERROR=0 SKIP=0`). El contexto histórico
+reproduce las referencias anteriores y 73.828 usuarios activos. Además, el
+contenido completo de `kpi_sales`, `kpi_sessions`, `kpi_nps`, `kpi_products` y
+`kpi_ranking` (747, 675, 675, 2.025 y 1.260 filas) coincide con
+`export_catalog.py` sobre `dw/`: huella MD5 de las filas ordenadas, con importes
+a 2 decimales y cocientes a 6. Para comparar, los once cocientes con empate
+exacto en el sexto decimal se redondean hacia arriba, igual que `FORMAT` de
+BigQuery. Los lotes diarios de 2026 cargados en cloud no afectan: todos los
+contextos terminan el 30/09/2025.
+
+Quedan pendientes el informe Power BI y su validación. Los modelos `looker_*` actuales siguen siendo fuentes de
 detalle de la integración anterior: no constituyen esta capa de resultados finales.

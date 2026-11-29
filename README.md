@@ -58,7 +58,9 @@ El dashboard se hará en Power BI importando desde BigQuery las tablas dbt `kpi_
 45 contextos (período × canal × provincia) definidos en `metrics/contextos.json`
 y calculados en SQL; Power BI no calcula KPIs. `python export_catalog.py --out
 metrics-output/catalogo` produce los mismos resultados en CSV locales.
-El `dbt build` real de esas tablas y el informe Power BI siguen pendientes.
+Las tablas `kpi_*` ya se construyeron y validaron en BigQuery: coinciden fila
+por fila con esos CSV (ver `METRICAS.md`, sección Validación). El informe
+Power BI sigue pendiente.
 
 El warehouse representa las 13 fuentes en seis dimensiones y seis hechos.
 Categorías y direcciones se integran en producto, tienda y provincia del pedido.
