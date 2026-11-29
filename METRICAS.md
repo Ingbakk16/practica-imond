@@ -4,12 +4,12 @@ Los KPIs se calculan en código versionado, no en la herramienta de BI.
 `calculate_metrics.py` ejecuta las consultas de `metrics/` sobre los CSV del DW
 en DuckDB en memoria. No reconstruye el warehouse ni modifica `raw/` o `dw/`.
 
-**Estado:** primera implementación local. Las reglas siguientes son decisiones
-provisionales de implementación, revisables con el usuario/docente. No acreditan
-la migración de Looker, el consumo sin cálculos en Power BI ni paridad cloud.
-La integración anterior de Looker sigue operativa sin cambios. El ranking también
-cuenta con consulta parametrizada BigQuery y paridad offline; no se ejecutó en
-BigQuery real.
+**Estado:** implementación local y consultas parametrizadas BigQuery para todas
+las familias del dashboard, con paridad offline. Las reglas siguientes son
+decisiones provisionales de implementación, revisables con el usuario/docente.
+No acreditan la migración de Looker, el consumo sin cálculos en Power BI ni
+validación cloud real. La integración anterior de Looker sigue operativa sin
+cambios. No se ejecutaron las consultas nuevas en BigQuery real.
 
 ## Ejecutar
 
@@ -128,6 +128,50 @@ en vivo requieren validar una solución de consultas parametrizadas en origen.
 La selección de contextos por familia y su comportamiento en Power BI siguen
 pendientes de prototipo; no conectar hechos para recalcular KPIs en el informe.
 
+## KPIs parametrizados en BigQuery
+
+`metrics/sales_bigquery.sql`, `sessions_bigquery.sql`, `nps_bigquery.sql`,
+`products_bigquery.sql` y `ranking_bigquery.sql` calculan las mismas familias y
+niveles que la versión local, sobre los marts de `ecobottle_analytics`.
+No se agregan tablas dbt estáticas por contexto: el cálculo se realiza al ejecutar
+las consultas parametrizadas, después de aplicar los filtros correspondientes.
+Los KPIs finales no se calculan en Looker, DAX ni Power Query.
+
+Preparar todas las consultas, **sin conexión ni credenciales**:
+
+```bash
+GCP_PROJECT_ID=demo-project python cloud/metricas.py --start 2024-01-01 --end 2024-01-31 --channel ONLINE --province BA --province CBA --product 2
+python -m unittest discover -s cloud/tests -p test_metric_queries.py -v
+```
+
+Requiere las dependencias de `cloud/requirements.txt`. El JSON preparado contiene
+SQL y parámetros tipados por consulta; solo incluye los parámetros que realmente
+aplican. Por ejemplo, sesiones recibe fechas, pero no canal/provincia/producto.
+
+**Solo si se autoriza la consulta real**, configurar el proyecto correcto, ADC,
+`BQ_LOCATION` y `BQ_MAX_BYTES_BILLED`, y agregar `--execute`. Se ejecutan seis
+SELECT: validación de filtros una vez y las cinco familias de métricas. Se reutiliza
+un cliente y los límites de `Config`; un filtro desconocido detiene el proceso
+antes de calcular indicadores. El límite de bytes se aplica a cada consulta:
+no es un presupuesto global para las seis.
+
+El JSON ejecutado agrupa las filas bajo `metrics.sales`, `metrics.sessions`,
+`metrics.nps`, `metrics.products` y `metrics.ranking`. Conserva `NULL` como `null`,
+importes como texto decimal exacto, cocientes como números, fechas ISO, contexto y
+origen. Las tarjetas y visuales deben seleccionar los niveles indicados en este
+contrato, sin recombinarlos ni calcular métricas nuevas en BI.
+
+Son consultas de solo lectura separadas, **no un snapshot atómico**. No utilizarlas
+como evidencia de conciliación durante una reconstrucción/carga concurrente:
+registrar un estado cloud estable y su alcance al validar realmente. No se
+publican resultados ni se actualiza automáticamente el dashboard.
+
+`cloud/tests/test_metric_queries.py` compara columnas, conteos, importes exactos,
+fechas, nulos y niveles de todas las familias con el cálculo local. Para los
+cocientes y promedios de punto flotante usa tolerancia absoluta de `1e-8`, sin
+redondear importes. Incluye histórico, enero, multiselección, meses parciales,
+anónimos, cierres nulos y ausencia de población.
+
 ## Ranking mensual en BigQuery
 
 `metrics/ranking_bigquery.sql` reproduce el contrato local directamente sobre los
@@ -180,7 +224,6 @@ Se conserva el total histórico de ARS 382.410.636,00, 10.998 pedidos, ticket
 ARS 34.770,93, ventas de líneas ARS 309.891.600,00, 3.077 usuarios identificados,
 70.751 sesiones anónimas, 3.083 respuestas y NPS 30,0 redondeado.
 
-El equivalente dbt/BigQuery del resto de los indicadores, la validación cloud real
-y la visualización final quedan pendientes. Los modelos `looker_*` actuales siguen
-siendo fuentes de detalle de la integración anterior: no constituyen esta capa de
-resultados finales.
+La validación cloud real, la selección de contextos y la visualización final
+quedan pendientes. Los modelos `looker_*` actuales siguen siendo fuentes de
+detalle de la integración anterior: no constituyen esta capa de resultados finales.

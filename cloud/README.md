@@ -139,6 +139,24 @@ Para conciliar: `python cloud/reconcile.py --database /ruta/a/warehouse.duckdb`,
 - Los tests dbt controlan las relaciones (BigQuery no aplica FK), unicidad, nulos, estados, puntajes, importes, miembros anónimos y conservación de filas.
 - No se necesitan buckets, streaming, dbt Cloud, modelos incrementales ni servicios de IA. Algunas dependencias del adaptador dbt incluyen clientes de otros servicios, pero este proyecto no los utiliza ni necesita habilitar sus APIs.
 
+## KPIs parametrizados (sin publicación)
+
+La [capa de métricas](../METRICAS.md#kpis-parametrizados-en-bigquery) calcula
+ventas, pedidos, ticket, compradores, sesiones, usuarios identificados, duración,
+productos, NPS y ranking con el mismo contrato local. Los KPIs finales se
+calculan en SQL sobre los marts de dbt, no en BI.
+
+```bash
+GCP_PROJECT_ID=demo-project python cloud/metricas.py --start 2024-01-01 --end 2024-01-31 --channel ONLINE --province BA --province CBA --product 2
+```
+
+El modo predeterminado solo prepara SQL/parámetros sin cliente ni conexión.
+`--execute` habilita seis SELECT con ADC y los límites de `Config`, sin cargar,
+materializar ni publicar resultados. El límite de bytes es por consulta, no por
+la ejecución completa. Las consultas separadas no garantizan un snapshot común:
+validar contra un warehouse estable, sin cargas/reconstrucciones concurrentes.
+Las pruebas de paridad son offline; la aceptación real sigue pendiente.
+
 ## Ranking mensual parametrizado (sin publicación)
 
 La [capa de métricas](../METRICAS.md#ranking-mensual-en-bigquery) incluye ranking
