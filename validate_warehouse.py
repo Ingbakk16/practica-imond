@@ -117,7 +117,7 @@ class Audit:
         ).fetchall()
         pks = [row for row in constraints if row[1] == "PRIMARY KEY"]
         fks = [row for row in constraints if row[1] == "FOREIGN KEY"]
-        self.check("PK en las doce tablas y 31 FK declaradas", len(pks) == 12 and len(fks) == 31)
+        self.check("PK en las doce tablas y 32 FK declaradas", len(pks) == 12 and len(fks) == 32)
 
         path = ROOT / "dw" / "modelo_estrella.md"
         text = path.read_text(encoding="utf-8") if path.is_file() else ""

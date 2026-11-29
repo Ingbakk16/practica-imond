@@ -5,8 +5,8 @@ CREATE TABLE dim_product (
     name        VARCHAR NOT NULL,
     category    VARCHAR,
     family      VARCHAR,
-    list_price  DECIMAL(12, 2),
-    status      VARCHAR NOT NULL
+    list_price  DECIMAL(12, 2) NOT NULL,
+    status      VARCHAR NOT NULL CHECK (status IN ('A', 'I'))
 );
 
 INSERT INTO dim_product
@@ -72,11 +72,18 @@ FROM raw.province;
 CREATE TABLE dim_customer (
     customer_key INTEGER PRIMARY KEY,
     customer_id  INTEGER UNIQUE,
-    email        VARCHAR,
+    email        VARCHAR UNIQUE CHECK (email IS NULL OR length(trim(email)) > 0),
     first_name   VARCHAR NOT NULL,
     last_name    VARCHAR,
-    status       VARCHAR,
-    created_at   TIMESTAMP
+    status       VARCHAR CHECK (status IN ('A', 'I')),
+    created_at   TIMESTAMP,
+    CHECK (
+        (customer_key = -1 AND customer_id IS NULL AND email IS NULL
+         AND last_name IS NULL AND status IS NULL AND created_at IS NULL)
+        OR
+        (customer_key > 0 AND customer_id IS NOT NULL AND email IS NOT NULL
+         AND last_name IS NOT NULL AND status IS NOT NULL AND created_at IS NOT NULL)
+    )
 );
 
 INSERT INTO dim_customer VALUES (-1, NULL, NULL, 'Desconocido', NULL, NULL, NULL);
@@ -94,7 +101,14 @@ CREATE TABLE dim_store (
     name          VARCHAR NOT NULL,
     address_id    INTEGER,
     city          VARCHAR,
-    province_code VARCHAR
+    province_code VARCHAR,
+    CHECK (
+        (store_key = -1 AND store_id IS NULL AND address_id IS NULL
+         AND city IS NULL AND province_code IS NULL)
+        OR
+        (store_key > 0 AND store_id IS NOT NULL AND address_id IS NOT NULL
+         AND city IS NOT NULL AND province_code IS NOT NULL)
+    )
 );
 
 INSERT INTO dim_store VALUES (-1, NULL, 'Sin tienda', NULL, NULL, NULL);

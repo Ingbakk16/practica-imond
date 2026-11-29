@@ -50,6 +50,58 @@ El importe del pago no representa ventas ni caja neta; los tiempos se expresan e
 Para cruzar hechos sin duplicar ventas, agregarlos primero a una fila por pedido.
 El diccionario completo del DW todavía está pendiente.
 
+### Restricciones del modelo local
+
+El DDL de DuckDB declara doce PK y 32 FK, incluida la relación de líneas con
+pedidos. Exige cantidades positivas y limita los estados de clientes/productos a
+`A`/`I`, los de pedidos a `CREATED`/`PAID`/`FULFILLED`/`CANCELLED`/`REFUNDED`,
+los de pagos a `PENDING`/`PAID`/`FAILED`/`REFUNDED` y los de envíos a
+`READY`/`SHIPPED`/`DELIVERED`/`CANCELLED`. Los métodos de pago admitidos son
+`CASH`, `CARD`, `TRANSFER` y `GATEWAY`. No se excluyen inactivos ni reembolsos.
+
+Los clientes reales requieren ID, email no vacío, nombre, apellido, estado y fecha
+de alta. El email es único por su valor exacto, sin normalizar mayúsculas ni
+espacios. Solo la fila desconocida (`customer_key = -1`) permite ID, email,
+apellido, estado y fecha de alta nulos. Las tiendas reales requieren ID,
+dirección, ciudad y provincia; esos campos son nulos solo en la fila
+`store_key = -1` («Sin tienda»). Los precios de lista son obligatorios.
+Categoría y familia siguen siendo opcionales por el aplanado mediante `LEFT JOIN`;
+las claves de negocio, SKU y códigos conservan sus restricciones de unicidad.
+
+Se mantienen opcionales el cierre de sesión, comentario NPS, referencia de pago,
+seguimiento de envío y fechas de pago/despacho/entrega, junto con sus claves de
+fecha y tiempos cuando no hay evento. Las sesiones anónimas conservan la clave
+`-1`: identifica ausencia de cliente, no una persona compartida.
+
+Estas restricciones corresponden al modelo local; BigQuery no las impone como
+DuckDB. Las pruebas de `dbt/models/marts/schema.yml` cubren las PK, FK, unicidad,
+nulabilidad obligatoria y dominios; `dbt/tests/warehouse_constraints.sql` cubre
+nulabilidad condicional, email no vacío, cantidad positiva y duración no negativa.
+`dbt/tests/session_customer_preservation.sql` comprueba la correspondencia de
+sesiones identificadas y anónimas con el origen.
+
+Para ejecutar los casos de rechazo y borde sin credenciales cloud:
+
+```bash
+python -m pip install -r cloud/requirements.txt
+python -m unittest discover -s cloud/tests -p test_warehouse_constraints.py -v
+```
+
+Estas pruebas construyen el modelo local y ejecutan los modelos dbt históricos,
+sus contratos y las macros genéricas de dbt en DuckDB en memoria. Incluyen datos
+inválidos, nulos opcionales, reembolsos, inactivos y anónimos, sin modificar `raw/`
+ni `dw/`. Forman parte de la suite offline del workflow de validación; no
+sustituyen la ejecución real de modelos y pruebas en BigQuery.
+
+Validación del refuerzo al 29/11/2026, sobre el commit `2ab06cf`: 91 pruebas
+offline aprobadas (84 cloud y 7 del generador), origen validado y construcción y
+auditoría local correctas. En BigQuery, `dbt run` ejecutó 29 modelos y `dbt test`
+aprobó 167 pruebas, sin errores, advertencias ni omisiones. No se modificaron
+los CSV históricos ni se cargaron fuentes o lotes nuevos.
+
+Los cambios de DDL se aplican al reconstruir con `run_sql.py`; no modifican una
+base ya creada.
+
 ### Referencias históricas para validar
 
 | Métrica | Valor |

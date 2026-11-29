@@ -112,7 +112,7 @@ SELECT CASE WHEN
     AND (SELECT COUNT(*) FROM fact_web_session WHERE duration_seconds < 0) = 0
     AND (SELECT COUNT(*) FROM fact_nps_response WHERE score NOT BETWEEN 0 AND 10) = 0
     AND (SELECT COUNT(*) FROM duckdb_constraints()
-         WHERE schema_name = 'main' AND constraint_type = 'FOREIGN KEY') = 31
+         WHERE schema_name = 'main' AND constraint_type = 'FOREIGN KEY') = 32
     THEN 'OK: hechos digitales, anónimos y claves foráneas'
     ELSE error('Sesiones/NPS: revisar filas, anónimos, duración o claves') END AS control_digital;
 
