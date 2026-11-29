@@ -209,6 +209,7 @@ __marimo__/
 # Data warehouse local (se regenera con run_sql.py)
 *.duckdb
 *.duckdb.wal
+/metrics-output/
 
 # Entorno virtual local
 marketing/

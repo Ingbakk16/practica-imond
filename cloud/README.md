@@ -139,6 +139,53 @@ Para conciliar: `python cloud/reconcile.py --database /ruta/a/warehouse.duckdb`,
 - Los tests dbt controlan las relaciones (BigQuery no aplica FK), unicidad, nulos, estados, puntajes, importes, miembros anónimos y conservación de filas.
 - No se necesitan buckets, streaming, dbt Cloud, modelos incrementales ni servicios de IA. Algunas dependencias del adaptador dbt incluyen clientes de otros servicios, pero este proyecto no los utiliza ni necesita habilitar sus APIs.
 
+## KPIs parametrizados (sin publicación)
+
+La [capa de métricas](../METRICAS.md#kpis-parametrizados-en-bigquery) calcula
+ventas, pedidos, ticket, compradores, sesiones, usuarios identificados, duración,
+productos, NPS y ranking con el mismo contrato local. Los KPIs finales se
+calculan en SQL sobre los marts de dbt, no en BI.
+
+```bash
+GCP_PROJECT_ID=demo-project python cloud/metricas.py --start 2024-01-01 --end 2024-01-31 --channel ONLINE --province BA --province CBA --product 2
+```
+
+El modo predeterminado solo prepara SQL/parámetros sin cliente ni conexión.
+`--execute` habilita seis SELECT con ADC y los límites de `Config`, sin cargar,
+materializar ni publicar resultados. El límite de bytes es por consulta, no por
+la ejecución completa. Las consultas separadas no garantizan un snapshot común:
+validar contra un warehouse estable, sin cargas/reconstrucciones concurrentes.
+Las pruebas de paridad son offline; la aceptación real sigue pendiente.
+
+## Tablas `kpi_*` para Power BI
+
+`dbt build` también carga el seed `kpi_context_catalog` (45 contextos,
+generado desde `metrics/contextos.json`) y materializa en `ecobottle_analytics`
+`kpi_contexts`, `kpi_sales`, `kpi_sessions`, `kpi_nps`, `kpi_products` y
+`kpi_ranking`, con sus pruebas. No requiere datasets ni permisos nuevos.
+Power BI importa esas tablas; ver el contrato de consumo en
+[METRICAS.md](../METRICAS.md#catálogo-de-contextos-y-tablas-kpi_-en-bigquery).
+La paridad con el cálculo local es offline (`cloud/tests/test_kpi_models.py`);
+el `dbt build` real con estos modelos sigue pendiente.
+
+## Ranking mensual parametrizado (sin publicación)
+
+La [capa de métricas](../METRICAS.md#ranking-mensual-en-bigquery) incluye ranking
+mensual con fecha, canal, provincia, top N y producto como destacado.
+Se calcula sobre el warehouse, no en la herramienta de BI ni sobre las tablas
+publicadas en Looker.
+
+```bash
+GCP_PROJECT_ID=demo-project python cloud/ranking_mensual.py --start 2024-01-01 --end 2024-01-31 --channel ONLINE --province BA --top-n 5
+```
+
+Por defecto solo imprime SQL y parámetros, sin cliente, autenticación ni consulta
+remota. `--execute` habilita dos SELECT de solo lectura, con ADC y los límites de
+`Config`; puede consumir crédito y no debe confundirse con un dry run.
+Las pruebas offline comparan el SQL de ambos motores en DuckDB. Todavía no hay
+evidencia de ejecución real del nuevo ranking en BigQuery ni conexión a Power BI.
+No se cambió el workflow cloud ni se retiró la publicación anterior.
+
 ## Aceptación de fase 2
 
 - [ ] Proyecto, permisos, ubicación y límites configurados por el propietario.

@@ -1,0 +1,38 @@
+version: 2
+models:
+  - name: kpi_contexts
+    description: "Catálogo del dashboard. periodo/canal/provincia identifican un único contexto; selección única en BI."
+    columns:
+      - name: context_id
+        data_tests: [unique, not_null]
+      - name: label
+        data_tests: [unique, not_null]
+  - name: kpi_sales
+    description: "Ventas de pedidos por contexto (incluye IVA/envío). Niveles total/month/province; no sumar niveles ni contextos."
+    columns: &context_fk
+      - name: context_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('kpi_contexts')", field: context_id}
+      - name: level
+        data_tests: [not_null]
+  - name: kpi_sessions
+    description: "Sesiones por contexto; solo filtra fecha. usuarios_activos sigue la fórmula de la consigna."
+    columns: *context_fk
+  - name: kpi_nps
+    description: "NPS por contexto; filtra fecha y canal. Escala -100 a 100, NULL sin respuestas."
+    columns: *context_fk
+  - name: kpi_products
+    description: "Ventas de líneas por contexto (sin IVA ni envío). Niveles total/month/product/month_product."
+    columns: *context_fk
+  - name: kpi_ranking
+    description: "Top N mensual por contexto; posiciones ya calculadas, no reordenar en BI."
+    columns:
+      - name: context_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('kpi_contexts')", field: context_id}
+      - name: posicion
+        data_tests: [not_null]

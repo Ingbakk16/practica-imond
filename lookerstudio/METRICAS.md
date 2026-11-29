@@ -3,6 +3,9 @@
 > Referencia del dashboard anterior. La entrega objetivo se migrará a Power BI;
 > estas fórmulas no son medidas DAX. El seguimiento está en `PLAN_CORRECCIONES.md`
 > en la raíz (documento interno local, excluido de Git).
+> No usar estas fórmulas para desarrollos nuevos. El contrato de reemplazo
+> calcula KPIs en código: [METRICAS.md](../METRICAS.md). La integración antigua
+> permanece sin cambios hasta validar su reemplazo.
 
 Crear estos campos calculados en su fuente correspondiente. Las fórmulas con
 agregaciones quedan en **Auto**. No usar el conteo de registros predeterminado

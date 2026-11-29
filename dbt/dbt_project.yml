@@ -12,3 +12,21 @@ models:
       +materialized: table
     presentation:
       +materialized: table
+    kpis:
+      +materialized: table
+seeds:
+  ecobottle:
+    kpi_context_catalog:
+      +column_types:
+        context_id: string
+        orden: int64
+        label: string
+        periodo: string
+        canal: string
+        provincia: string
+        start_date: date
+        end_date: date
+        channels: string
+        provinces: string
+        products: string
+        top_n: int64

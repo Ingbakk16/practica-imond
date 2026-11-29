@@ -42,6 +42,26 @@ el [modelo estrella](dw/modelo_estrella.md). No modificar los CSV de `raw/`.
 - Los lotes diarios son una extensión de demostración y no deben confundirse con el histórico.
 
 Consultas y controles: [sql/03_consultas.sql](sql/03_consultas.sql).
+La primera [capa de KPIs y filtros](METRICAS.md) calcula resultados finales en
+SQL/Python, sin fórmulas de negocio en BI:
+
+```bash
+python calculate_metrics.py --out metrics-output/historico
+python -m unittest discover -s tests -v
+```
+
+Lee los CSV existentes de `dw/`, no modifica las fuentes ni reconstruye el DW.
+Todas las familias del dashboard cuentan también con SQL parametrizado BigQuery
+y paridad offline; `cloud/metricas.py` prepara las consultas sin conectarse por
+defecto.
+El dashboard se hará en Power BI importando desde BigQuery las tablas dbt `kpi_*`:
+45 contextos (período × canal × provincia) definidos en `metrics/contextos.json`
+y calculados en SQL; Power BI no calcula KPIs. `python export_catalog.py --out
+metrics-output/catalogo` produce los mismos resultados en CSV locales.
+Las tablas `kpi_*` ya se construyeron y validaron en BigQuery: coinciden fila
+por fila con esos CSV (ver `METRICAS.md`, sección Validación). El informe
+Power BI sigue pendiente.
+
 El warehouse representa las 13 fuentes en seis dimensiones y seis hechos.
 Categorías y direcciones se integran en producto, tienda y provincia del pedido.
 Pagos y envíos conservan una fila por registro de origen y comparten las dimensiones
@@ -166,6 +186,7 @@ permisos, usar los CSV públicos de arriba.
 
 - Plan de correcciones y migración a Power BI: `PLAN_CORRECCIONES.md` (solo local, no incluido en el clon).
 - [Diccionario de datos del warehouse](DICCIONARIO_DATOS.md).
+- [Contrato de KPIs, filtros y exportación local](METRICAS.md).
 - [Diagrama de origen](assets/DER.png) y [modelo estrella actual](dw/modelo_estrella.md).
 - [Guía técnica cloud](cloud/README.md).
 - [Referencia de Looker Studio anterior a la migración](lookerstudio/README.md).
