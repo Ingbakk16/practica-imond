@@ -74,9 +74,26 @@ fecha y tiempos cuando no hay evento. Las sesiones anónimas conservan la clave
 `-1`: identifica ausencia de cliente, no una persona compartida.
 
 Estas restricciones corresponden al modelo local; BigQuery no las impone como
-DuckDB. La ampliación y alineación de pruebas dbt y los casos de rechazo del paso 2
-siguen pendientes. Los cambios de DDL se aplican al reconstruir con `run_sql.py`;
-no modifican una base ya creada.
+DuckDB. Las pruebas de `dbt/models/marts/schema.yml` cubren las PK, FK, unicidad,
+nulabilidad obligatoria y dominios; `dbt/tests/warehouse_constraints.sql` cubre
+nulabilidad condicional, email no vacío, cantidad positiva y duración no negativa.
+`dbt/tests/session_customer_preservation.sql` comprueba la correspondencia de
+sesiones identificadas y anónimas con el origen.
+
+Para ejecutar los casos de rechazo y borde sin credenciales cloud:
+
+```bash
+python -m pip install -r cloud/requirements.txt
+python -m unittest discover -s cloud/tests -p test_warehouse_constraints.py -v
+```
+
+Estas pruebas construyen el modelo local y ejecutan los modelos dbt históricos,
+sus contratos y las macros genéricas de dbt en DuckDB en memoria. Incluyen datos
+inválidos, nulos opcionales, reembolsos, inactivos y anónimos, sin modificar `raw/`
+ni `dw/`. Forman parte de la suite offline del workflow de validación. No
+sustituyen un `dbt build` real en BigQuery, todavía pendiente para este refuerzo.
+Los cambios de DDL se aplican al reconstruir con `run_sql.py`; no modifican una
+base ya creada.
 
 ### Referencias históricas para validar
 

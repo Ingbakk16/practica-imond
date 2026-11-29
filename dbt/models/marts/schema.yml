@@ -7,36 +7,77 @@ models:
         data_tests: [unique, not_null]
       - name: date_value
         data_tests: [unique, not_null]
+      - name: year
+        data_tests: [not_null]
+      - name: month
+        data_tests: [not_null]
+      - name: month_name
+        data_tests: [not_null]
+      - name: day
+        data_tests: [not_null]
+      - name: day_name
+        data_tests: [not_null]
   - name: dim_channel
     columns:
       - name: channel_key
         data_tests: [unique, not_null]
       - name: channel_id
         data_tests: [unique, not_null]
+      - name: code
+        data_tests: [unique, not_null]
+      - name: name
+        data_tests: [not_null]
   - name: dim_province
     columns:
       - name: province_key
         data_tests: [unique, not_null]
       - name: province_id
         data_tests: [unique, not_null]
+      - name: code
+        data_tests: [unique, not_null]
+      - name: name
+        data_tests: [not_null]
   - name: dim_product
     columns:
       - name: product_key
         data_tests: [unique, not_null]
       - name: product_id
         data_tests: [unique, not_null]
+      - name: sku
+        data_tests: [unique, not_null]
+      - name: name
+        data_tests: [not_null]
+      - name: list_price
+        data_tests: [not_null]
+      - name: status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [A, I]
   - name: dim_customer
     columns:
       - name: customer_key
         data_tests: [unique, not_null]
       - name: customer_id
         data_tests: [unique]
+      - name: email
+        data_tests: [unique]
+      - name: first_name
+        data_tests: [not_null]
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [A, I]
   - name: dim_store
     columns:
       - name: store_key
         data_tests: [unique, not_null]
       - name: store_id
         data_tests: [unique]
+      - name: name
+        data_tests: [not_null]
   - name: fact_sales_order
     description: Un pedido; venta_neta incluye IVA y envío solo para PAID/FULFILLED.
     columns:
@@ -48,6 +89,20 @@ models:
           - accepted_values:
               arguments:
                 values: [CREATED, PAID, FULFILLED, CANCELLED, REFUNDED]
+      - name: order_date
+        data_tests: [not_null]
+      - name: es_venta
+        data_tests: [not_null]
+      - name: subtotal
+        data_tests: [not_null]
+      - name: tax_amount
+        data_tests: [not_null]
+      - name: shipping_fee
+        data_tests: [not_null]
+      - name: total_amount
+        data_tests: [not_null]
+      - name: venta_neta
+        data_tests: [not_null]
       - name: date_key
         data_tests:
           - not_null
@@ -78,6 +133,18 @@ models:
     columns:
       - name: order_item_id
         data_tests: [unique, not_null]
+      - name: es_venta
+        data_tests: [not_null]
+      - name: quantity
+        data_tests: [not_null]
+      - name: unit_price
+        data_tests: [not_null]
+      - name: discount_amount
+        data_tests: [not_null]
+      - name: line_total
+        data_tests: [not_null]
+      - name: venta_neta
+        data_tests: [not_null]
       - name: order_id
         data_tests:
           - not_null
@@ -118,6 +185,12 @@ models:
     columns:
       - name: session_id
         data_tests: [unique, not_null]
+      - name: started_at
+        data_tests: [not_null]
+      - name: source
+        data_tests: [not_null]
+      - name: device
+        data_tests: [not_null]
       - name: date_key
         data_tests:
           - not_null
@@ -237,6 +310,8 @@ models:
     columns:
       - name: nps_id
         data_tests: [unique, not_null]
+      - name: responded_at
+        data_tests: [not_null]
       - name: score
         data_tests:
           - not_null
