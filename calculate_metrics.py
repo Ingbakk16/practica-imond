@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Calcula KPIs finales desde los CSV del DW, sin escribir en raw/ ni dw/."""
+from __future__ import annotations
+
+import argparse
+import csv
+from dataclasses import asdict, dataclass
+from datetime import date
+import hashlib
+import json
+from pathlib import Path
+import re
+
+import duckdb
+
+ROOT = Path(__file__).resolve().parent
+CONTRACT_VERSION = 1
+TABLES = (
+    "dim_channel", "dim_province", "dim_product", "fact_sales_order",
+    "fact_sales_order_item", "fact_web_session", "fact_nps_response",
+)
+FAMILIES = ("sales", "sessions", "nps", "products", "ranking")
+
+
+@dataclass(frozen=True)
+class Context:
+    start_date: date
+    end_date: date
+    channels: tuple[str, ...] = ()
+    provinces: tuple[str, ...] = ()
+    products: tuple[int, ...] = ()
+    top_n: int = 5
+
+    def __post_init__(self):
+        if self.start_date > self.end_date:
+            raise ValueError("La fecha inicial debe ser anterior o igual a la final.")
+        if not 1 <= self.top_n <= 100:
+            raise ValueError("top_n debe estar entre 1 y 100.")
+        for name in ("channels", "provinces", "products"):
+            object.__setattr__(self, name, tuple(sorted(set(getattr(self, name)))))
+
+    def parameters(self):
+        return {
+            "start_date": self.start_date, "end_date": self.end_date,
+            "channels": list(self.channels), "provinces": list(self.provinces),
+            "products": list(self.products), "top_n": self.top_n,
+        }
+
+    @property
+    def context_id(self):
+        payload = json.dumps(
+            {"contract_version": CONTRACT_VERSION, **asdict(self)},
+            default=str, sort_keys=True,
+        )
+        return hashlib.sha256(payload.encode()).hexdigest()[:16]
+
+
+def load_exports(con, directory: Path):
+    for table in TABLES:
+        path = directory / f"{table}.csv"
+        if not path.is_file():
+            raise ValueError(f"Falta {path}. Construir primero el warehouse.")
+        types = {"venta_neta": "DECIMAL(18,2)"} if table in (
+            "fact_sales_order", "fact_sales_order_item"
+        ) else None
+        con.read_csv(str(path), dtype=types).create_view(table)
+
+
+def validate_filters(con, context: Context):
+    for values, table, column in (
+        (context.channels, "dim_channel", "code"),
+        (context.provinces, "dim_province", "code"),
+        (context.products, "dim_product", "product_id"),
+    ):
+        available = {row[0] for row in con.execute(f"select {column} from {table}").fetchall()}
+        unknown = set(values) - available
+        if unknown:
+            raise ValueError(f"Filtro desconocido en {table}.{column}: {sorted(unknown)}")
+
+
+def calculate(con, context: Context):
+    validate_filters(con, context)
+    results = {}
+    for family in FAMILIES:
+        sql = (ROOT / "metrics" / f"{family}.sql").read_text(encoding="utf-8")
+        names = set(re.findall(r"\$([a-z_]+)", sql))
+        parameters = {key: value for key, value in context.parameters().items() if key in names}
+        cursor = con.execute(sql, parameters)
+        columns = [column[0] for column in cursor.description]
+        results[family] = [dict(zip(columns, row)) for row in cursor.fetchall()]
+    return results
+
+
+def export_results(results, context: Context, source_dir: Path, output: Path):
+    source_dir, output = source_dir.resolve(), output.resolve()
+    for protected in (ROOT / "raw", ROOT / "dw", source_dir):
+        if output == protected or protected in output.parents or output in protected.parents:
+            raise ValueError(f"La salida no puede solaparse con {protected}.")
+    if output.exists() and (not output.is_dir() or any(output.iterdir())):
+        raise ValueError("La salida debe ser una carpeta nueva o vacía; no se sobrescriben resultados.")
+    hashes = {
+        f"{table}.csv": hashlib.sha256((source_dir / f"{table}.csv").read_bytes()).hexdigest()
+        for table in TABLES
+    }
+    snapshot_id = hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
+    output.mkdir(parents=True, exist_ok=True)
+    for family, rows in results.items():
+        if rows:
+            columns = list(rows[0])
+        else:
+            columns = ["month_start", "product_id", "producto", "ventas_producto_ars",
+                       "posicion", "destacado"]
+        with (output / f"{family}.csv").open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.DictWriter(stream, fieldnames=["context_id", "snapshot_id", *columns])
+            writer.writeheader()
+            for row in rows:
+                writer.writerow({"context_id": context.context_id, "snapshot_id": snapshot_id, **row})
+    manifest = {
+        "contract_version": CONTRACT_VERSION,
+        "context_id": context.context_id, "snapshot_id": snapshot_id,
+        "context": asdict(context), "source": "warehouse_csv_snapshot",
+        "source_files_sha256": hashes,
+        "filter_scope": {
+            "sales": ["date", "channel", "province"],
+            "sessions": ["date"], "nps": ["date", "channel"],
+            "products": ["date", "channel", "province", "product"],
+            "ranking": ["date", "channel", "province"],
+        },
+        "null_encoding": "empty CSV field",
+    }
+    (output / "context.json").write_text(
+        json.dumps(manifest, default=str, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dw", type=Path, default=ROOT / "dw")
+    parser.add_argument("--start", type=date.fromisoformat, default=date(2024, 1, 1))
+    parser.add_argument("--end", type=date.fromisoformat, default=date(2025, 9, 30))
+    parser.add_argument("--channel", action="append", default=[])
+    parser.add_argument("--province", action="append", default=[])
+    parser.add_argument("--product", action="append", type=int, default=[])
+    parser.add_argument("--top-n", type=int, default=5)
+    parser.add_argument("--out", required=True, type=Path)
+    args = parser.parse_args()
+    try:
+        context = Context(args.start, args.end, tuple(args.channel), tuple(args.province),
+                          tuple(args.product), args.top_n)
+        with duckdb.connect(":memory:") as con:
+            load_exports(con, args.dw)
+            results = calculate(con, context)
+            export_results(results, context, args.dw, args.out)
+    except (ValueError, OSError, duckdb.Error) as error:
+        parser.exit(1, f"Error: {error}\n")
+    print(f"Contexto {context.context_id} exportado a {args.out}")
+
+
+if __name__ == "__main__":
+    main()
