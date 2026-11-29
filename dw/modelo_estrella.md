@@ -34,6 +34,7 @@ erDiagram
     dim_store ||--o{ fact_sales_order_item : "store_key"
     dim_store ||--o{ fact_shipment : "store_key"
     fact_sales_order ||--o{ fact_payment : "order_id"
+    fact_sales_order ||--o{ fact_sales_order_item : "order_id"
     fact_sales_order ||--o{ fact_shipment : "order_id"
     dim_channel {
         INTEGER channel_key PK
@@ -126,7 +127,7 @@ erDiagram
     }
     fact_sales_order_item {
         BIGINT order_item_id PK
-        BIGINT order_id
+        BIGINT order_id FK
         INTEGER date_key FK
         INTEGER channel_key FK
         INTEGER customer_key FK

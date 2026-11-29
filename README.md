@@ -50,6 +50,34 @@ El importe del pago no representa ventas ni caja neta; los tiempos se expresan e
 Para cruzar hechos sin duplicar ventas, agregarlos primero a una fila por pedido.
 El diccionario completo del DW todavía está pendiente.
 
+### Restricciones del modelo local
+
+El DDL de DuckDB declara doce PK y 32 FK, incluida la relación de líneas con
+pedidos. Exige cantidades positivas y limita los estados de clientes/productos a
+`A`/`I`, los de pedidos a `CREATED`/`PAID`/`FULFILLED`/`CANCELLED`/`REFUNDED`,
+los de pagos a `PENDING`/`PAID`/`FAILED`/`REFUNDED` y los de envíos a
+`READY`/`SHIPPED`/`DELIVERED`/`CANCELLED`. Los métodos de pago admitidos son
+`CASH`, `CARD`, `TRANSFER` y `GATEWAY`. No se excluyen inactivos ni reembolsos.
+
+Los clientes reales requieren ID, email no vacío, nombre, apellido, estado y fecha
+de alta. El email es único por su valor exacto, sin normalizar mayúsculas ni
+espacios. Solo la fila desconocida (`customer_key = -1`) permite ID, email,
+apellido, estado y fecha de alta nulos. Las tiendas reales requieren ID,
+dirección, ciudad y provincia; esos campos son nulos solo en la fila
+`store_key = -1` («Sin tienda»). Los precios de lista son obligatorios.
+Categoría y familia siguen siendo opcionales por el aplanado mediante `LEFT JOIN`;
+las claves de negocio, SKU y códigos conservan sus restricciones de unicidad.
+
+Se mantienen opcionales el cierre de sesión, comentario NPS, referencia de pago,
+seguimiento de envío y fechas de pago/despacho/entrega, junto con sus claves de
+fecha y tiempos cuando no hay evento. Las sesiones anónimas conservan la clave
+`-1`: identifica ausencia de cliente, no una persona compartida.
+
+Estas restricciones corresponden al modelo local; BigQuery no las impone como
+DuckDB. La ampliación y alineación de pruebas dbt y los casos de rechazo del paso 2
+siguen pendientes. Los cambios de DDL se aplican al reconstruir con `run_sql.py`;
+no modifican una base ya creada.
+
 ### Referencias históricas para validar
 
 | Métrica | Valor |
