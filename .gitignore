@@ -221,6 +221,7 @@ gha-creds-*.json
 
 # Documentos internos de desarrollo (no forman parte de la entrega)
 /PLAN_CORRECCIONES.md
+/COBERTURA_WAREHOUSE.md
 /ROADMAP.md
 /ROADMAP_BIGQUERY.md
 /PLAN_CIERRE.md

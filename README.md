@@ -42,6 +42,12 @@ el [modelo estrella](dw/modelo_estrella.md). No modificar los CSV de `raw/`.
 - Los lotes diarios son una extensión de demostración y no deben confundirse con el histórico.
 
 Consultas y controles: [sql/03_consultas.sql](sql/03_consultas.sql).
+El warehouse representa las 13 fuentes en seis dimensiones y seis hechos.
+Categorías y direcciones se integran en producto, tienda y provincia del pedido.
+Pagos y envíos conservan una fila por registro de origen y comparten las dimensiones
+del pedido. Sus fechas opcionales y tiempos sin evento quedan en `NULL`.
+El importe del pago no representa ventas ni caja neta; los tiempos se expresan en segundos.
+Para cruzar hechos sin duplicar ventas, agregarlos primero a una fila por pedido.
 El diccionario completo del DW todavía está pendiente.
 
 ### Referencias históricas para validar
@@ -58,6 +64,38 @@ El diccionario completo del DW todavía está pendiente.
 | NPS, redondeado a un decimal | 30,0 |
 
 Estas cifras corresponden únicamente al histórico, no al histórico más lotes diarios.
+
+## Consultar las tablas sin permisos de Google Cloud
+
+Los enlaces **CSV** permiten consultar o descargar las tablas históricas desde este
+repositorio público, sin cuenta de Google ni permisos sobre BigQuery. GitHub muestra
+los CSV como tablas cuando su tamaño lo permite; si no ofrece vista previa, usar
+**Raw** para abrir o descargar el archivo e importarlo en Excel o Power BI.
+
+| Dimensiones: acceso público | Hechos: acceso público |
+|---|---|
+| [dim_channel — CSV](dw/dim_channel.csv) | [fact_sales_order — CSV](dw/fact_sales_order.csv) |
+| [dim_customer — CSV](dw/dim_customer.csv) | [fact_sales_order_item — CSV](dw/fact_sales_order_item.csv) |
+| [dim_date — CSV](dw/dim_date.csv) | [fact_payment — CSV](dw/fact_payment.csv) |
+| [dim_product — CSV](dw/dim_product.csv) | [fact_shipment — CSV](dw/fact_shipment.csv) |
+| [dim_province — CSV](dw/dim_province.csv) | [fact_web_session — CSV](dw/fact_web_session.csv) |
+| [dim_store — CSV](dw/dim_store.csv) | [fact_nps_response — CSV](dw/fact_nps_response.csv) |
+
+Son datos sintéticos del período 01/01/2024–30/09/2025, reconstruidos con
+`run_sql.py` y conciliados con el alcance histórico de BigQuery. No son una vista
+en vivo: no incluyen lotes diarios ni se actualizan automáticamente cuando cambia
+BigQuery. La primera fila de cada CSV contiene los nombres de las columnas; sus
+tipos y relaciones están en el [modelo estrella](dw/modelo_estrella.md).
+
+### Acceso directo a BigQuery (opcional, requiere permisos)
+
+Quienes ya tengan permisos de lectura pueden abrir el
+[dataset del warehouse](https://console.cloud.google.com/bigquery?project=marketing-513302&p=marketing-513302&d=ecobottle_analytics&page=dataset),
+la tabla de [pagos](https://console.cloud.google.com/bigquery?project=marketing-513302&p=marketing-513302&d=ecobottle_analytics&t=fact_payment&page=table)
+o la de [envíos](https://console.cloud.google.com/bigquery?project=marketing-513302&p=marketing-513302&d=ecobottle_analytics&t=fact_shipment&page=table).
+Usar **Esquema** para ver columnas y tipos, y **Vista previa** para inspeccionar
+filas sin ejecutar una consulta. Este acceso sigue protegido; para consultar sin
+permisos, usar los CSV públicos de arriba.
 
 ## Estructura
 

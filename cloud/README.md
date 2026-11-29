@@ -2,7 +2,7 @@
 
 **Destino del dashboard: Power BI; migración pendiente.** El seguimiento está en `PLAN_CORRECCIONES.md` en la raíz (documento interno local, excluido de Git). Esta guía describe el código cloud existente, no certifica la configuración ni la operación actuales de la cuenta. La integración anterior de Looker todavía existe: cuando `LOOKER_PUBLISH_ENABLED=true`, la publicación se ejecuta después de las validaciones del workflow y conserva la última copia válida en `ecobottle_looker`. No repetir aprovisionamientos ni retirar componentes hasta revisar sus dependencias.
 
-Este circuito conserva la práctica local. Genera la base original con semilla 42, valida los CSV, carga las 13 fuentes una sola vez y construye las seis dimensiones y cuatro hechos con dbt Core. Admite lotes diarios manuales y programación (ver fase 4 abajo). Después publica Looker y ejecuta `verify_looker.py`: metadatos, KPIs históricos, validación de lotes y fecha esperada en runs programados. La entrega final utiliza exclusivamente Looker Studio.
+Este circuito conserva la práctica local. Genera la base original con semilla 42, valida los CSV, carga las 13 fuentes una sola vez y construye las seis dimensiones y seis hechos con dbt Core. Admite lotes diarios manuales y programación (ver fase 4 abajo). Después publica Looker y ejecuta `verify_looker.py`: metadatos, KPIs históricos, validación de lotes y fecha esperada en runs programados. Looker Studio es la integración anterior; la entrega objetivo se migrará a Power BI.
 
 ## 1. Preparar el proyecto una sola vez
 
@@ -133,7 +133,8 @@ Para conciliar: `python cloud/reconcile.py --database /ruta/a/warehouse.duckdb`,
 
 - Staging usa vistas sobre fuentes con esquemas explícitos del loader; no se autodetectan importes ni IDs.
 - Los IDs numéricos de origen son las claves estables de las dimensiones; no se recalculan con `ROW_NUMBER()`. Se conservan `*_id`, `*_key` y las filas `-1` de la práctica.
-- Las seis dimensiones y los cuatro hechos se reconstruyen como tablas. `dim_date` llega hasta la última fecha de actividad de pedidos, sesiones o respuestas, sin usar la fecha de hoy como límite histórico.
+- Las seis dimensiones y los seis hechos se reconstruyen como tablas. `dim_date` llega hasta la última fecha de actividad de pedidos, sesiones, respuestas, pagos, despachos o entregas, sin usar la fecha de hoy como límite histórico.
+- Pagos y envíos conservan su propio grano y comparten las dimensiones del pedido; no se suman como ventas. Ver [supuestos del modelo](../README.md#datos-y-reglas-principales). La conciliación incluye conteos y métricas de ambos hechos; su ejecución real en BigQuery debe verificarse después de desplegarlos.
 - Los horarios sin zona del origen permanecen como `DATETIME` de Argentina. No convertirlos implícitamente en timestamps UTC. Importes: `NUMERIC` de BigQuery; los valores conservan los centavos del origen.
 - Los tests dbt controlan las relaciones (BigQuery no aplica FK), unicidad, nulos, estados, puntajes, importes, miembros anónimos y conservación de filas.
 - No se necesitan buckets, streaming, dbt Cloud, modelos incrementales ni servicios de IA. Algunas dependencias del adaptador dbt incluyen clientes de otros servicios, pero este proyecto no los utiliza ni necesita habilitar sus APIs.

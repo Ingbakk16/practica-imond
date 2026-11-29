@@ -10,7 +10,7 @@ from config import Config
 
 
 FIRST_DAY = date(2025, 10, 1)
-MAX_DAYS = 7  # Keep a single cloud run bounded; recover larger gaps in stages.
+MAX_DAYS = 7
 
 
 def select_dates(start, end, *, scheduled=False, go_live=None, completed=(), today=None):
@@ -56,7 +56,6 @@ def main():
         parser.error("--go-live is only for scheduled runs")
     completed = set()
     if args.scheduled:
-        # Query only after the historical bootstrap and daily schema checks succeed.
         config = Config.from_env()
         rows = config.query(config.client(),
                             f"SELECT b.batch_id FROM `{config.project}.ecobottle_ops.daily_batches` b "

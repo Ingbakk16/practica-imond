@@ -16,8 +16,6 @@ from generate_raw import CITIES, FIRST_NAMES, LAST_NAMES, PRODUCTS, SHIPPING_FEE
 VERSION = 2
 FIRST_DAY = date(2025, 10, 1)
 MAX_ORDERS = 10000
-# Above every historical ID (the largest NPS ID is 13,000,003,082).
-# Do not change this namespace without migrating already-completed batches.
 FIRST_DAILY_ID = 20_000_000_000
 IDS_PER_DAY = 100_001
 HEADERS = {
@@ -45,11 +43,9 @@ def generate(day, seed, count, directory):
         raise ValueError("Output directory must be empty; refusing to overwrite a batch")
     directory.mkdir(parents=True, exist_ok=True)
     rng = random.Random(f"ecobottle-daily-v{VERSION}:{day.isoformat()}:{seed}")
-    # One namespace per date, 10 IDs per order per table. Separate from historical IDs.
     base = batch_base(day)
     rows = {name: [] for name in HEADERS}
     online = day.weekday() == 6 or (day.month, day.day) in {(1, 1), (5, 1), (12, 25)}
-    # Shops are closed on Sundays and the fixed holidays covered by the historical generator.
     for index in range(count):
         ident = base + index * 10
         store_id = rng.choice(list(STORES))

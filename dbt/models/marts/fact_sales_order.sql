@@ -1,4 +1,3 @@
--- Grain: one order, including non-sales. Revenue includes tax and shipping.
 select
     o.order_id, d.date_key, ch.channel_key, c.customer_key,
     coalesce(s.store_key, -1) as store_key, p.province_key,

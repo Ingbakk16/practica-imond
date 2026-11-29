@@ -1,4 +1,3 @@
--- Complete batches must be unique, preserve row counts and have matching payments.
 with complete as (
     select batch_id from {{ source('ops', 'daily_batches') }} where status = 'complete'
 ), issues as (

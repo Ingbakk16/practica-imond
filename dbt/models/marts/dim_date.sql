@@ -6,6 +6,12 @@ with bounds as (
         select date(started_at) from {{ ref('stg_web_session') }}
         union all
         select date(responded_at) from {{ ref('stg_nps_response') }}
+        union all
+        select date(paid_at) from {{ ref('stg_payment') }}
+        union all
+        select date(shipped_at) from {{ ref('stg_shipment') }}
+        union all
+        select date(delivered_at) from {{ ref('stg_shipment') }}
     )
 )
 select

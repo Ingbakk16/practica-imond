@@ -16,6 +16,7 @@ from generate_daily import FIRST_DAILY_ID
 TABLES = (
     "dim_date", "dim_channel", "dim_province", "dim_product", "dim_customer", "dim_store",
     "fact_sales_order", "fact_sales_order_item", "fact_web_session", "fact_nps_response",
+    "fact_payment", "fact_shipment",
 )
 
 
@@ -31,7 +32,8 @@ def queries(table, historical=False):
             return f" where customer_key < {FIRST_DAILY_ID}"
         if name.startswith("fact_"):
             key = {"fact_sales_order": "order_id", "fact_sales_order_item": "order_item_id",
-                   "fact_web_session": "session_id", "fact_nps_response": "nps_id"}[name]
+                   "fact_web_session": "session_id", "fact_nps_response": "nps_id",
+                   "fact_payment": "payment_id", "fact_shipment": "shipment_id"}[name]
             return f" where {key} < {FIRST_DAILY_ID}"
         return ""
     counts = " union all ".join(f"select '{name}' as name, count(*) as row_count from {table(name)}{scope(name)}" for name in TABLES)
@@ -39,8 +41,25 @@ def queries(table, historical=False):
     items_scope = f"where f.order_item_id < {FIRST_DAILY_ID}" if historical else ""
     sessions_scope = f"where f.session_id < {FIRST_DAILY_ID}" if historical else ""
     nps_scope = f"where f.nps_id < {FIRST_DAILY_ID}" if historical else ""
+    payments_scope = f"where f.payment_id < {FIRST_DAILY_ID}" if historical else ""
+    shipments_scope = f"where f.shipment_id < {FIRST_DAILY_ID}" if historical else ""
+    order_month = "substr(cast(f.order_date_key as string), 1, 6)"
     return {
         "table_counts": counts + " order by name",
+        "monthly_payments": f"""
+            select {order_month} as month, f.method, f.status, count(*) as payments,
+                sum(f.amount) as amount, count(f.paid_at) as dated_payments,
+                sum(f.payment_delay_seconds) as payment_delay_seconds
+            from {table('fact_payment')} as f
+            {payments_scope}
+            group by month, f.method, f.status order by month, f.method, f.status""",
+        "monthly_shipments": f"""
+            select {order_month} as month, f.carrier, f.status, count(*) as shipments,
+                count(f.shipped_at) as dispatched, count(f.delivered_at) as delivered,
+                sum(f.delivery_seconds) as delivery_seconds
+            from {table('fact_shipment')} as f
+            {shipments_scope}
+            group by month, f.carrier, f.status order by month, f.carrier, f.status""",
         "monthly_sales": f"""
             select {month} as month, c.code, count(*) as orders,
                 sum(case when f.es_venta then 1 else 0 end) as sales,

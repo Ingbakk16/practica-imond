@@ -1,35 +1,10 @@
--- =====================================================================
--- 01_dimensiones.sql — Tablas de DIMENSIONES del modelo estrella
--- =====================================================================
--- Para cada dimensión:
---   1. CREATE TABLE con sus columnas, tipos y PRIMARY KEY.
---   2. INSERT INTO ... SELECT para cargarla desde las tablas de origen.
---
--- Las tablas de origen (los CSV de raw/) están en el esquema raw:
---     FROM raw.product
--- Para ver qué columnas y tipos tiene una:  DESCRIBE raw.product;
--- Para explorarlas antes de escribir nada:  python run_sql.py --explorar
--- =====================================================================
-
-
--- ---------------------------------------------------------------------
--- Producto: una fila por producto, con la jerarquía aplanada.
--- ---------------------------------------------------------------------
--- En raw/ la categoría está en otra tabla y tiene jerarquía
--- (Bottles -> Classic / Sport). En la dimensión la "aplanamos":
--- cada producto queda en una sola fila con su categoría y su familia.
---
--- product_key es la clave SUBROGADA: un número propio del data warehouse.
--- product_id es la clave NATURAL: el ID que viene del sistema de origen.
--- Las tablas de hechos usan product_key; product_id sirve para encontrarla.
-
 CREATE TABLE dim_product (
     product_key INTEGER PRIMARY KEY,
     product_id  INTEGER NOT NULL UNIQUE,
     sku         VARCHAR NOT NULL UNIQUE,
     name        VARCHAR NOT NULL,
-    category    VARCHAR,             -- Classic / Sport
-    family      VARCHAR,             -- Bottles
+    category    VARCHAR,
+    family      VARCHAR,
     list_price  DECIMAL(12, 2),
     status      VARCHAR NOT NULL
 );
@@ -45,15 +20,12 @@ SELECT
     CAST(p.list_price AS DECIMAL(12, 2)),
     p.status
 FROM raw.product AS p
-LEFT JOIN raw.product_category AS c ON c.category_id = p.category_id   -- categoría
-LEFT JOIN raw.product_category AS f ON f.category_id = c.parent_id;    -- familia (categoría padre)
+LEFT JOIN raw.product_category AS c ON c.category_id = p.category_id
+LEFT JOIN raw.product_category AS f ON f.category_id = c.parent_id;
 
 
--- ---------------------------------------------------------------------
--- Fecha: una fila por día del período de análisis (639 días).
--- ---------------------------------------------------------------------
 CREATE TABLE dim_date (
-    date_key   INTEGER PRIMARY KEY,   -- YYYYMMDD
+    date_key   INTEGER PRIMARY KEY,
     date_value DATE NOT NULL UNIQUE,
     year       INTEGER NOT NULL,
     month      INTEGER NOT NULL,
@@ -74,9 +46,6 @@ SELECT
 FROM range(DATE '2024-01-01', DATE '2025-10-01', INTERVAL 1 DAY) AS days(day_value);
 
 
--- ---------------------------------------------------------------------
--- Catálogos: claves sustitutas estables según la clave natural.
--- ---------------------------------------------------------------------
 CREATE TABLE dim_channel (
     channel_key INTEGER PRIMARY KEY,
     channel_id  INTEGER NOT NULL UNIQUE,
@@ -100,10 +69,6 @@ SELECT ROW_NUMBER() OVER (ORDER BY province_id), province_id, code, name
 FROM raw.province;
 
 
--- ---------------------------------------------------------------------
--- Cliente: conservar inactivos para analizar sus compras históricas.
--- La fila -1 permitirá conservar sesiones y respuestas NPS anónimas.
--- ---------------------------------------------------------------------
 CREATE TABLE dim_customer (
     customer_key INTEGER PRIMARY KEY,
     customer_id  INTEGER UNIQUE,
@@ -123,10 +88,6 @@ SELECT
 FROM raw.customer;
 
 
--- ---------------------------------------------------------------------
--- Tienda: -1 es "Sin tienda" (canal ONLINE), no una tienda faltante.
--- La ciudad y provincia describen la ubicación física de la tienda.
--- ---------------------------------------------------------------------
 CREATE TABLE dim_store (
     store_key     INTEGER PRIMARY KEY,
     store_id      INTEGER UNIQUE,

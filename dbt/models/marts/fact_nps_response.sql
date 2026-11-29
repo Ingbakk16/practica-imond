@@ -1,4 +1,3 @@
--- Grain: one response, dated by response time; no order attribution.
 select
     n.nps_id, d.date_key, ch.channel_key,
     case when n.customer_id is null then -1 else c.customer_key end as customer_key,

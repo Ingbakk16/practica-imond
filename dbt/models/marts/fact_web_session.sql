@@ -1,4 +1,3 @@
--- Grain: one session, dated by its start; missing end means unknown duration.
 select
     s.session_id, d.date_key,
     case when s.customer_id is null then -1 else c.customer_key end as customer_key,

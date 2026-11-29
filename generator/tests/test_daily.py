@@ -36,7 +36,7 @@ class DailyTests(unittest.TestCase):
         for table in HEADERS:
             self.assertEqual((left / f"{table}.csv").read_bytes(), (right / f"{table}.csv").read_bytes())
         with self.assertRaises(ValueError):
-            generate(day, 42, 100, left)  # never overwrite existing outputs
+            generate(day, 42, 100, left)
 
     def test_sunday_online_with_sessions_and_ready_shipments(self):
         folder = self.root / "sunday"

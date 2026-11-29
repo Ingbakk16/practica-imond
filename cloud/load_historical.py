@@ -13,7 +13,6 @@ from google.cloud import bigquery
 from config import Config
 
 
-# Explicit CSV order and types. Local Argentina times remain DATETIME, not UTC.
 SCHEMAS = {
     "address": "address_id:INTEGER line1:STRING line2:STRING city:STRING province_id:INTEGER postal_code:STRING country_code:STRING created_at:DATETIME",
     "channel": "channel_id:INTEGER code:STRING name:STRING",
@@ -56,7 +55,6 @@ def load(directory, config):
     serialized = json.dumps(files, sort_keys=True)
     fingerprint = hashlib.sha256(serialized.encode()).hexdigest()
     client = config.client()
-    # Provision datasets manually, so this identity needs no project-wide admin role.
     for name in ("ecobottle_raw", "ecobottle_analytics", "ecobottle_ops"):
         dataset = client.get_dataset(f"{config.project}.{name}")
         if dataset.location.lower() != config.location.lower():
@@ -83,14 +81,12 @@ def load(directory, config):
         if existing[0].status != "loading":
             raise ValueError("Unexpected bootstrap status; investigate before loading.")
     else:
-        # A marker table without a row is safe only before any source table was loaded.
         if list(client.list_tables(f"{config.project}.ecobottle_raw")):
             raise ValueError("Missing bootstrap state with existing raw tables; refusing to overwrite.")
         config.query(client, f"INSERT INTO `{marker_id}` VALUES (@fingerprint, @manifest, 'loading', NULL)", [
             bigquery.ScalarQueryParameter("fingerprint", "STRING", fingerprint),
             bigquery.ScalarQueryParameter("manifest", "STRING", serialized),
         ])
-    # Only an unfinished, matching bootstrap may replace its own partial tables.
     for table, info in files.items():
         table_id = f"{config.project}.ecobottle_raw.{table}"
         with (directory / f"{table}.csv").open("rb") as file:

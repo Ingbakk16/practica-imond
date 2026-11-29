@@ -1,22 +1,7 @@
--- =====================================================================
--- 03_consultas.sql — Consultas para revisar el modelo y calcular KPIs
--- =====================================================================
--- Cada SELECT de este archivo se muestra en la terminal al ejecutar
--- run_sql.py. Usalo para:
---   * comprobar que las tablas se cargaron bien (cantidad de filas, nulos...)
---   * escribir las consultas clave de los KPIs que pide la consigna
---     (ventas, usuarios activos, ticket promedio, NPS, ventas por provincia,
---     ranking mensual por producto) usando las tablas del modelo estrella.
--- =====================================================================
-
-
--- Ejemplo: revisar la dimensión producto
 SELECT product_key, name, category, family, list_price
 FROM dim_product
 ORDER BY product_key;
 
-
--- Controles: si alguno falla, error() detiene la carga antes de exportar a dw/.
 
 SELECT CASE WHEN
     (SELECT COUNT(*) FROM dim_date) = 639
@@ -45,7 +30,6 @@ SELECT CASE WHEN
     THEN 'OK: granos de pedidos e ítems'
     ELSE error('Hechos: revisar recuentos, estados o tienda online') END AS control_granos;
 
--- Cada ítem mantiene el mismo contexto dimensional y estado que su pedido.
 SELECT CASE WHEN COUNT(*) = 0 THEN 'OK: ítems asociados a pedidos'
     ELSE error('Ítems: pedido ausente o dimensiones/estado inconsistentes') END AS control_items
 FROM fact_sales_order_item AS i
@@ -54,7 +38,6 @@ WHERE o.order_id IS NULL OR i.date_key <> o.date_key OR i.channel_key <> o.chann
    OR i.customer_key <> o.customer_key OR i.store_key <> o.store_key
    OR i.province_key <> o.province_key OR i.es_venta <> o.es_venta;
 
--- La suma de líneas concilia con el subtotal SIN duplicar el total del pedido.
 WITH lines AS (
     SELECT order_id, COUNT(*) AS line_count, SUM(line_total) AS subtotal,
            SUM(venta_neta) AS venta_neta
@@ -78,9 +61,6 @@ SELECT CASE WHEN
     THEN 'OK: ventas del corte y estados'
     ELSE error('Ventas: totales o reglas de inclusión distintos del origen') END AS control_ventas;
 
--- Unir pedidos con ítems SOLO después de agruparlos a una fila por pedido.
--- Si se sumara o.venta_neta directamente en el join con líneas, se duplicaría
--- el total de los 2.604 pedidos que tienen dos ítems.
 WITH item_counts AS (
     SELECT order_id, COUNT(*) AS line_count
     FROM fact_sales_order_item GROUP BY order_id
@@ -96,7 +76,6 @@ SELECT CASE WHEN
     THEN 'OK: total por pedido no multiplicado por sus ítems'
     ELSE error('Grano: al unir hechos se duplicó o se perdió un pedido') END AS control_union;
 
--- Conciliar los 21 meses con raw, sumando el total solo a grano de pedido.
 WITH origin AS (
     SELECT DATE_TRUNC('month', order_date) AS month_start,
            COUNT(*) AS orders, CAST(SUM(total_amount) AS DECIMAL(18, 2)) AS sales
@@ -121,7 +100,6 @@ SELECT CASE WHEN COUNT(*) = 21
     ELSE error('Ventas mensuales: discrepancia entre raw y fact_sales_order') END AS control_meses
 FROM comparison;
 
--- Fases 4 y 5: filas, claves y relaciones opcionales de sesiones y NPS.
 SELECT CASE WHEN
     (SELECT COUNT(*) FROM fact_web_session) = 100363
     AND (SELECT COUNT(*) FROM fact_nps_response) = 3083
@@ -134,12 +112,10 @@ SELECT CASE WHEN
     AND (SELECT COUNT(*) FROM fact_web_session WHERE duration_seconds < 0) = 0
     AND (SELECT COUNT(*) FROM fact_nps_response WHERE score NOT BETWEEN 0 AND 10) = 0
     AND (SELECT COUNT(*) FROM duckdb_constraints()
-         WHERE schema_name = 'main' AND constraint_type = 'FOREIGN KEY') = 16
+         WHERE schema_name = 'main' AND constraint_type = 'FOREIGN KEY') = 31
     THEN 'OK: hechos digitales, anónimos y claves foráneas'
     ELSE error('Sesiones/NPS: revisar filas, anónimos, duración o claves') END AS control_digital;
 
--- Una clave -1 corresponde únicamente a un customer_id nulo en raw.
--- Verificar también fecha, canal y atributos conservados en los hechos.
 SELECT CASE WHEN
     (SELECT COUNT(*) FROM raw.web_session AS r
      LEFT JOIN fact_web_session AS s ON s.session_id = r.session_id
@@ -162,7 +138,6 @@ SELECT CASE WHEN
     THEN 'OK: fechas y clientes anónimos fieles al origen'
     ELSE error('Sesiones/NPS: hay filas faltantes o relaciones incorrectas') END AS control_origen_digital;
 
--- Conteo auditable de cada tabla del warehouse.
 SELECT 'dim_date' AS tabla, COUNT(*) AS filas FROM dim_date
 UNION ALL SELECT 'dim_channel', COUNT(*) FROM dim_channel
 UNION ALL SELECT 'dim_province', COUNT(*) FROM dim_province
@@ -173,9 +148,10 @@ UNION ALL SELECT 'fact_sales_order', COUNT(*) FROM fact_sales_order
 UNION ALL SELECT 'fact_sales_order_item', COUNT(*) FROM fact_sales_order_item
 UNION ALL SELECT 'fact_web_session', COUNT(*) FROM fact_web_session
 UNION ALL SELECT 'fact_nps_response', COUNT(*) FROM fact_nps_response
+UNION ALL SELECT 'fact_payment', COUNT(*) FROM fact_payment
+UNION ALL SELECT 'fact_shipment', COUNT(*) FROM fact_shipment
 ORDER BY tabla;
 
--- Reconciliar por mes el número de sesiones, usuarios identificados y anónimas.
 WITH origin AS (
     SELECT DATE_TRUNC('month', started_at) AS month_start, COUNT(*) AS sessions,
            COUNT(DISTINCT customer_id) AS active_users,
@@ -196,7 +172,6 @@ SELECT CASE WHEN COUNT(*) = 21 AND COUNT(*) FILTER (WHERE
     ELSE error('Sesiones: discrepancia mensual frente a raw') END AS control_sesiones
 FROM origin AS o FULL OUTER JOIN warehouse AS w USING (month_start);
 
--- Comparar NPS por mes y canal usando los recuentos, antes de dividir.
 WITH origin AS (
     SELECT DATE_TRUNC('month', responded_at) AS month_start, channel_id,
            COUNT(*) AS responses, COUNT(*) FILTER (WHERE score >= 9) AS promoters,
@@ -221,7 +196,6 @@ SELECT CASE WHEN COUNT(*) = 42 AND COUNT(*) FILTER (WHERE
 FROM origin AS o FULL OUTER JOIN warehouse AS w
     ON w.month_start = o.month_start AND w.channel_id = o.channel_id;
 
--- El ranking usa line_total sin IVA ni envío, igual que validate_raw.py.
 WITH origin AS (
     SELECT DATE_TRUNC('month', o.order_date) AS month_start, i.product_id,
            CAST(SUM(i.line_total) AS DECIMAL(18, 2)) AS sales
@@ -244,7 +218,6 @@ SELECT CASE WHEN COUNT(*) = 42 AND COUNT(*) FILTER (WHERE
 FROM origin AS o FULL OUTER JOIN warehouse AS w
     ON w.month_start = o.month_start AND w.product_id = o.product_id;
 
--- Ventas, pedidos, ticket y clientes compradores: grano de un pedido.
 SELECT d.year, d.month, COUNT(*) AS pedidos, SUM(o.venta_neta) AS ventas_ars,
        ROUND(SUM(o.venta_neta) / COUNT(*), 2) AS ticket_promedio_ars,
        COUNT(DISTINCT o.customer_key) AS clientes_compradores
@@ -254,7 +227,6 @@ WHERE o.es_venta
 GROUP BY d.year, d.month
 ORDER BY d.year, d.month;
 
--- Ventas por canal y provincia de destino del pedido (IVA y envío incluidos).
 SELECT ch.code AS canal, p.code AS provincia, COUNT(*) AS pedidos,
        SUM(o.venta_neta) AS ventas_ars
 FROM fact_sales_order AS o
@@ -263,7 +235,6 @@ JOIN dim_province AS p ON p.province_key = o.province_key
 WHERE o.es_venta
 GROUP BY ch.code, p.code ORDER BY ch.code, p.code;
 
--- Ranking mensual de productos: venta de línea sin IVA ni envío.
 WITH sales AS (
     SELECT d.year, d.month, p.name AS producto, p.product_id,
            SUM(i.venta_neta) AS ventas_ars
@@ -277,8 +248,6 @@ SELECT year, month, producto, ventas_ars,
                           ORDER BY ventas_ars DESC, product_id) AS posicion
 FROM sales ORDER BY year, month, posicion;
 
--- Usuarios activos = clientes identificados con sesión iniciada en el mes.
--- Sesiones anónimas no se interpretan como usuarios únicos.
 SELECT d.year, d.month, COUNT(*) AS sesiones,
        COUNT(DISTINCT NULLIF(s.customer_key, -1)) AS usuarios_activos,
        COUNT(*) FILTER (WHERE s.customer_key = -1) AS sesiones_anonimas
@@ -286,13 +255,39 @@ FROM fact_web_session AS s
 JOIN dim_date AS d ON d.date_key = s.date_key
 GROUP BY d.year, d.month ORDER BY d.year, d.month;
 
--- AVG ignora los NULL: las sesiones sin cierre no sesgan la duración media.
+SELECT CASE WHEN NOT EXISTS (
+    SELECT payment_id, order_id, method, status, amount, paid_at, transaction_ref FROM fact_payment
+    EXCEPT ALL
+    SELECT payment_id, order_id, method, status, CAST(amount AS DECIMAL(12, 2)), paid_at, transaction_ref FROM raw.payment
+) AND NOT EXISTS (
+    SELECT payment_id, order_id, method, status, CAST(amount AS DECIMAL(12, 2)), paid_at, transaction_ref FROM raw.payment
+    EXCEPT ALL
+    SELECT payment_id, order_id, method, status, amount, paid_at, transaction_ref FROM fact_payment
+) THEN 'OK: pagos conservados' ELSE error('Pagos diferentes del origen') END AS control_pagos;
+
+SELECT CASE WHEN NOT EXISTS (
+    SELECT shipment_id, order_id, carrier, tracking_number, status, shipped_at, delivered_at FROM fact_shipment
+    EXCEPT ALL
+    SELECT shipment_id, order_id, carrier, tracking_number, status, shipped_at, delivered_at FROM raw.shipment
+) AND NOT EXISTS (
+    SELECT shipment_id, order_id, carrier, tracking_number, status, shipped_at, delivered_at FROM raw.shipment
+    EXCEPT ALL
+    SELECT shipment_id, order_id, carrier, tracking_number, status, shipped_at, delivered_at FROM fact_shipment
+) THEN 'OK: envíos conservados' ELSE error('Envíos diferentes del origen') END AS control_envios;
+
+SELECT method, status, COUNT(*) AS pagos, SUM(amount) AS importe_registrado_ars,
+       COUNT(paid_at) AS pagos_con_fecha, AVG(payment_delay_seconds) AS demora_media_segundos
+FROM fact_payment GROUP BY method, status ORDER BY method, status;
+
+SELECT carrier, status, COUNT(*) AS envios, COUNT(delivered_at) AS entregados,
+       AVG(delivery_seconds) / 86400.0 AS dias_medios_desde_despacho
+FROM fact_shipment GROUP BY carrier, status ORDER BY carrier, status;
+
 SELECT source, device, COUNT(*) AS sesiones,
        COUNT(duration_seconds) AS sesiones_con_cierre,
        ROUND(AVG(duration_seconds), 1) AS duracion_media_segundos
 FROM fact_web_session GROUP BY source, device ORDER BY source, device;
 
--- NPS global y por canal: pasivos (7-8) quedan en el denominador.
 SELECT CASE WHEN GROUPING(ch.code) = 1 THEN 'TOTAL' ELSE ch.code END AS canal,
        COUNT(*) AS respuestas,
        COUNT(*) FILTER (WHERE n.score >= 9) AS promotores,
@@ -304,7 +299,6 @@ FROM fact_nps_response AS n
 JOIN dim_channel AS ch ON ch.channel_key = n.channel_key
 GROUP BY ROLLUP(ch.code) ORDER BY GROUPING(ch.code) DESC, canal;
 
--- NPS mensual por fecha de respuesta; nunca por fecha de compra.
 SELECT d.year, d.month, COUNT(*) AS respuestas,
        ROUND(100.0 * (COUNT(*) FILTER (WHERE n.score >= 9)
            - COUNT(*) FILTER (WHERE n.score <= 6)) / COUNT(*), 1) AS nps

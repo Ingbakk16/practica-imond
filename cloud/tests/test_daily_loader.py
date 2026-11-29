@@ -62,7 +62,7 @@ class DailyLoaderTests(unittest.TestCase):
         self.client.load_table_from_file.return_value.result.side_effect = RuntimeError("load failed")
         with self.assertRaises(RuntimeError):
             load(self.directory, self.directory, self.config)
-        self.assertEqual(self.config.query.call_count, 3)  # read, read, DELETE only
+        self.assertEqual(self.config.query.call_count, 3)
         self.client.delete_table.assert_called_once()
 
     def test_partial_retry_replaces_only_its_date_then_completes(self):

@@ -1,4 +1,3 @@
--- Return any order whose totals, sale flag or net revenue violate the source rules.
 select o.order_id
 from {{ ref('fact_sales_order') }} as o
 left join (
