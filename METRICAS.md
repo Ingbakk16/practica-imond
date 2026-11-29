@@ -50,6 +50,7 @@ para obtener una selección nueva: ejecutar el cálculo para esa selección.
 | Ticket promedio ARS | Ventas / pedidos | Mismos filtros; `NULL` sin pedidos |
 | Clientes compradores | Distinto de `customer_key`, excluyendo `-1` | Clientes con pedido válido en el período |
 | Usuarios identificados activos | Distinto de `customer_key`, excluyendo `-1` | Al menos una sesión iniciada en el período; no exige compra ni estado `A` |
+| Usuarios activos (consigna) | Usuarios identificados activos + sesiones anónimas | Fórmula de la consigna: `COUNT(DISTINCT customer_id)` o `session_id` si es anónimo. Sobreestima personas: cada sesión anónima cuenta como un usuario |
 | Sesiones | Conteo de sesiones | Inicio de sesión; incluye anónimas |
 | Sesiones anónimas | Sesiones con clave de cliente `-1` | No equivale a personas únicas |
 | Sesiones con duración | Conteo de duraciones no nulas | Incluye duración cero |

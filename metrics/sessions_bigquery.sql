@@ -9,6 +9,8 @@ select case when grouping(month_start) = 1 then 'total' else 'month' end as leve
        count(*) as sesiones,
        count(case when customer_key = -1 then 1 end) as sesiones_anonimas,
        count(distinct nullif(customer_key, -1)) as usuarios_identificados_activos,
+       -- Consigna: distintos identificados + sesiones anónimas (no son personas únicas).
+       count(distinct nullif(customer_key, -1)) + count(case when customer_key = -1 then 1 end) as usuarios_activos,
        count(duration_seconds) as sesiones_con_duracion,
        avg(duration_seconds) as duracion_media_segundos
 from population

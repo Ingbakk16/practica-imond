@@ -89,6 +89,8 @@ class MetricEdgeTests(unittest.TestCase):
         sessions = total(calculate(self.con, context()), "sessions")
         self.assertEqual(sessions["sesiones"], 4)
         self.assertEqual(sessions["sesiones_anonimas"], 2)
+        # Consigna: un cliente identificado (7, dos sesiones) + dos sesiones anónimas.
+        self.assertEqual(sessions["usuarios_activos"], 3)
         self.assertEqual(sessions["sesiones_con_duracion"], 3)
         self.assertAlmostEqual(sessions["duracion_media_segundos"], 40 / 3)
 
@@ -99,6 +101,7 @@ class MetricEdgeTests(unittest.TestCase):
         self.assertIsNone(total(result, "sales")["ticket_promedio_ars"])
         self.assertIsNone(total(result, "nps")["nps"])
         self.assertIsNone(total(result, "sessions")["duracion_media_segundos"])
+        self.assertEqual(total(result, "sessions")["usuarios_activos"], 0)
         self.assertEqual(result["ranking"], [])
 
     def test_only_anonymous_sessions_without_closures(self):
@@ -106,6 +109,7 @@ class MetricEdgeTests(unittest.TestCase):
         sessions = total(result, "sessions")
         self.assertEqual(sessions["usuarios_identificados_activos"], 0)
         self.assertEqual(sessions["sesiones_anonimas"], 1)
+        self.assertEqual(sessions["usuarios_activos"], 1)
         self.assertIsNone(sessions["duracion_media_segundos"])
 
     def test_filter_matrix_and_product_selection_do_not_change_order_sales(self):
@@ -201,6 +205,7 @@ class HistoricalMetricTests(unittest.TestCase):
         self.assertEqual(total(result, "products")["ventas_producto_ars"], Decimal("309891600.00"))
         self.assertEqual(total(result, "sessions")["usuarios_identificados_activos"], 3077)
         self.assertEqual(total(result, "sessions")["sesiones_anonimas"], 70751)
+        self.assertEqual(total(result, "sessions")["usuarios_activos"], 73828)
         self.assertEqual(total(result, "nps")["respuestas"], 3083)
         self.assertEqual(round(total(result, "nps")["nps"], 1), 30.0)
 

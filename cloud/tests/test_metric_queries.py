@@ -68,6 +68,7 @@ class HistoricalMetricParityTests(unittest.TestCase):
         self.assertEqual(total(result, "sales")["ventas_ars"], Decimal("382410636"))
         self.assertEqual(total(result, "sales")["pedidos"], 10998)
         self.assertEqual(total(result, "sessions")["usuarios_identificados_activos"], 3077)
+        self.assertEqual(total(result, "sessions")["usuarios_activos"], 73828)
         self.assertEqual(total(result, "nps")["respuestas"], 3083)
 
     def test_january_partial_dates_and_filter_combinations(self):
