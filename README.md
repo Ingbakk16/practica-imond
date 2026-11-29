@@ -48,7 +48,8 @@ Pagos y envíos conservan una fila por registro de origen y comparten las dimens
 del pedido. Sus fechas opcionales y tiempos sin evento quedan en `NULL`.
 El importe del pago no representa ventas ni caja neta; los tiempos se expresan en segundos.
 Para cruzar hechos sin duplicar ventas, agregarlos primero a una fila por pedido.
-El diccionario completo del DW todavía está pendiente.
+El [diccionario de datos del DW](DICCIONARIO_DATOS.md) describe las doce tablas,
+sus 108 columnas, claves, transformaciones y diferencias entre local y cloud.
 
 ### Restricciones del modelo local
 
@@ -164,6 +165,7 @@ permisos, usar los CSV públicos de arriba.
 ## Documentación vigente
 
 - Plan de correcciones y migración a Power BI: `PLAN_CORRECCIONES.md` (solo local, no incluido en el clon).
+- [Diccionario de datos del warehouse](DICCIONARIO_DATOS.md).
 - [Diagrama de origen](assets/DER.png) y [modelo estrella actual](dw/modelo_estrella.md).
 - [Guía técnica cloud](cloud/README.md).
 - [Referencia de Looker Studio anterior a la migración](lookerstudio/README.md).
