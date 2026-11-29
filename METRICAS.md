@@ -4,8 +4,9 @@ Los KPIs se calculan en código versionado, no en la herramienta de BI.
 `calculate_metrics.py` ejecuta las consultas de `metrics/` sobre los CSV del DW
 en DuckDB en memoria. No reconstruye el warehouse ni modifica `raw/` o `dw/`.
 
-**Estado:** implementación local y consultas parametrizadas BigQuery para todas
-las familias del dashboard, con paridad offline. Las reglas siguientes son
+**Estado:** implementación local, consultas parametrizadas BigQuery y tablas
+dbt `kpi_*` por contexto para todas las familias del dashboard, con paridad
+offline. Power BI consumirá las tablas `kpi_*` desde BigQuery. Las reglas siguientes son
 decisiones provisionales de implementación, revisables con el usuario/docente.
 No acreditan la migración de Looker, el consumo sin cálculos en Power BI ni
 validación cloud real. La integración anterior de Looker sigue operativa sin
@@ -129,41 +130,61 @@ abajo). Filtros libres en vivo requieren validar una solución de consultas
 parametrizadas en origen. El comportamiento en Power BI sigue pendiente de
 prototipo; no conectar hechos para recalcular KPIs en el informe.
 
-## Catálogo de contextos precalculados
+## Catálogo de contextos y tablas `kpi_*` en BigQuery
 
-Prototipo de la opción «contextos para importación local». `export_catalog.py`
-lee un catálogo JSON, carga el DW una vez y calcula **cada contexto desde los
-hechos** con las mismas consultas de `metrics/`:
+**Destino decidido:** Power BI importa desde BigQuery las tablas `kpi_*`, ya
+calculadas por dbt. Power BI no calcula KPIs: solo selecciona un contexto,
+visualiza y formatea.
+
+`metrics/contextos.json` es la **única fuente editable** del catálogo:
+3 períodos (histórico, 2024, 2025 ene–sep) × canal (todos, `ONLINE`, `OFFLINE`)
+× provincia (todas, `BA`, `CBA`, `SF`, `MZA`) = **45 contextos**. Enero 2024 y
+cualquier mes se leen del nivel `month` del período que los contiene.
+Producto no genera contextos: las ventas de líneas por producto están en el
+nivel `product`/`month_product` y el ranking conserva a todos los competidores.
+
+Cada entrada admite `label`, `periodo`, `start`, `end`, `channels`, `provinces`,
+`products` y `top_n`. Se rechazan claves desconocidas, labels repetidos, entradas
+con los mismos parámetros normalizados y filtros inexistentes.
 
 ```bash
-python export_catalog.py --out metrics-output/catalogo
-python export_catalog.py --catalog otro-catalogo.json --out metrics-output/otro
+python export_catalog.py --seed                       # regenera dbt/seeds/kpi_context_catalog.csv
+python export_catalog.py --out metrics-output/catalogo # mismos resultados en CSV locales
 ```
 
-`metrics/contextos.json` es un **ejemplo provisional** (histórico, cada año,
-enero 2024 y cada canal). El catálogo definitivo debe acordarse: no se
-materializan todas las combinaciones de fechas y filtros. Cada entrada admite
-`label`, `start`, `end`, `channels`, `provinces`, `products` y `top_n`.
-Se rechazan claves desconocidas, labels repetidos, entradas con los mismos
-parámetros normalizados y filtros inexistentes; ante cualquier error no se
-escribe ninguna salida. Las mismas protecciones de carpeta nueva/vacía y no
-solapamiento con las fuentes aplican.
+Al editar el JSON, regenerar el seed: `tests/test_catalog.py` falla si no coinciden.
 
-Salida:
+### Tablas dbt (`dbt/models/kpis/`, dataset `ecobottle_analytics`)
 
-- `contexts.csv`: una fila por contexto (`context_id`, `orden`, `label`, fechas,
-  filtros separados por `|`, vacío = todos, `top_n`). Es la tabla del selector.
-- `sales.csv`, `sessions.csv`, `nps.csv`, `products.csv`, `ranking.csv`: las
-  filas de todos los contextos, con `context_id` y `snapshot_id`.
-- `catalog.json`: versión, snapshot, hashes, alcance de filtros y lista de contextos.
+| Tabla | Grano | Niveles |
+|---|---|---|
+| `kpi_contexts` | Un contexto | `periodo`, `canal`, `provincia` (`Todos`/`Todas` o código), fechas, `top_n` |
+| `kpi_sales` | Contexto × nivel | `total`, `month`, `province` |
+| `kpi_sessions` | Contexto × nivel | `total`, `month` |
+| `kpi_nps` | Contexto × nivel | `total`, `month` |
+| `kpi_products` | Contexto × nivel | `total`, `month`, `product`, `month_product` |
+| `kpi_ranking` | Contexto × mes × posición | Top N ya calculado, con `destacado` |
 
-**Consumo previsto:** el selector usa `contexts.csv` en selección única;
-cada familia se relaciona por `context_id` y muestra sus filas sin resumir.
-Seleccionar un contexto con canal no borra sesiones: sesiones no admiten canal
-y sus filas en ese contexto son las del mismo rango sin filtro.
-**Nunca agregar entre contextos**: los distintos y cocientes no son aditivos
-(por ejemplo, los compradores de 2024 más los de 2025 superan los del
-histórico). La selección múltiple de contextos en el selector debe deshabilitarse.
+Las columnas y reglas son las de la versión local. Cada contexto tiene un único
+total por familia, incluso sin eventos (conteos cero y cocientes `NULL`).
+`dbt build` crea seed, modelos y pruebas: relaciones con `kpi_contexts` y
+`dbt/tests/kpi_contracts.sql` (un total por familia/contexto, niveles válidos y
+posiciones únicas ≤ top N). El cálculo se hace en la misma ejecución que los marts.
+
+### Consumo en Power BI
+
+- Tres segmentadores de **selección única** sobre `kpi_contexts`: `periodo`,
+  `canal` y `provincia`. Los tres juntos identifican exactamente un contexto.
+- Cada tabla `kpi_*` se relaciona con `kpi_contexts` por `context_id`
+  (uno a varios, filtro desde contextos).
+- Cada visual filtra el `level` que le corresponde: tarjetas `total`, series
+  `month`, provincia `province`, ranking por `month_start`/`posicion`.
+- Mostrar valores sin resumir y desactivar totales. Sin DAX ni Power Query de negocio.
+- Seleccionar un canal o una provincia no borra sesiones: sus filas en ese
+  contexto son las del mismo rango sin filtro, porque esos filtros no aplican.
+- **Nunca agregar entre contextos ni niveles**: los distintos y cocientes no son
+  aditivos (los compradores de 2024 más los de 2025 superan los del histórico).
+  No se admiten varias provincias o canales a la vez: no son contextos del catálogo.
 
 ## KPIs parametrizados en BigQuery
 
@@ -261,11 +282,14 @@ Se conserva el total histórico de ARS 382.410.636,00, 10.998 pedidos, ticket
 ARS 34.770,93, ventas de líneas ARS 309.891.600,00, 3.077 usuarios identificados,
 70.751 sesiones anónimas, 3.083 respuestas y NPS 30,0 redondeado.
 
+`cloud/tests/test_kpi_models.py` construye los modelos `kpi_*` transpilados en
+DuckDB y compara los 45 contextos (y casos vacíos, multiselección y producto)
+con el cálculo local, además de ejecutar `kpi_contracts.sql`.
 `tests/test_catalog.py` verifica que cada contexto exportado coincide con su
 cálculo individual, las referencias históricas, que los contextos por canal
 conservan las sesiones del rango, la no aditividad de compradores y los
 rechazos de catálogos inválidos sin escribir salida.
 
-La validación cloud real, el acuerdo del catálogo definitivo, su consumo en
-Power BI y la visualización final quedan pendientes. Los modelos `looker_*` actuales siguen siendo fuentes de
+Quedan pendientes el `dbt build` real en BigQuery con las tablas `kpi_*`,
+el informe Power BI y su validación. Los modelos `looker_*` actuales siguen siendo fuentes de
 detalle de la integración anterior: no constituyen esta capa de resultados finales.

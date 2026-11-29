@@ -157,6 +157,17 @@ la ejecución completa. Las consultas separadas no garantizan un snapshot común
 validar contra un warehouse estable, sin cargas/reconstrucciones concurrentes.
 Las pruebas de paridad son offline; la aceptación real sigue pendiente.
 
+## Tablas `kpi_*` para Power BI
+
+`dbt build` también carga el seed `kpi_context_catalog` (45 contextos,
+generado desde `metrics/contextos.json`) y materializa en `ecobottle_analytics`
+`kpi_contexts`, `kpi_sales`, `kpi_sessions`, `kpi_nps`, `kpi_products` y
+`kpi_ranking`, con sus pruebas. No requiere datasets ni permisos nuevos.
+Power BI importa esas tablas; ver el contrato de consumo en
+[METRICAS.md](../METRICAS.md#catálogo-de-contextos-y-tablas-kpi_-en-bigquery).
+La paridad con el cálculo local es offline (`cloud/tests/test_kpi_models.py`);
+el `dbt build` real con estos modelos sigue pendiente.
+
 ## Ranking mensual parametrizado (sin publicación)
 
 La [capa de métricas](../METRICAS.md#ranking-mensual-en-bigquery) incluye ranking
