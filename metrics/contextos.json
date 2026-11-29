@@ -1,0 +1,12 @@
+{
+  "contract_version": 1,
+  "status": "Ejemplo provisional: el catálogo definitivo debe acordarse con el usuario/docente.",
+  "contexts": [
+    {"label": "Histórico completo", "start": "2024-01-01", "end": "2025-09-30"},
+    {"label": "Año 2024", "start": "2024-01-01", "end": "2024-12-31"},
+    {"label": "Año 2025 (ene–sep)", "start": "2025-01-01", "end": "2025-09-30"},
+    {"label": "Enero 2024", "start": "2024-01-01", "end": "2024-01-31"},
+    {"label": "Histórico · ONLINE", "start": "2024-01-01", "end": "2025-09-30", "channels": ["ONLINE"]},
+    {"label": "Histórico · OFFLINE", "start": "2024-01-01", "end": "2025-09-30", "channels": ["OFFLINE"]}
+  ]
+}

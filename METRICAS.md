@@ -123,10 +123,46 @@ Un mes ausente no autoriza a convertir un NPS/ticket desconocido en cero.
 
 El CLI permite recalcular cualquier combinación soportada, pero **todavía no
 hay conexión automática entre selectores de Power BI y este cálculo**. Con CSV
-estáticos solo podrán ofrecerse contextos previamente generados. Filtros libres
-en vivo requieren validar una solución de consultas parametrizadas en origen.
-La selección de contextos por familia y su comportamiento en Power BI siguen
-pendientes de prototipo; no conectar hechos para recalcular KPIs en el informe.
+estáticos solo podrán ofrecerse contextos previamente generados (ver catálogo
+abajo). Filtros libres en vivo requieren validar una solución de consultas
+parametrizadas en origen. El comportamiento en Power BI sigue pendiente de
+prototipo; no conectar hechos para recalcular KPIs en el informe.
+
+## Catálogo de contextos precalculados
+
+Prototipo de la opción «contextos para importación local». `export_catalog.py`
+lee un catálogo JSON, carga el DW una vez y calcula **cada contexto desde los
+hechos** con las mismas consultas de `metrics/`:
+
+```bash
+python export_catalog.py --out metrics-output/catalogo
+python export_catalog.py --catalog otro-catalogo.json --out metrics-output/otro
+```
+
+`metrics/contextos.json` es un **ejemplo provisional** (histórico, cada año,
+enero 2024 y cada canal). El catálogo definitivo debe acordarse: no se
+materializan todas las combinaciones de fechas y filtros. Cada entrada admite
+`label`, `start`, `end`, `channels`, `provinces`, `products` y `top_n`.
+Se rechazan claves desconocidas, labels repetidos, entradas con los mismos
+parámetros normalizados y filtros inexistentes; ante cualquier error no se
+escribe ninguna salida. Las mismas protecciones de carpeta nueva/vacía y no
+solapamiento con las fuentes aplican.
+
+Salida:
+
+- `contexts.csv`: una fila por contexto (`context_id`, `orden`, `label`, fechas,
+  filtros separados por `|`, vacío = todos, `top_n`). Es la tabla del selector.
+- `sales.csv`, `sessions.csv`, `nps.csv`, `products.csv`, `ranking.csv`: las
+  filas de todos los contextos, con `context_id` y `snapshot_id`.
+- `catalog.json`: versión, snapshot, hashes, alcance de filtros y lista de contextos.
+
+**Consumo previsto:** el selector usa `contexts.csv` en selección única;
+cada familia se relaciona por `context_id` y muestra sus filas sin resumir.
+Seleccionar un contexto con canal no borra sesiones: sesiones no admiten canal
+y sus filas en ese contexto son las del mismo rango sin filtro.
+**Nunca agregar entre contextos**: los distintos y cocientes no son aditivos
+(por ejemplo, los compradores de 2024 más los de 2025 superan los del
+histórico). La selección múltiple de contextos en el selector debe deshabilitarse.
 
 ## KPIs parametrizados en BigQuery
 
@@ -224,6 +260,11 @@ Se conserva el total histórico de ARS 382.410.636,00, 10.998 pedidos, ticket
 ARS 34.770,93, ventas de líneas ARS 309.891.600,00, 3.077 usuarios identificados,
 70.751 sesiones anónimas, 3.083 respuestas y NPS 30,0 redondeado.
 
-La validación cloud real, la selección de contextos y la visualización final
-quedan pendientes. Los modelos `looker_*` actuales siguen siendo fuentes de
+`tests/test_catalog.py` verifica que cada contexto exportado coincide con su
+cálculo individual, las referencias históricas, que los contextos por canal
+conservan las sesiones del rango, la no aditividad de compradores y los
+rechazos de catálogos inválidos sin escribir salida.
+
+La validación cloud real, el acuerdo del catálogo definitivo, su consumo en
+Power BI y la visualización final quedan pendientes. Los modelos `looker_*` actuales siguen siendo fuentes de
 detalle de la integración anterior: no constituyen esta capa de resultados finales.

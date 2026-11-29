@@ -54,7 +54,9 @@ Lee los CSV existentes de `dw/`, no modifica las fuentes ni reconstruye el DW.
 Todas las familias del dashboard cuentan también con SQL parametrizado BigQuery
 y paridad offline; `cloud/metricas.py` prepara las consultas sin conectarse por
 defecto.
-El consumo por contextos en Power BI y la validación cloud real siguen pendientes.
+`python export_catalog.py --out metrics-output/catalogo` exporta un catálogo
+provisional de contextos precalculados para importar en BI.
+El consumo de esos contextos en Power BI y la validación cloud real siguen pendientes.
 
 El warehouse representa las 13 fuentes en seis dimensiones y seis hechos.
 Categorías y direcciones se integran en producto, tienda y provincia del pedido.

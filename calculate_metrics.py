@@ -91,41 +91,59 @@ def calculate(con, context: Context):
     return results
 
 
-def export_results(results, context: Context, source_dir: Path, output: Path):
+FILTER_SCOPE = {
+    "sales": ["date", "channel", "province"],
+    "sessions": ["date"], "nps": ["date", "channel"],
+    "products": ["date", "channel", "province", "product"],
+    "ranking": ["date", "channel", "province"],
+}
+EMPTY_RANKING_COLUMNS = ["month_start", "product_id", "producto", "ventas_producto_ars",
+                         "posicion", "destacado"]
+
+
+def prepare_output(source_dir: Path, output: Path):
+    """Valida que la salida sea nueva/vacía y no se solape con las fuentes."""
     source_dir, output = source_dir.resolve(), output.resolve()
     for protected in (ROOT / "raw", ROOT / "dw", source_dir):
         if output == protected or protected in output.parents or output in protected.parents:
             raise ValueError(f"La salida no puede solaparse con {protected}.")
     if output.exists() and (not output.is_dir() or any(output.iterdir())):
         raise ValueError("La salida debe ser una carpeta nueva o vacía; no se sobrescriben resultados.")
+    return output
+
+
+def snapshot(source_dir: Path):
     hashes = {
         f"{table}.csv": hashlib.sha256((source_dir / f"{table}.csv").read_bytes()).hexdigest()
         for table in TABLES
     }
-    snapshot_id = hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
+    return hashes, hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
+
+
+def write_family(path: Path, snapshot_id, results_by_context):
+    """Escribe una familia; cada fila conserva el contexto del que proviene."""
+    columns = next((list(rows[0]) for _, rows in results_by_context if rows),
+                   EMPTY_RANKING_COLUMNS)
+    with path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=["context_id", "snapshot_id", *columns])
+        writer.writeheader()
+        for context_id, rows in results_by_context:
+            for row in rows:
+                writer.writerow({"context_id": context_id, "snapshot_id": snapshot_id, **row})
+
+
+def export_results(results, context: Context, source_dir: Path, output: Path):
+    output = prepare_output(source_dir, output)
+    hashes, snapshot_id = snapshot(source_dir)
     output.mkdir(parents=True, exist_ok=True)
     for family, rows in results.items():
-        if rows:
-            columns = list(rows[0])
-        else:
-            columns = ["month_start", "product_id", "producto", "ventas_producto_ars",
-                       "posicion", "destacado"]
-        with (output / f"{family}.csv").open("w", newline="", encoding="utf-8") as stream:
-            writer = csv.DictWriter(stream, fieldnames=["context_id", "snapshot_id", *columns])
-            writer.writeheader()
-            for row in rows:
-                writer.writerow({"context_id": context.context_id, "snapshot_id": snapshot_id, **row})
+        write_family(output / f"{family}.csv", snapshot_id, [(context.context_id, rows)])
     manifest = {
         "contract_version": CONTRACT_VERSION,
         "context_id": context.context_id, "snapshot_id": snapshot_id,
         "context": asdict(context), "source": "warehouse_csv_snapshot",
         "source_files_sha256": hashes,
-        "filter_scope": {
-            "sales": ["date", "channel", "province"],
-            "sessions": ["date"], "nps": ["date", "channel"],
-            "products": ["date", "channel", "province", "product"],
-            "ranking": ["date", "channel", "province"],
-        },
+        "filter_scope": FILTER_SCOPE,
         "null_encoding": "empty CSV field",
     }
     (output / "context.json").write_text(
