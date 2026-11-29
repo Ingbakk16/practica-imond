@@ -1,4 +1,3 @@
--- Grain: one order item. Revenue excludes tax and shipping.
 select
     i.order_item_id, i.order_id, o.date_key, o.channel_key, o.customer_key,
     o.store_key, o.province_key, p.product_key, o.es_venta,

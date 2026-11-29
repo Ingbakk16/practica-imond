@@ -52,7 +52,6 @@ def load(directory, historical, config):
         if existing[0].status != "loading":
             raise ValueError("Unexpected batch status")
     else:
-        # A missing row is not safe if a previous attempt wrote this date.
         for table in HEADERS:
             table_id = f"{config.project}.ecobottle_raw.daily_{table}"
             try:
@@ -70,14 +69,11 @@ def load(directory, historical, config):
             bigquery.ScalarQueryParameter("manifest", "STRING", json.dumps(manifest, sort_keys=True)),
         ])
 
-    # The marker remains 'loading' until all seven tables and counts are verified.
     for table, fields in HEADERS.items():
         table_id = f"{config.project}.ecobottle_raw.daily_{table}"
         config.query(client, f"DELETE FROM `{table_id}` WHERE batch_id = @day", [
             bigquery.ScalarQueryParameter("day", "STRING", day),
         ])
-        # The load job writes only to an isolated temporary table. A failed job
-        # never exposes a partial batch; completed batches are filtered in dbt.
         temp_id = f"{config.project}.ecobottle_raw.daily_upload_{table}_{day.replace('-', '')}"
         try:
             with (directory / f"{table}.csv").open("rb") as file:
@@ -87,7 +83,6 @@ def load(directory, historical, config):
                     allow_quoted_newlines=True,
                 ))
                 job.result(timeout=300)
-            # A single INSERT SELECT is atomic at the table level.
             columns = ", ".join(f"`{field}`" for field in fields)
             config.query(client, f"INSERT INTO `{table_id}` ({columns}, batch_id) "
                          f"SELECT {columns}, @day FROM `{temp_id}`", [

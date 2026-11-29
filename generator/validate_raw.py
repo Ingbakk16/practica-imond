@@ -44,7 +44,6 @@ DOMAINS = [
     ("payment", "status", {"PENDING", "PAID", "FAILED", "REFUNDED"}),
     ("shipment", "status", {"READY", "SHIPPED", "DELIVERED", "CANCELLED"}),
 ]
-# (estado pedido, estado pago, estado envío) válidos. None = sin envío.
 VALID_STATES = {
     ("CREATED", "PENDING", None),
     ("CANCELLED", "FAILED", None),
@@ -52,9 +51,9 @@ VALID_STATES = {
     ("PAID", "PAID", "READY"),
     ("PAID", "PAID", "SHIPPED"),
     ("FULFILLED", "PAID", "DELIVERED"),
-    ("FULFILLED", "PAID", None),       # venta en tienda
+    ("FULFILLED", "PAID", None),
     ("REFUNDED", "REFUNDED", "DELIVERED"),
-    ("REFUNDED", "REFUNDED", None),    # devolución en tienda
+    ("REFUNDED", "REFUNDED", None),
 }
 
 
@@ -245,7 +244,7 @@ def validate(d: dict, r: Report, snapshot: datetime = SNAPSHOT, end=None) -> Non
         if o["status"] in ("FULFILLED", "REFUNDED"):
             s = ship_by_order[o["order_id"]]
             done = ts(s[0]["delivered_at"]) if s else ts(o["order_date"])
-            wait = timedelta(days=7) if s else timedelta(days=1)  # la encuesta sale a las 10 h de ese día
+            wait = timedelta(days=7) if s else timedelta(days=1)
             delivered[(o["customer_id"], o["channel_id"])].append(done.date() + wait)
     r.check("NPS respondido después de la entrega (7 días) o de la compra en tienda (día siguiente)",
             [n["nps_id"] for n in nps if n["customer_id"]

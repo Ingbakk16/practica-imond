@@ -35,14 +35,11 @@ SQL_DIR = ROOT / "sql"
 DW_DIR = ROOT / "dw"
 DATABASE = ROOT / "warehouse.duckdb"
 DIAGRAM = DW_DIR / "modelo_estrella.md"
-UI_HOST = "ui.duckdb.org"  # de acá la interfaz descarga sus archivos
+UI_HOST = "ui.duckdb.org"
 ALREADY_OPEN = ("La base warehouse.duckdb está abierta en otra terminal (¿quedó abierto --ui o --explorar?).\n"
                 "Cerrala presionando Enter en esa terminal y volvé a ejecutar.")
 
 
-# ---------------------------------------------------------------------------
-# Tablas de origen
-# ---------------------------------------------------------------------------
 def create_raw_views(con: duckdb.DuckDBPyConnection) -> list[str]:
     """Crea una vista raw.<tabla> por cada CSV de raw/."""
     con.sql("CREATE SCHEMA IF NOT EXISTS raw")
@@ -53,9 +50,6 @@ def create_raw_views(con: duckdb.DuckDBPyConnection) -> list[str]:
     return names
 
 
-# ---------------------------------------------------------------------------
-# Construcción del data warehouse
-# ---------------------------------------------------------------------------
 def reset_outputs() -> None:
     try:
         for path in (DATABASE, DATABASE.with_name(DATABASE.name + ".wal")):
@@ -80,7 +74,7 @@ def run_file(con: duckdb.DuckDBPyConnection, path: Path) -> bool:
         query = statement.query.strip()
         try:
             result = con.sql(query)
-            if result is not None:  # SELECT: mostrar el resultado
+            if result is not None:
                 print(f"\n-- Consulta {number}: {first_line(query)}")
                 result.show(max_rows=30)
         except duckdb.Error as error:
@@ -174,9 +168,6 @@ def build() -> duckdb.DuckDBPyConnection:
     return con
 
 
-# ---------------------------------------------------------------------------
-# Exploración: interfaz web o consola en la terminal
-# ---------------------------------------------------------------------------
 def online() -> bool:
     try:
         socket.create_connection((UI_HOST, 443), timeout=4).close()
@@ -226,7 +217,7 @@ def console(con: duckdb.DuckDBPyConnection) -> None:
 
 
 def explore() -> None:
-    con = duckdb.connect()  # en memoria: no toca warehouse.duckdb ni dw/
+    con = duckdb.connect()
     names = create_raw_views(con)
     print("Tablas de origen disponibles (esquema raw):")
     for i in range(0, len(names), 4):
@@ -244,7 +235,7 @@ def main() -> None:
     mode.add_argument("--explorar", action="store_true", help="solo explorar las tablas de origen (no ejecuta sql/)")
     args = parser.parse_args()
 
-    os.chdir(ROOT)  # así las rutas relativas funcionan aunque se ejecute desde otra carpeta
+    os.chdir(ROOT)
     if args.explorar:
         explore()
         return

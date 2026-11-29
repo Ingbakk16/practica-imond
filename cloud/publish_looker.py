@@ -104,8 +104,6 @@ FROM `{candidate}`;
 def publish(config, run_results):
     check_build(run_results)
     client = config.client()
-    # Provision explicitly outside the transaction: BigQuery doesn't allow
-    # permanent table DDL within it. Existing data is never cleared here.
     for dataset in ("ecobottle_analytics", "ecobottle_looker", "ecobottle_ops"):
         if client.get_dataset(f"{config.project}.{dataset}").location.upper() != config.location.upper():
             raise ValueError(f"Dataset {dataset} must be in {config.location}")
@@ -116,7 +114,6 @@ def publish(config, run_results):
             raise ValueError(f"Unexpected candidate columns: {name}; migrate the contract explicitly")
         schemas[name] = [*table.schema, *PUBLICATION_FIELDS]
     schemas["actualizacion"] = STATUS_SCHEMA
-    # Check every existing target before issuing any CREATE. No schema autodrift.
     existing = {table.table_id for table in client.list_tables(f"{config.project}.ecobottle_looker")}
     for name, schema in schemas.items():
         if name in existing:

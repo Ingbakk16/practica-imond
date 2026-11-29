@@ -1,5 +1,3 @@
--- Looker Studio custom query. Replace PROJECT_ID and enable date parameters.
--- Global ranking: only date controls, not channel/province/product controls.
 with ventas as (
     select date_trunc(fecha, month) as mes, producto,
         sum(ventas_producto_ars) as ventas_producto_ars

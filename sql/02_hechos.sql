@@ -1,35 +1,5 @@
--- =====================================================================
--- 02_hechos.sql — Tablas de HECHOS del modelo estrella
--- =====================================================================
--- Este archivo se ejecuta después de 01_dimensiones.sql porque los hechos
--- apuntan a las dimensiones con FOREIGN KEY (REFERENCES).
---
--- Para cada tabla de hechos:
---   1. Definí el GRANO: ¿qué representa UNA fila?
---      (ej.: un producto dentro de un pedido, una sesión web, una respuesta NPS)
---   2. CREATE TABLE con:
---        - PRIMARY KEY
---        - una FOREIGN KEY por cada dimensión:  product_key INTEGER REFERENCES dim_product (product_key)
---        - las métricas (cantidades, importes, puntajes...)
---   3. INSERT INTO ... SELECT uniendo las tablas de origen (raw.) con las dimensiones
---      para obtener las claves.
---
--- Patrón para obtener la clave de una dimensión:
---
---   SELECT i.order_item_id, p.product_key, i.quantity, i.line_total
---   FROM raw.sales_order_item AS i
---   JOIN dim_product AS p ON p.product_id = i.product_id
---
--- Si una FOREIGN KEY apunta a una clave que no existe en la dimensión,
--- DuckDB rechaza la carga y run_sql.py te muestra el error.
--- =====================================================================
-
-
--- Grano: un pedido, incluso si fue creado, cancelado o reembolsado.
--- total_amount es el importe original; venta_neta solo cuenta PAID/FULFILLED.
--- La provincia es la de shipping_address_id (en tienda, la de la tienda).
 CREATE TABLE fact_sales_order (
-    order_id      BIGINT PRIMARY KEY,       -- clave natural del pedido
+    order_id      BIGINT PRIMARY KEY,
     date_key      INTEGER NOT NULL REFERENCES dim_date (date_key),
     channel_key   INTEGER NOT NULL REFERENCES dim_channel (channel_key),
     customer_key  INTEGER NOT NULL REFERENCES dim_customer (customer_key),
@@ -51,7 +21,7 @@ SELECT
     d.date_key,
     ch.channel_key,
     c.customer_key,
-    COALESCE(s.store_key, -1),             -- ONLINE no tiene tienda
+    COALESCE(s.store_key, -1),
     p.province_key,
     o.order_date,
     o.status,
@@ -72,12 +42,9 @@ JOIN raw.address AS a ON a.address_id = o.shipping_address_id
 JOIN dim_province AS p ON p.province_id = a.province_id;
 
 
--- Grano: una línea de producto de un pedido. Mantener order_id para
--- trazabilidad; no sumar total_amount después de unir estos dos hechos.
--- line_total y venta_neta son importes SIN IVA ni costo de envío.
 CREATE TABLE fact_sales_order_item (
-    order_item_id    BIGINT PRIMARY KEY,    -- clave natural de la línea
-    order_id         BIGINT NOT NULL,       -- clave natural del pedido
+    order_item_id    BIGINT PRIMARY KEY,
+    order_id         BIGINT NOT NULL,
     date_key         INTEGER NOT NULL REFERENCES dim_date (date_key),
     channel_key      INTEGER NOT NULL REFERENCES dim_channel (channel_key),
     customer_key     INTEGER NOT NULL REFERENCES dim_customer (customer_key),
@@ -115,8 +82,6 @@ JOIN fact_sales_order AS o ON o.order_id = i.order_id
 JOIN dim_product AS p ON p.product_id = i.product_id;
 
 
--- Grano: una sesión web. La fecha de análisis es started_at, no ended_at.
--- La duración queda NULL cuando no se registró el cierre de la sesión.
 CREATE TABLE fact_web_session (
     session_id       BIGINT PRIMARY KEY,
     date_key         INTEGER NOT NULL REFERENCES dim_date (date_key),
@@ -143,8 +108,6 @@ JOIN dim_date AS d ON d.date_value = CAST(s.started_at AS DATE)
 LEFT JOIN dim_customer AS c ON c.customer_id = s.customer_id;
 
 
--- Grano: una respuesta NPS. responded_at es la fecha de análisis; la
--- respuesta no incluye order_id y no se atribuye a un pedido concreto.
 CREATE TABLE fact_nps_response (
     nps_id       BIGINT PRIMARY KEY,
     date_key     INTEGER NOT NULL REFERENCES dim_date (date_key),
@@ -168,3 +131,62 @@ FROM raw.nps_response AS n
 JOIN dim_date AS d ON d.date_value = CAST(n.responded_at AS DATE)
 JOIN dim_channel AS ch ON ch.channel_id = n.channel_id
 LEFT JOIN dim_customer AS c ON c.customer_id = n.customer_id;
+
+
+CREATE TABLE fact_payment (
+    payment_id       BIGINT PRIMARY KEY,
+    order_id         BIGINT NOT NULL REFERENCES fact_sales_order (order_id),
+    order_date_key   INTEGER NOT NULL REFERENCES dim_date (date_key),
+    paid_date_key    INTEGER REFERENCES dim_date (date_key),
+    channel_key      INTEGER NOT NULL REFERENCES dim_channel (channel_key),
+    customer_key     INTEGER NOT NULL REFERENCES dim_customer (customer_key),
+    store_key        INTEGER NOT NULL REFERENCES dim_store (store_key),
+    province_key     INTEGER NOT NULL REFERENCES dim_province (province_key),
+    method           VARCHAR NOT NULL,
+    status           VARCHAR NOT NULL,
+    amount           DECIMAL(12, 2) NOT NULL,
+    paid_at          TIMESTAMP,
+    transaction_ref  VARCHAR,
+    payment_delay_seconds BIGINT
+);
+
+INSERT INTO fact_payment
+SELECT
+    p.payment_id, p.order_id, o.date_key, d.date_key,
+    o.channel_key, o.customer_key, o.store_key, o.province_key,
+    p.method, p.status, CAST(p.amount AS DECIMAL(12, 2)),
+    p.paid_at, p.transaction_ref,
+    date_diff('second', o.order_date, p.paid_at)
+FROM raw.payment AS p
+JOIN fact_sales_order AS o ON o.order_id = p.order_id
+LEFT JOIN dim_date AS d ON d.date_value = CAST(p.paid_at AS DATE);
+
+
+CREATE TABLE fact_shipment (
+    shipment_id       BIGINT PRIMARY KEY,
+    order_id          BIGINT NOT NULL REFERENCES fact_sales_order (order_id),
+    order_date_key    INTEGER NOT NULL REFERENCES dim_date (date_key),
+    shipped_date_key  INTEGER REFERENCES dim_date (date_key),
+    delivered_date_key INTEGER REFERENCES dim_date (date_key),
+    channel_key       INTEGER NOT NULL REFERENCES dim_channel (channel_key),
+    customer_key      INTEGER NOT NULL REFERENCES dim_customer (customer_key),
+    store_key         INTEGER NOT NULL REFERENCES dim_store (store_key),
+    province_key      INTEGER NOT NULL REFERENCES dim_province (province_key),
+    carrier           VARCHAR NOT NULL,
+    tracking_number   VARCHAR,
+    status            VARCHAR NOT NULL,
+    shipped_at        TIMESTAMP,
+    delivered_at      TIMESTAMP,
+    delivery_seconds  BIGINT
+);
+
+INSERT INTO fact_shipment
+SELECT
+    s.shipment_id, s.order_id, o.date_key, shipped.date_key, delivered.date_key,
+    o.channel_key, o.customer_key, o.store_key, o.province_key,
+    s.carrier, s.tracking_number, s.status, s.shipped_at, s.delivered_at,
+    date_diff('second', s.shipped_at, s.delivered_at)
+FROM raw.shipment AS s
+JOIN fact_sales_order AS o ON o.order_id = s.order_id
+LEFT JOIN dim_date AS shipped ON shipped.date_value = CAST(s.shipped_at AS DATE)
+LEFT JOIN dim_date AS delivered ON delivered.date_value = CAST(s.delivered_at AS DATE);

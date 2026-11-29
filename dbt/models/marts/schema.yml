@@ -128,6 +128,110 @@ models:
           - not_null
           - relationships:
               arguments: {to: "ref('dim_customer')", field: customer_key}
+  - name: fact_payment
+    description: Un registro de pago; amount no representa ventas ni caja neta.
+    columns:
+      - name: payment_id
+        data_tests: [unique, not_null]
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('fact_sales_order')", field: order_id}
+      - name: order_date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_date')", field: date_key}
+      - name: paid_date_key
+        data_tests:
+          - relationships:
+              arguments: {to: "ref('dim_date')", field: date_key}
+      - name: channel_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_channel')", field: channel_key}
+      - name: customer_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_customer')", field: customer_key}
+      - name: store_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_store')", field: store_key}
+      - name: province_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_province')", field: province_key}
+      - name: method
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [CASH, CARD, TRANSFER, GATEWAY]
+      - name: status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [PENDING, PAID, FAILED, REFUNDED]
+      - name: amount
+        data_tests: [not_null]
+  - name: fact_shipment
+    description: Un envío; tiempos en segundos solo cuando existen ambas fechas.
+    columns:
+      - name: shipment_id
+        data_tests: [unique, not_null]
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('fact_sales_order')", field: order_id}
+      - name: order_date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_date')", field: date_key}
+      - name: shipped_date_key
+        data_tests:
+          - relationships:
+              arguments: {to: "ref('dim_date')", field: date_key}
+      - name: delivered_date_key
+        data_tests:
+          - relationships:
+              arguments: {to: "ref('dim_date')", field: date_key}
+      - name: channel_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_channel')", field: channel_key}
+      - name: customer_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_customer')", field: customer_key}
+      - name: store_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_store')", field: store_key}
+      - name: province_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: "ref('dim_province')", field: province_key}
+      - name: carrier
+        data_tests: [not_null]
+      - name: status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [READY, SHIPPED, DELIVERED, CANCELLED]
   - name: fact_nps_response
     description: Una respuesta por fecha de respuesta, sin atribuirla a un pedido.
     columns:

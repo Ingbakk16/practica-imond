@@ -42,6 +42,12 @@ el [modelo estrella](dw/modelo_estrella.md). No modificar los CSV de `raw/`.
 - Los lotes diarios son una extensión de demostración y no deben confundirse con el histórico.
 
 Consultas y controles: [sql/03_consultas.sql](sql/03_consultas.sql).
+El warehouse representa las 13 fuentes en seis dimensiones y seis hechos.
+Categorías y direcciones se integran en producto, tienda y provincia del pedido.
+Pagos y envíos conservan una fila por registro de origen y comparten las dimensiones
+del pedido. Sus fechas opcionales y tiempos sin evento quedan en `NULL`.
+El importe del pago no representa ventas ni caja neta; los tiempos se expresan en segundos.
+Para cruzar hechos sin duplicar ventas, agregarlos primero a una fila por pedido.
 El diccionario completo del DW todavía está pendiente.
 
 ### Referencias históricas para validar

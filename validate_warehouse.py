@@ -24,6 +24,8 @@ EXPECTED = {
     "dim_province": 4,
     "dim_store": 5,
     "fact_nps_response": 3083,
+    "fact_payment": 11969,
+    "fact_shipment": 7009,
     "fact_sales_order": 11969,
     "fact_sales_order_item": 14573,
     "fact_web_session": 100363,
@@ -57,7 +59,7 @@ class Audit:
             "WHERE database_name = current_database() AND schema_name = 'main' AND NOT internal "
             "ORDER BY table_name"
         ).fetchall()]
-        self.check("Diez tablas del modelo", set(tables) == set(EXPECTED), ", ".join(tables))
+        self.check("Doce tablas del modelo", set(tables) == set(EXPECTED), ", ".join(tables))
         files = {p.stem for p in (ROOT / "dw").glob("*.csv")}
         self.check("Un CSV por tabla, sin archivos extra", files == set(tables))
 
@@ -115,7 +117,7 @@ class Audit:
         ).fetchall()
         pks = [row for row in constraints if row[1] == "PRIMARY KEY"]
         fks = [row for row in constraints if row[1] == "FOREIGN KEY"]
-        self.check("PK en las diez tablas y 16 FK declaradas", len(pks) == 10 and len(fks) == 16)
+        self.check("PK en las doce tablas y 31 FK declaradas", len(pks) == 12 and len(fks) == 31)
 
         path = ROOT / "dw" / "modelo_estrella.md"
         text = path.read_text(encoding="utf-8") if path.is_file() else ""
@@ -134,9 +136,55 @@ class Audit:
             missing = self.scalar(
                 f"SELECT COUNT(*) FROM main.{identifier(table)} AS f "
                 f"LEFT JOIN main.{identifier(ref)} AS d ON {join} "
-                f"WHERE d.{identifier(target[0])} IS NULL"
+                f"WHERE d.{identifier(target[0])} IS NULL AND "
+                + " AND ".join(f"f.{identifier(column)} IS NOT NULL" for column in cols)
             )
             self.check(f"Sin huérfanos: {table}.{', '.join(cols)} → {ref}", missing == 0)
+
+    def payment_shipment_coverage(self) -> None:
+        for entity, primary_key, attributes, dates, duration in (
+            ("payment", "payment_id",
+             "r.method, r.status, CAST(r.amount AS DECIMAL(12, 2)) AS amount, r.paid_at, r.transaction_ref",
+             [("paid_at", "paid_date_key")],
+             "date_diff('second', o.order_date, r.paid_at) AS payment_delay_seconds"),
+            ("shipment", "shipment_id",
+             "r.carrier, r.tracking_number, r.status, r.shipped_at, r.delivered_at",
+             [("shipped_at", "shipped_date_key"), ("delivered_at", "delivered_date_key")],
+             "date_diff('second', r.shipped_at, r.delivered_at) AS delivery_seconds"),
+        ):
+            date_columns = ", ".join(
+                f"CAST(strftime(r.{timestamp}, '%Y%m%d') AS INTEGER) AS {key}"
+                for timestamp, key in dates
+            )
+            expected = f"""
+                SELECT r.{primary_key}, r.order_id, o.date_key AS order_date_key, {date_columns},
+                       o.channel_key, o.customer_key, o.store_key, o.province_key,
+                       {attributes}, {duration}
+                FROM raw.{entity} AS r
+                LEFT JOIN fact_sales_order AS o ON o.order_id = r.order_id
+            """
+            differences = self.scalar(f"""
+                WITH expected AS ({expected}), differences AS (
+                    (SELECT * FROM expected EXCEPT ALL SELECT * FROM fact_{entity})
+                    UNION ALL
+                    (SELECT * FROM fact_{entity} EXCEPT ALL SELECT * FROM expected)
+                )
+                SELECT COUNT(*) FROM differences
+            """)
+            self.check(f"Cobertura exacta de {entity}: IDs, atributos, fechas, dimensiones y tiempos",
+                       differences == 0, f"diferencias={differences}")
+
+        summary = self.con.sql("""
+            WITH payments AS (SELECT order_id, COUNT(*) AS payments FROM fact_payment GROUP BY order_id),
+                 shipments AS (SELECT order_id, COUNT(*) AS shipments FROM fact_shipment GROUP BY order_id)
+            SELECT COUNT(*), SUM(o.venta_neta), SUM(COALESCE(p.payments, 0)),
+                   SUM(COALESCE(s.shipments, 0))
+            FROM fact_sales_order AS o
+            LEFT JOIN payments AS p ON p.order_id = o.order_id
+            LEFT JOIN shipments AS s ON s.order_id = o.order_id
+        """).fetchone()
+        self.check("Conciliación a grano pedido sin multiplicar ventas",
+                   summary == (11969, Decimal("382410636.00"), 11969, 7009), str(summary))
 
     def business_rules(self) -> None:
         con = self.con
@@ -194,6 +242,7 @@ def main() -> int:
         audit.exports()
         audit.constraints_and_diagram()
         audit.business_rules()
+        audit.payment_shipment_coverage()
         con.close()
     except (duckdb.Error, OSError) as error:
         print(f"ERROR de auditoría: {error}")
