@@ -1,5 +1,9 @@
 # Campos y medidas de Looker Studio
 
+> Referencia del dashboard anterior. La entrega objetivo se migrará a Power BI;
+> estas fórmulas no son medidas DAX. El seguimiento está en `PLAN_CORRECCIONES.md`
+> en la raíz (documento interno local, excluido de Git).
+
 Crear estos campos calculados en su fuente correspondiente. Las fórmulas con
 agregaciones quedan en **Auto**. No usar el conteo de registros predeterminado
 para pedidos: incluye pedidos no vendidos.

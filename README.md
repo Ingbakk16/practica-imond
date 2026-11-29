@@ -1,58 +1,22 @@
 # EcoBottle AR
 
-Proyecto de análisis comercial con datos sintéticos de ventas, clientes, actividad web y satisfacción. Integra un data warehouse, un pipeline diario y un informe en Looker Studio.
+Proyecto de análisis comercial con datos sintéticos de ventas, actividad web y satisfacción.
 
-[Abrir el informe](https://datastudio.google.com/reporting/dfabaac0-911f-4735-b1b9-52733368cff9/page/93oCG)
+**Estado actual:** warehouse local en DuckDB y extensión cloud en BigQuery/dbt existentes.
+El dashboard se migrará de Looker Studio a **Power BI**; la migración todavía no está implementada.
+Las correcciones y sus criterios de aceptación se siguen en `PLAN_CORRECCIONES.md`,
+un documento interno local excluido de Git.
 
-## Qué permite analizar
+## Ejecutar localmente
 
-El informe tiene cinco páginas: Resumen, Ventas, Clientes, Satisfacción y Adquisición web. Incluye ventas, pedidos, ticket promedio, compradores, ranking de productos, sesiones y NPS, con filtros de fecha y los desgloses correspondientes a cada fuente.
-
-Los datos históricos abarcan del 1 de enero de 2024 al 30 de septiembre de 2025. Los lotes diarios agregan datos de demostración. Los importes se expresan en pesos argentinos; todos los datos son sintéticos.
-
-## Cómo funciona
-
-```text
-CSV históricos y lotes diarios
-           |
-           v
-        BigQuery
-           |
-           v
-   Modelos y pruebas dbt
-           |
-           v
-Conciliación y publicación validada
-           |
-           v
-      Looker Studio
-```
-
-1. GitHub Actions valida las fuentes y carga los lotes diarios en BigQuery. Repetir una fecha con los mismos parámetros no duplica registros.
-2. dbt construye las dimensiones, los hechos y las fuentes de presentación. Las conciliaciones contrastan los resultados con DuckDB y con cada lote generado.
-3. Si los controles aprueban, se publican las cuatro fuentes y sus metadatos en una transacción. Una verificación posterior comprueba la publicación disponible para el informe.
-4. Looker Studio consulta las fuentes publicadas. La tabla de actualización muestra hasta qué fecha hay datos, el último lote validado y la publicación en UTC.
-
-El pipeline está programado para las 03:17 de Argentina y procesa el día anterior, con recuperación de fechas pendientes. GitHub puede demorar la ejecución. Las fuentes del informe tienen frescura de una hora; una página abierta puede requerir la opción **Actualizar datos**.
-
-## Reglas principales
-
-- Las ventas consideran pedidos pagados o entregados. El importe de venta de los pedidos incluye IVA y envío; las ventas por producto corresponden a las líneas sin esos conceptos.
-- Los compradores y los usuarios web son poblaciones diferentes. Las sesiones anónimas no se cuentan como personas identificadas.
-- El NPS se calcula sobre respuestas recibidas, según su fecha de respuesta.
-- Cada fuente conserva su grano para evitar duplicar importes al relacionar pedidos, productos, sesiones y encuestas.
-
-Las definiciones completas están en [Métricas](lookerstudio/METRICAS.md).
-
-## Ejecutar y validar localmente
-
-La versión local utiliza Python y DuckDB y permite reproducir el histórico sin una cuenta de Google Cloud.
+Se recomienda Python 3.12, usado en la validación de GitHub Actions.
 
 ```bash
 python -m venv .venv
 ```
 
-Activar el entorno con `.venv\Scripts\activate` en Windows o `source .venv/bin/activate` en Linux y macOS. Luego ejecutar:
+Activar con `.venv\Scripts\activate` en Windows o `source .venv/bin/activate` en Linux y macOS.
+Si el comando `python` no existe, usar `python3`.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -61,26 +25,59 @@ python run_sql.py
 python validate_warehouse.py
 ```
 
-La ejecución genera `warehouse.duckdb`, las tablas CSV de `dw/` y el diagrama del modelo. Los archivos de `raw/` son las fuentes originales y deben conservarse sin cambios.
+`run_sql.py` reconstruye `warehouse.duckdb`, exporta las tablas a `dw/` y genera
+el [modelo estrella](dw/modelo_estrella.md). No modificar los CSV de `raw/`.
 
-Para configurar o ejecutar el circuito cloud, seguir la [guía de BigQuery y dbt](cloud/README.md). Requiere un proyecto de Google Cloud y autenticación federada desde GitHub Actions.
+## Datos y reglas principales
+
+- Histórico: 01/01/2024–30/09/2025; corte al 30/09/2025 a las 23:59:59, hora de Argentina.
+- Importes en pesos argentinos; precios de lista sin IVA.
+- Ventas: pedidos `PAID` o `FULFILLED`; total del pedido con IVA y envío.
+- Ventas por producto: líneas de pedidos válidos, sin IVA ni envío.
+- Usuarios web identificados y compradores son poblaciones distintas. Las sesiones anónimas
+  se conservan por separado; la definición final de usuarios activos es una tarea del plan.
+- NPS: `100 × (promotores − detractores) / respuestas`, por fecha de respuesta.
+  No existe una relación directa entre respuesta y pedido en el origen.
+- Provincia de ventas: dirección de envío; en compras presenciales, puede ser la dirección de la tienda.
+- Los lotes diarios son una extensión de demostración y no deben confundirse con el histórico.
+
+Consultas y controles: [sql/03_consultas.sql](sql/03_consultas.sql).
+El diccionario completo del DW todavía está pendiente.
+
+### Referencias históricas para validar
+
+| Métrica | Valor |
+|---|---:|
+| Ventas | ARS 382.410.636,00 |
+| Pedidos válidos | 10.998 |
+| Ticket promedio | ARS 34.770,93 |
+| Ventas por producto, sin IVA ni envío | ARS 309.891.600,00 |
+| Usuarios web identificados | 3.077 |
+| Sesiones anónimas | 70.751 |
+| Respuestas NPS | 3.083 |
+| NPS, redondeado a un decimal | 30,0 |
+
+Estas cifras corresponden únicamente al histórico, no al histórico más lotes diarios.
 
 ## Estructura
 
 | Ubicación | Contenido |
 |---|---|
-| `raw/` | Fuentes históricas en CSV. |
-| `sql/`, `run_sql.py`, `dw/` | Construcción local y resultados del warehouse. |
-| `generator/` | Generación de datos sintéticos y validaciones de origen. |
-| `dbt/` | Modelos y pruebas de BigQuery. |
-| `cloud/`, `.github/workflows/` | Carga, conciliación, publicación y automatización. |
-| `lookerstudio/` | Métricas, configuración del informe y evidencia de validación. |
+| `raw/` | Las 13 fuentes históricas en CSV. |
+| `sql/`, `run_sql.py` | Transformaciones locales y consultas de control. |
+| `dw/` | CSV del warehouse y diagrama generado. |
+| `validate_warehouse.py` | Auditoría del modelo local y sus exportaciones. |
+| `generator/` | Generadores y validadores de datos sintéticos. |
+| `dbt/`, `cloud/`, `.github/workflows/` | Extensión BigQuery, pruebas y automatización existentes. |
+| `lookerstudio/` | Referencia del dashboard anterior, no la entrega objetivo. |
 
-## Documentación y estado
+## Documentación vigente
 
-- [Guía del informe](lookerstudio/README.md).
-- [Diagrama de origen](assets/DER.png), [modelo estrella](dw/modelo_estrella.md) y [validación del warehouse](VALIDACION.md).
-- [Estado verificado](ESTADO_PROYECTO.md) y [plan de cierre](PLAN_CIERRE.md).
-- [Registro de operación y consumo](lookerstudio/OPERACION.md).
+- Plan de correcciones y migración a Power BI: `PLAN_CORRECCIONES.md` (solo local, no incluido en el clon).
+- [Diagrama de origen](assets/DER.png) y [modelo estrella actual](dw/modelo_estrella.md).
+- [Guía técnica cloud](cloud/README.md).
+- [Referencia de Looker Studio anterior a la migración](lookerstudio/README.md).
 
-
+Los planes y reportes de estado anteriores se retiraron para evitar instrucciones
+contradictorias; permanecen disponibles en el historial de Git.
+Usar Conventional Commits para cambios nuevos, sin reescribir el historial publicado.
