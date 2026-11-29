@@ -7,7 +7,9 @@ Se conserva esta carpeta como referencia para reproducir métricas y contrastar
 el dashboard anterior, no como guía de la entrega final:
 
 - [Métricas del reporte anterior](METRICAS.md).
-- [Consulta de ranking mensual](ranking_mensual.sql), con sintaxis BigQuery.
+- [Consulta de ranking mensual anterior](ranking_mensual.sql), con sintaxis BigQuery.
+  El [ranking nuevo](../METRICAS.md#ranking-mensual-en-bigquery) calcula filtros
+  antes de posicionar y desempata por ID; la consulta anterior no lo sustituye.
 - [Captura de Resumen](evidencias/resumen-historico.png).
 - [Captura de Ventas](evidencias/ventas-ranking-historico.png).
 - [Captura de publicación](evidencias/publicacion-validada-2026-11-04.png).

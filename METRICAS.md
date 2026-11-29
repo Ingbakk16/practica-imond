@@ -7,7 +7,9 @@ en DuckDB en memoria. No reconstruye el warehouse ni modifica `raw/` o `dw/`.
 **Estado:** primera implementación local. Las reglas siguientes son decisiones
 provisionales de implementación, revisables con el usuario/docente. No acreditan
 la migración de Looker, el consumo sin cálculos en Power BI ni paridad cloud.
-La integración anterior de Looker sigue operativa sin cambios.
+La integración anterior de Looker sigue operativa sin cambios. El ranking también
+cuenta con consulta parametrizada BigQuery y paridad offline; no se ejecutó en
+BigQuery real.
 
 ## Ejecutar
 
@@ -126,6 +128,47 @@ en vivo requieren validar una solución de consultas parametrizadas en origen.
 La selección de contextos por familia y su comportamiento en Power BI siguen
 pendientes de prototipo; no conectar hechos para recalcular KPIs en el informe.
 
+## Ranking mensual en BigQuery
+
+`metrics/ranking_bigquery.sql` reproduce el contrato local directamente sobre los
+hechos/dimensiones de `ecobottle_analytics`, sin depender de `ecobottle_looker`.
+Los parámetros DATE, ARRAY de STRING/INT64 e INT64 se enlazan por nombre: no se
+interpolan valores de filtros en SQL. El único identificador sustituido es el ID
+de proyecto, validado antes de construir las consultas.
+
+`cloud/ranking_mensual.py` prepara las consultas y sus parámetros **sin conectarse
+a Google por defecto**. Requiere las dependencias de `cloud/requirements.txt`:
+
+```bash
+GCP_PROJECT_ID=demo-project python cloud/ranking_mensual.py --start 2024-01-15 --end 2024-02-10 --channel ONLINE --province BA --province CBA --product 2 --top-n 1
+python -m unittest discover -s cloud/tests -p test_monthly_ranking.py -v
+```
+
+La salida preparada es JSON (`mode: prepared`), no resultados de una consulta.
+El proyecto de ejemplo no se consulta. No es un dry run remoto ni certifica que
+las tablas o permisos existan.
+
+**Solo si se autoriza la consulta real**, usar el proyecto correcto, configurar
+ADC, `BQ_LOCATION` y `BQ_MAX_BYTES_BILLED`, y agregar `--execute`. Eso ejecuta
+dos SELECT mediante la configuración cloud existente: primero rechaza filtros
+desconocidos contra las dimensiones y luego calcula el ranking. Puede consumir
+crédito de BigQuery; el límite de bytes se aplica a cada consulta, no a la suma.
+No carga tablas, no ejecuta dbt ni publica en Looker.
+
+El JSON ejecutado incluye contexto, origen, ubicación/límite y filas del ranking;
+los importes se serializan como texto decimal para no perder centavos.
+Los mensajes de los jobs van a stderr. No contiene `snapshot_id` local ni
+acredita paridad con un snapshot CSV: la fuente es el estado de las tablas cloud
+al consultar. El alcance se fija por las fechas del contexto; un rango que
+incluya lotes diarios no es el histórico.
+
+La prueba de paridad transpila el SQL BigQuery a DuckDB y compara todas sus filas
+con `metrics/ranking.sql`, sobre histórico y fixtures de borde. Incluye nombres
+de producto repetidos, para evitar agrupar por nombre en lugar de ID. **No
+sustituye la ejecución real en BigQuery** ni conecta filtros libres en Power BI.
+La consulta antigua `lookerstudio/ranking_mensual.sql` se conserva únicamente
+para reproducir el reporte anterior: no define el nuevo contrato.
+
 ## Validación
 
 `tests/test_metrics.py` comprueba referencias históricas y concilia enero 2024
@@ -137,6 +180,7 @@ Se conserva el total histórico de ARS 382.410.636,00, 10.998 pedidos, ticket
 ARS 34.770,93, ventas de líneas ARS 309.891.600,00, 3.077 usuarios identificados,
 70.751 sesiones anónimas, 3.083 respuestas y NPS 30,0 redondeado.
 
-El equivalente dbt/BigQuery, pruebas de paridad y visualización final quedan
-pendientes. Los modelos `looker_*` actuales siguen siendo fuentes de detalle
-de la integración anterior: no constituyen esta capa de resultados finales.
+El equivalente dbt/BigQuery del resto de los indicadores, la validación cloud real
+y la visualización final quedan pendientes. Los modelos `looker_*` actuales siguen
+siendo fuentes de detalle de la integración anterior: no constituyen esta capa de
+resultados finales.

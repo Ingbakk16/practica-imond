@@ -51,7 +51,8 @@ python -m unittest discover -s tests -v
 ```
 
 Lee los CSV existentes de `dw/`, no modifica las fuentes ni reconstruye el DW.
-El consumo por contextos en Power BI y el equivalente cloud siguen pendientes.
+El ranking cuenta también con SQL parametrizado BigQuery y paridad offline.
+El consumo por contextos en Power BI y la validación cloud real siguen pendientes.
 
 El warehouse representa las 13 fuentes en seis dimensiones y seis hechos.
 Categorías y direcciones se integran en producto, tienda y provincia del pedido.
