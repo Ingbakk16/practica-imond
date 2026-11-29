@@ -90,8 +90,15 @@ python -m unittest discover -s cloud/tests -p test_warehouse_constraints.py -v
 Estas pruebas construyen el modelo local y ejecutan los modelos dbt históricos,
 sus contratos y las macros genéricas de dbt en DuckDB en memoria. Incluyen datos
 inválidos, nulos opcionales, reembolsos, inactivos y anónimos, sin modificar `raw/`
-ni `dw/`. Forman parte de la suite offline del workflow de validación. No
-sustituyen un `dbt build` real en BigQuery, todavía pendiente para este refuerzo.
+ni `dw/`. Forman parte de la suite offline del workflow de validación; no
+sustituyen la ejecución real de modelos y pruebas en BigQuery.
+
+Validación del refuerzo al 29/11/2026, sobre el commit `2ab06cf`: 91 pruebas
+offline aprobadas (84 cloud y 7 del generador), origen validado y construcción y
+auditoría local correctas. En BigQuery, `dbt run` ejecutó 29 modelos y `dbt test`
+aprobó 167 pruebas, sin errores, advertencias ni omisiones. No se modificaron
+los CSV históricos ni se cargaron fuentes o lotes nuevos.
+
 Los cambios de DDL se aplican al reconstruir con `run_sql.py`; no modifican una
 base ya creada.
 
