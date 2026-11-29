@@ -1,6 +1,6 @@
 # BigQuery con dbt: histórico y lotes diarios
 
-**Visualización final: Looker Studio.** Ver [`lookerstudio/README.md`](../lookerstudio/README.md). La publicación `LOOKER_PUBLISH_ENABLED=true` se ejecuta después de las validaciones del workflow y conserva la última copia válida en `ecobottle_looker`. El informe y el dataset ya existen; consultar [PLAN_CIERRE.md](../PLAN_CIERRE.md) antes de repetir pasos de aprovisionamiento.
+**Destino del dashboard: Power BI; migración pendiente.** El seguimiento está en `PLAN_CORRECCIONES.md` en la raíz (documento interno local, excluido de Git). Esta guía describe el código cloud existente, no certifica la configuración ni la operación actuales de la cuenta. La integración anterior de Looker todavía existe: cuando `LOOKER_PUBLISH_ENABLED=true`, la publicación se ejecuta después de las validaciones del workflow y conserva la última copia válida en `ecobottle_looker`. No repetir aprovisionamientos ni retirar componentes hasta revisar sus dependencias.
 
 Este circuito conserva la práctica local. Genera la base original con semilla 42, valida los CSV, carga las 13 fuentes una sola vez y construye las seis dimensiones y cuatro hechos con dbt Core. Admite lotes diarios manuales y programación (ver fase 4 abajo). Después publica Looker y ejecuta `verify_looker.py`: metadatos, KPIs históricos, validación de lotes y fecha esperada en runs programados. La entrega final utiliza exclusivamente Looker Studio.
 
@@ -146,7 +146,7 @@ Para conciliar: `python cloud/reconcile.py --database /ruta/a/warehouse.duckdb`,
 - [ ] Segundo run omite la carga y no agrega duplicados.
 - [ ] Ninguna fuente histórica local fue modificada.
 
-Hasta ejecutar los controles cloud, la fase está implementada pero no verificada de punta a punta. Ver [`ROADMAP_BIGQUERY.md`](../ROADMAP_BIGQUERY.md).
+Esta lista define controles de aceptación, no su estado actual. Registrar evidencia nueva al revisar la operación cloud, según el plan local `PLAN_CORRECCIONES.md`.
 
 ## Fase 3: un lote diario manual (sin schedule)
 
@@ -198,7 +198,7 @@ El cron está **desactivado por defecto**: el job programado solo se ejecuta si 
 
 Cada ejecución consulta los días **validados** desde la fecha de inicio; recupera fechas faltantes y lotes que se cargaron pero fallaron antes de completar dbt y ambas conciliaciones. La tabla `ecobottle_ops.daily_validations` conserva el fingerprint y se escribe **después** de estos controles; `daily_batches.status = complete` solo acredita la carga de origen. Si faltan más de siete fechas, el workflow falla explícitamente, sin saltar ni cargar una selección parcial: recuperar por rangos manuales de hasta siete días y mantener los mismos parámetros para fechas ya cargadas. Un fallo de dbt después de cargar se recupera sin duplicar fuentes. Consultar logs por fecha en `bigquery-diagnostics` (retención de siete días); GitHub Actions puede retrasar u omitir cron, por eso no se asume ejecución puntual. Si hay fallos, se conserva la publicación anterior. La frescura de Looker se configura en el conector, no mediante un job de refresh.
 
-**Antes de dar por cerrada la fase 4:** verificar que una fecha omitida se detecte, observar siete ejecuciones programadas, revisar consumo y configurar avisos de fallo de Actions. El usuario confirmó reejecuciones exitosas de fechas repetidas y de siete días consecutivos. Las pruebas de fallos inducidos durante la carga y antes de dbt se difieren por decisión del usuario; no se consideran aprobadas y la recuperación cloud sigue sin validarse ante esos fallos. La programación no debe activarse hasta que el propietario confirme los límites de costo. Seguir el [plan de puesta en marcha](../ROADMAP_BIGQUERY.md#plan-de-puesta-en-marcha-de-la-automatización), incluida la publicación en `main` antes de habilitar el cron.
+**Si se conserva la automatización cloud:** verificar que una fecha omitida se detecte, observar siete ejecuciones programadas, revisar consumo y configurar avisos de fallo de Actions. Las pruebas offline no acreditan la operación actual ni la recuperación real. No activar la programación sin confirmar límites de costo y configuración. Registrar evidencia según el plan local `PLAN_CORRECCIONES.md`, incluida la publicación en `main` antes de habilitar el cron.
 
 ## Recuperación de un error interno de BigQuery
 

@@ -218,3 +218,18 @@ dbt/logs/
 dbt/dbt_packages/
 gha-creds-*.json
 .venv-cloud/
+
+# Documentos internos de desarrollo (no forman parte de la entrega)
+/PLAN_CORRECCIONES.md
+/ROADMAP.md
+/ROADMAP_BIGQUERY.md
+/PLAN_CIERRE.md
+/PERFILADO.md
+/ESTADO_PROYECTO.md
+/VALIDACION.md
+/WORKFLOW.md
+/lookerstudio/OPERACION.md
+
+# Copias locales de los adjuntos originales de la consigna
+README (1).md
+Marketing _ TP Final Consigna.docx
