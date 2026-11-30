@@ -1,0 +1,79 @@
+/// Warehouse estrella. Detalle trazable; ver DICCIONARIO_DATOS.md.
+table dim_date
+	lineageTag: fbbfd12b-46fe-5252-af9e-8efa55711b9a
+	dataCategory: Time
+
+	/// PK; fecha codificada como entero AAAAMMDD.
+	column date_key
+		dataType: int64
+		lineageTag: 0ed5ef2f-8447-5556-87ca-d0000918905d
+		summarizeBy: none
+		sourceColumn: date_key
+		isHidden
+		isKey
+		formatString: #,##0
+
+	/// Día de calendario único, sin hora.
+	column date_value
+		dataType: dateTime
+		lineageTag: 66230442-db09-5e1b-9b2f-a2a3d32ef426
+		summarizeBy: none
+		sourceColumn: date_value
+		isUnique
+		formatString: yyyy-MM-dd
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Año calendario extraído del día.
+	column year
+		dataType: int64
+		lineageTag: 810880c0-1dea-588f-9b10-c8128288bb61
+		summarizeBy: none
+		sourceColumn: year
+		formatString: #,##0
+
+	/// Mes calendario, 1–12, extraído del día.
+	column month
+		dataType: int64
+		lineageTag: 1398983a-2c54-5717-b128-c44313f22c98
+		summarizeBy: none
+		sourceColumn: month
+		formatString: #,##0
+
+	/// Nombre del mes generado en inglés, por ejemplo January.
+	column month_name
+		dataType: string
+		lineageTag: 40919a78-b7fe-57a9-8feb-22c3734e44e7
+		summarizeBy: none
+		sourceColumn: month_name
+		sortByColumn: month
+
+	/// Día del mes, 1–31 según fecha.
+	column day
+		dataType: int64
+		lineageTag: 74da8c4d-0146-5d4a-94e7-546254fcf366
+		summarizeBy: none
+		sourceColumn: day
+		formatString: #,##0
+
+	/// Nombre del día de semana generado en inglés, por ejemplo Monday.
+	column day_name
+		dataType: string
+		lineageTag: 991309c4-97e7-5fdd-8dff-3ff128716b36
+		summarizeBy: none
+		sourceColumn: day_name
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
+				    Rows = Dataset{[Name = "dim_date", Kind = "Table"]}[Data],
+				    Historical = Table.SelectRows(Rows, each [date_key] >= 20240101 and [date_key] <= 20250930),
+				    Selected = Table.SelectColumns(Historical, {"date_key", "date_value", "year", "month", "month_name", "day", "day_name"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"date_key", Int64.Type}, {"date_value", type date}, {"year", Int64.Type}, {"month", Int64.Type}, {"month_name", type text}, {"day", Int64.Type}, {"day_name", type text}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

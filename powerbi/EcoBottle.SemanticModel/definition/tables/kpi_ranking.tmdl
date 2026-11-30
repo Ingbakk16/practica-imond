@@ -1,0 +1,92 @@
+/// Top N mensual SQL. Conservar posiciones, competidores y año/mes.
+table kpi_ranking
+	lineageTag: bf95372a-a5df-542c-a5b5-b696b562005f
+
+	/// Contexto; producto destaca sin quitar competidores.
+	column context_id
+		dataType: string
+		lineageTag: 1505056e-d128-5b1f-a06d-8ccde343be49
+		summarizeBy: none
+		sourceColumn: context_id
+		isHidden
+
+	/// Mes/año del ranking precalculado.
+	column month_start
+		dataType: dateTime
+		lineageTag: 58e75cdc-6280-5449-ac7b-c4daa9874669
+		summarizeBy: none
+		sourceColumn: month_start
+		formatString: yyyy-MM-dd
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// ID de negocio; desempate estable en SQL.
+	column product_id
+		dataType: int64
+		lineageTag: bce8d267-9234-58de-8483-cbdb2a68b9f2
+		summarizeBy: none
+		sourceColumn: product_id
+		isHidden
+		formatString: #,##0
+
+	/// Nombre del producto.
+	column producto
+		dataType: string
+		lineageTag: eadbc54f-94b9-5e55-8007-4b89a089f5be
+		summarizeBy: none
+		sourceColumn: producto
+
+	/// Ventas de líneas en ARS, sin IVA ni envío.
+	column ventas_producto_ars
+		dataType: decimal
+		lineageTag: 8c3b63b8-b014-5810-a602-76f4e1c77171
+		summarizeBy: none
+		sourceColumn: ventas_producto_ars
+		formatString: """ARS "" #,##0.00;-""ARS "" #,##0.00;""ARS "" 0.00"
+
+	/// ROW_NUMBER SQL por mes; no recalcular ni sumar.
+	column posicion
+		dataType: int64
+		lineageTag: f1b53694-6f0e-58ce-abcc-8dbd823480eb
+		summarizeBy: none
+		sourceColumn: posicion
+		formatString: #,##0
+
+	/// Destacado SQL; el catálogo actual no selecciona producto.
+	column destacado
+		dataType: boolean
+		lineageTag: aee3a033-1df6-5c6a-9a16-cd8eaccfc89a
+		summarizeBy: none
+		sourceColumn: destacado
+
+	/// Solo formato: destaca el producto elegido, sin filtrar competidores ni calcular puestos.
+	measure 'Color producto ranking' =
+			VAR ProductoElegido = SELECTEDVALUE ( dim_product[product_id] )
+			VAR ProductoFila = SELECTEDVALUE ( kpi_ranking[product_id] )
+			RETURN
+			    IF (
+			        HASONEVALUE ( kpi_contexts[context_id] ) && COUNTROWS ( kpi_ranking ) = 1,
+			        IF (
+			            NOT ISBLANK ( ProductoElegido ) && ProductoElegido = ProductoFila,
+			            "#087F6B",
+			            "#475467"
+			        ),
+			        BLANK ()
+			    )
+		isHidden
+		displayFolder: Formato
+		lineageTag: 6d897536-7141-5c1f-92f5-e98c5697f228
+
+	partition kpi_ranking = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
+				    Rows = Dataset{[Name = "kpi_ranking", Kind = "Table"]}[Data],
+				    Selected = Table.SelectColumns(Rows, {"context_id", "month_start", "product_id", "producto", "ventas_producto_ars", "posicion", "destacado"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"context_id", type text}, {"month_start", type date}, {"product_id", Int64.Type}, {"producto", type text}, {"ventas_producto_ars", Currency.Type}, {"posicion", Int64.Type}, {"destacado", type logical}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

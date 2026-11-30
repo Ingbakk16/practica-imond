@@ -1,0 +1,279 @@
+relationship c70b3dd5-e699-5e87-9635-13265e5827e0
+	fromColumn: kpi_sales.context_id
+	fromCardinality: many
+	toColumn: kpi_contexts.context_id
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship a550fe52-7f53-5ec4-a1de-e4c3c5bcad28
+	fromColumn: kpi_sessions.context_id
+	fromCardinality: many
+	toColumn: kpi_contexts.context_id
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship 424d84e7-fb79-5448-8b08-39d6fc11d827
+	fromColumn: kpi_nps.context_id
+	fromCardinality: many
+	toColumn: kpi_contexts.context_id
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship df436ab7-bfe8-53be-911a-27407d279b6f
+	fromColumn: kpi_products.context_id
+	fromCardinality: many
+	toColumn: kpi_contexts.context_id
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship fc6cb3bf-8499-5efe-aab6-80b6bbd28d91
+	fromColumn: kpi_ranking.context_id
+	fromCardinality: many
+	toColumn: kpi_contexts.context_id
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship ba6f02f6-7572-594e-9a8a-a7bf3c17180f
+	fromColumn: fact_sales_order.date_key
+	fromCardinality: many
+	toColumn: dim_date.date_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship c1ef3dfd-9f71-5e26-8b85-192d4840273e
+	fromColumn: fact_sales_order.channel_key
+	fromCardinality: many
+	toColumn: dim_channel.channel_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship 5a7082c5-f022-53dd-8159-7be8970c7569
+	fromColumn: fact_sales_order.customer_key
+	fromCardinality: many
+	toColumn: dim_customer.customer_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship 64dfc74d-0148-51c7-a90d-8eea291d600b
+	fromColumn: fact_sales_order.store_key
+	fromCardinality: many
+	toColumn: dim_store.store_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship c3de9fb7-b530-59be-9d3c-0598c4a67698
+	fromColumn: fact_sales_order.province_key
+	fromCardinality: many
+	toColumn: dim_province.province_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship 70b22f31-d427-53f3-9338-3d933d563350
+	fromColumn: fact_sales_order_item.date_key
+	fromCardinality: many
+	toColumn: dim_date.date_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship ba647d51-9610-5597-ae5f-89c3ec4a2c8b
+	fromColumn: fact_sales_order_item.channel_key
+	fromCardinality: many
+	toColumn: dim_channel.channel_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship 7f614af3-c754-599d-a64f-b157b48d7d2d
+	fromColumn: fact_sales_order_item.customer_key
+	fromCardinality: many
+	toColumn: dim_customer.customer_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship 3cf54e13-bcb1-5eed-a811-e0e66d46dc60
+	fromColumn: fact_sales_order_item.store_key
+	fromCardinality: many
+	toColumn: dim_store.store_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship 0b0f9d06-a543-5fb4-801b-59246673d314
+	fromColumn: fact_sales_order_item.province_key
+	fromCardinality: many
+	toColumn: dim_province.province_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship 52e2f1b8-2f43-5672-a709-42a98184333d
+	fromColumn: fact_sales_order_item.product_key
+	fromCardinality: many
+	toColumn: dim_product.product_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship b8c633bd-cbb9-59ca-9256-4502b3efb595
+	fromColumn: fact_web_session.date_key
+	fromCardinality: many
+	toColumn: dim_date.date_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship 998c8ec2-e945-585d-85ac-7af5dc9ef1c0
+	fromColumn: fact_web_session.customer_key
+	fromCardinality: many
+	toColumn: dim_customer.customer_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship aca5278d-8333-5fae-8968-21ae912dd1e2
+	fromColumn: fact_nps_response.date_key
+	fromCardinality: many
+	toColumn: dim_date.date_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship be6079e3-d785-5297-b311-a7450763a97c
+	fromColumn: fact_nps_response.channel_key
+	fromCardinality: many
+	toColumn: dim_channel.channel_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship 45d68d2f-bdc8-5563-8158-90ce6ab31008
+	fromColumn: fact_nps_response.customer_key
+	fromCardinality: many
+	toColumn: dim_customer.customer_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship 37330216-9594-5f1a-aecb-9f95a111b7f6
+	fromColumn: fact_payment.order_date_key
+	fromCardinality: many
+	toColumn: dim_date.date_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship 8eeb1133-224b-59d2-961b-611d5f42d0d1
+	fromColumn: fact_payment.paid_date_key
+	fromCardinality: many
+	toColumn: dim_date.date_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: false
+
+relationship 5e7b47f7-633d-5d69-9cc0-aa311e7b0e4e
+	fromColumn: fact_payment.channel_key
+	fromCardinality: many
+	toColumn: dim_channel.channel_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship 7d7422de-0b3a-5b5e-a153-c25d593ed175
+	fromColumn: fact_payment.customer_key
+	fromCardinality: many
+	toColumn: dim_customer.customer_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship e6e95f4a-e981-5687-a435-2f4ead8bed9c
+	fromColumn: fact_payment.store_key
+	fromCardinality: many
+	toColumn: dim_store.store_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship 96ead217-948a-51c9-b5f4-66e001efa3b2
+	fromColumn: fact_payment.province_key
+	fromCardinality: many
+	toColumn: dim_province.province_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship 29825083-051b-59a1-a57e-5a0f8648e725
+	fromColumn: fact_shipment.order_date_key
+	fromCardinality: many
+	toColumn: dim_date.date_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship ddca43ab-7df5-5ed0-a8b2-1d19b57aad40
+	fromColumn: fact_shipment.shipped_date_key
+	fromCardinality: many
+	toColumn: dim_date.date_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: false
+
+relationship d74d105c-8707-5d9e-a606-67d286a1b322
+	fromColumn: fact_shipment.delivered_date_key
+	fromCardinality: many
+	toColumn: dim_date.date_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: false
+
+relationship 4e8c67bf-1053-5ce8-a8e4-07a0f56f196e
+	fromColumn: fact_shipment.channel_key
+	fromCardinality: many
+	toColumn: dim_channel.channel_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship 71e47f9e-50cb-5bfe-b128-7356bb1a6979
+	fromColumn: fact_shipment.customer_key
+	fromCardinality: many
+	toColumn: dim_customer.customer_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship 13cff558-b91c-5918-bd39-d15cc6f2fecc
+	fromColumn: fact_shipment.store_key
+	fromCardinality: many
+	toColumn: dim_store.store_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship 81fd7aa3-26e9-5d4d-b963-49a9dfdf73dc
+	fromColumn: fact_shipment.province_key
+	fromCardinality: many
+	toColumn: dim_province.province_key
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true
+
+relationship 36c55b9e-342c-540a-9eb9-4105280bd949
+	fromColumn: kpi_products.product_id
+	fromCardinality: many
+	toColumn: dim_product.product_id
+	toCardinality: one
+	crossFilteringBehavior: oneDirection
+	isActive: true

@@ -118,8 +118,14 @@ credenciales ni sustituyen el catálogo de contextos que deberá diseñarse en B
 Las tarjetas consumen la fila `total`; las series consumen `month`; el desglose
 provincial consume `province`; el ranking consume sus filas ya ordenadas.
 Las filas de distintos niveles contienen poblaciones superpuestas: **no sumarlas**.
-Desactivar totales automáticos y mostrar valores sin resumir; no crear medidas
-DAX, campos calculados de Looker ni fórmulas de negocio en Power Query.
+Desactivar totales automáticos y mostrar valores sin recombinar. No crear
+fórmulas de negocio en DAX, campos calculados de Looker ni Power Query.
+**Excepción autorizada por el usuario (30/11/2026):** los visuales nativos pueden
+usar medidas DAX de lectura: `HASONEVALUE` del contexto y `COUNTROWS = 1` de la
+familia permiten devolver su `SELECTEDVALUE`; en cualquier otro caso, `BLANK`.
+El conteo es solo una validación, no un KPI. No usar sumas, promedios, cocientes,
+ranking, distintos de negocio ni sustitución de nulos en estas medidas.
+Incluso dos filas con valores idénticos deben rechazarse.
 Ordenar por `month_start`/`posicion`, no por el texto del mes.
 
 Hay siempre una fila `total` por familia, aunque esté vacía. Las series y desgloses
@@ -182,7 +188,8 @@ posiciones únicas ≤ top N). El cálculo se hace en la misma ejecución que lo
   (uno a varios, filtro desde contextos).
 - Cada visual filtra el `level` que le corresponde: tarjetas `total`, series
   `month`, provincia `province`, ranking por `month_start`/`posicion`.
-- Mostrar valores sin resumir y desactivar totales. Sin DAX ni Power Query de negocio.
+- Mostrar valores sin recombinar y desactivar totales. Solo DAX de lectura
+  autorizado arriba, sin DAX ni Power Query de negocio.
 - Seleccionar un canal o una provincia no borra sesiones: sus filas en ese
   contexto son las del mismo rango sin filtro, porque esos filtros no aplican.
 - **Nunca agregar entre contextos ni niveles**: los distintos y cocientes no son
@@ -306,5 +313,19 @@ exacto en el sexto decimal se redondean hacia arriba, igual que `FORMAT` de
 BigQuery. Los lotes diarios de 2026 cargados en cloud no afectan: todos los
 contextos terminan el 30/09/2025.
 
-Quedan pendientes el informe Power BI y su validación. Los modelos `looker_*` actuales siguen siendo fuentes de
+Hay un [proyecto PBIP y modelo Import](powerbi/README.md) de cinco páginas,
+con el warehouse estrella y las tablas de resultados. Se conectó al Desktop real
+y se ejecutaron las medidas de lectura en los 45 contextos: 747 filas de ventas,
+675 de actividad, 675 de NPS y 2.025 de productos, sin diferencias respecto del
+SQL local (tolerancia `1e-8` en cocientes). Sin contexto único, con niveles
+mezclados o sin filas, las medidas devuelven vacío.
+
+Producto filtra `kpi_products` mediante `dim_product`, pero no tiene relación con
+`kpi_ranking`. Una medida adicional de **formato**, no de negocio, compara el ID
+seleccionado con el de la fila y devuelve verde/neutro. Se exige un contexto y
+una fila real para no crear combinaciones ficticias. En el histórico conserva
+42 filas de ranking, 21 por producto, al destacar uno.
+
+Quedan pendientes aplicar/inspeccionar las páginas nuevas en Desktop y registrar
+la aceptación visual y sus capturas. Los modelos `looker_*` actuales siguen siendo fuentes de
 detalle de la integración anterior: no constituyen esta capa de resultados finales.

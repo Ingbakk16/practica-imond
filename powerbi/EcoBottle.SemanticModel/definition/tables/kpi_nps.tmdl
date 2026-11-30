@@ -1,0 +1,143 @@
+/// Satisfacción por fecha de respuesta y canal. Provincia/producto no aplican.
+table kpi_nps
+	lineageTag: ff2484da-4cf3-5b3d-aee0-23b83c2e1e38
+
+	/// Contexto; aplica fecha/canal, no provincia/producto.
+	column context_id
+		dataType: string
+		lineageTag: be6fa4d6-f5f6-5526-ae8e-708f15e8ab5c
+		summarizeBy: none
+		sourceColumn: context_id
+		isHidden
+
+	/// total o month; no promediar resultados mensuales.
+	column level
+		dataType: string
+		lineageTag: fe1561a1-7974-5b8f-8200-6ab40168fa37
+		summarizeBy: none
+		sourceColumn: level
+		isHidden
+
+	/// Mes de respuesta, no de compra.
+	column month_start
+		dataType: dateTime
+		lineageTag: 9217ea66-11fc-59ff-bce6-5b45d418054b
+		summarizeBy: none
+		sourceColumn: month_start
+		formatString: yyyy-MM-dd
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Cantidad de respuestas, incluidas anónimas.
+	column respuestas
+		dataType: int64
+		lineageTag: 972989b8-f6e0-5508-9e13-75ccdb91de07
+		summarizeBy: none
+		sourceColumn: respuestas
+		formatString: #,##0
+
+	/// Respuestas con score 9–10.
+	column promotores
+		dataType: int64
+		lineageTag: 875275c1-0f43-52a5-9213-10d5270c9977
+		summarizeBy: none
+		sourceColumn: promotores
+		formatString: #,##0
+
+	/// Respuestas con score 7–8.
+	column pasivos
+		dataType: int64
+		lineageTag: 06bb7534-d236-5833-9095-8fdeaaf12d8f
+		summarizeBy: none
+		sourceColumn: pasivos
+		formatString: #,##0
+
+	/// Respuestas con score 0–6.
+	column detractores
+		dataType: int64
+		lineageTag: eb99e4a3-362e-5d8a-a436-5df60d7f5ae6
+		summarizeBy: none
+		sourceColumn: detractores
+		formatString: #,##0
+
+	/// Índice SQL de −100 a 100, no porcentaje; NULL sin respuestas.
+	column nps
+		dataType: double
+		lineageTag: c1aea05a-f3d2-50eb-8c43-a73d8d37256c
+		summarizeBy: none
+		sourceColumn: nps
+		formatString: 0.0
+
+	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	measure 'Mostrar NPS' =
+			IF (
+			    HASONEVALUE ( kpi_contexts[context_id] )
+			        && COUNTROWS ( kpi_nps ) = 1,
+			    SELECTEDVALUE ( kpi_nps[nps] ),
+			    BLANK ()
+			)
+		formatString: "0.0"
+		displayFolder: Lectura de resultados SQL
+		lineageTag: 14879b56-cd46-5adc-852c-3a5ada5367c2
+
+	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	measure 'Mostrar respuestas' =
+			IF (
+			    HASONEVALUE ( kpi_contexts[context_id] )
+			        && COUNTROWS ( kpi_nps ) = 1,
+			    SELECTEDVALUE ( kpi_nps[respuestas] ),
+			    BLANK ()
+			)
+		formatString: "#,##0"
+		displayFolder: Lectura de resultados SQL
+		lineageTag: abad5942-6174-5ee7-97e9-b47899504ddb
+
+	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	measure 'Mostrar promotores' =
+			IF (
+			    HASONEVALUE ( kpi_contexts[context_id] )
+			        && COUNTROWS ( kpi_nps ) = 1,
+			    SELECTEDVALUE ( kpi_nps[promotores] ),
+			    BLANK ()
+			)
+		formatString: "#,##0"
+		displayFolder: Lectura de resultados SQL
+		lineageTag: f3eb989d-bf23-54b7-8e46-6284898e1184
+
+	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	measure 'Mostrar pasivos' =
+			IF (
+			    HASONEVALUE ( kpi_contexts[context_id] )
+			        && COUNTROWS ( kpi_nps ) = 1,
+			    SELECTEDVALUE ( kpi_nps[pasivos] ),
+			    BLANK ()
+			)
+		formatString: "#,##0"
+		displayFolder: Lectura de resultados SQL
+		lineageTag: 7e367ba6-6aab-526a-ab3f-ea41e10dda05
+
+	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	measure 'Mostrar detractores' =
+			IF (
+			    HASONEVALUE ( kpi_contexts[context_id] )
+			        && COUNTROWS ( kpi_nps ) = 1,
+			    SELECTEDVALUE ( kpi_nps[detractores] ),
+			    BLANK ()
+			)
+		formatString: "#,##0"
+		displayFolder: Lectura de resultados SQL
+		lineageTag: 87d58261-df6b-5c35-856a-8e68f03350bc
+
+	partition kpi_nps = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
+				    Rows = Dataset{[Name = "kpi_nps", Kind = "Table"]}[Data],
+				    Selected = Table.SelectColumns(Rows, {"context_id", "level", "month_start", "respuestas", "promotores", "pasivos", "detractores", "nps"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"context_id", type text}, {"level", type text}, {"month_start", type date}, {"respuestas", Int64.Type}, {"promotores", Int64.Type}, {"pasivos", Int64.Type}, {"detractores", Int64.Type}, {"nps", type number}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,5 @@
+expression BigQueryProject = "marketing-513302" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	annotation PBI_ResultType = Text
+
+expression BigQueryDataset = "ecobottle_analytics" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	annotation PBI_ResultType = Text

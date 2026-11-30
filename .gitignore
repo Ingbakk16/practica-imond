@@ -229,9 +229,24 @@ gha-creds-*.json
 /PERFILADO.md
 /ESTADO_PROYECTO.md
 /VALIDACION.md
+/powerbi/VALIDACION.md
 /WORKFLOW.md
 /lookerstudio/OPERACION.md
+
+# Skills instaladas y configuración local del MCP
+/.agents/skills/
+/skills-lock.json
+/opencode.json
 
 # Copias locales de los adjuntos originales de la consigna
 README (1).md
 Marketing _ TP Final Consigna.docx
+
+# Power BI: estado local, credenciales de conexión/caché y recuperación
+**/.pbi/
+*.pbix
+*.pbit
+*.pbip.bak
+*.pbix.bak
+*.pbix.lock
+*.abf

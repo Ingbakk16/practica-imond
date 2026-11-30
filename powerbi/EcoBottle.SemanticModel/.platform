@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "EcoBottle"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "f7f8804b-38e0-4973-a88e-f6ee802dae9a"
+  }
+}

@@ -1,0 +1,50 @@
+/// Warehouse estrella. Detalle trazable; ver DICCIONARIO_DATOS.md.
+table dim_channel
+	lineageTag: 9249a6af-b9c3-5d96-8eaa-5f3be3d10dab
+
+	/// Clave técnica PK; numeración local por channel_id; en cloud, ID de origen.
+	column channel_key
+		dataType: int64
+		lineageTag: 872dbc54-2ef8-56ea-a63a-cee0691a6aa6
+		summarizeBy: none
+		sourceColumn: channel_key
+		isHidden
+		isKey
+		formatString: #,##0
+
+	/// ID de negocio del canal, único; directo.
+	column channel_id
+		dataType: int64
+		lineageTag: 32f759e0-1e4a-5a18-be22-784af22313c7
+		summarizeBy: none
+		sourceColumn: channel_id
+		formatString: #,##0
+
+	/// Código del canal, único; directo; sin lista cerrada impuesta por DDL.
+	column code
+		dataType: string
+		lineageTag: d1eb4bb7-d0b8-5163-9e63-c081686cbcf5
+		summarizeBy: none
+		sourceColumn: code
+
+	/// Nombre legible del canal; directo.
+	column name
+		dataType: string
+		lineageTag: 3c1a7a5b-1472-54b9-8f0e-f4630c205ffb
+		summarizeBy: none
+		sourceColumn: name
+
+	partition dim_channel = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
+				    Rows = Dataset{[Name = "dim_channel", Kind = "Table"]}[Data],
+				    Selected = Table.SelectColumns(Rows, {"channel_key", "channel_id", "code", "name"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"channel_key", Int64.Type}, {"channel_id", Int64.Type}, {"code", type text}, {"name", type text}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

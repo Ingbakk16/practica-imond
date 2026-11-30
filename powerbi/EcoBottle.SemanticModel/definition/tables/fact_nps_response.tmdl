@@ -1,0 +1,77 @@
+/// Warehouse estrella. Detalle trazable; ver DICCIONARIO_DATOS.md.
+table fact_nps_response
+	lineageTag: 1149e0fa-5600-5a52-9ab1-c0a1ed21ef89
+
+	/// PK; ID original de respuesta.
+	column nps_id
+		dataType: int64
+		lineageTag: 4f581f85-45a8-591c-b367-5d12e68327ba
+		summarizeBy: none
+		sourceColumn: nps_id
+		formatString: #,##0
+
+	/// FK → dim_date.date_key; día de respuesta, no de compra.
+	column date_key
+		dataType: int64
+		lineageTag: ce46c4cc-88f3-54f6-942a-3421fafe149f
+		summarizeBy: none
+		sourceColumn: date_key
+		isHidden
+		formatString: #,##0
+
+	/// FK → dim_channel.channel_key; búsqueda por canal original de respuesta.
+	column channel_key
+		dataType: int64
+		lineageTag: 8b9fb64d-d33e-5879-a8cb-01109e948156
+		summarizeBy: none
+		sourceColumn: channel_key
+		isHidden
+		formatString: #,##0
+
+	/// FK → dim_customer.customer_key; búsqueda por cliente; -1 si el ID original es nulo.
+	column customer_key
+		dataType: int64
+		lineageTag: 2ceb8e30-0007-530b-a9dc-cd175bca45c9
+		summarizeBy: none
+		sourceColumn: customer_key
+		isHidden
+		formatString: #,##0
+
+	/// Fecha/hora original de respuesta.
+	column responded_at
+		dataType: dateTime
+		lineageTag: 5177a332-8022-5627-ad1c-e16c62689300
+		summarizeBy: none
+		sourceColumn: responded_at
+		formatString: yyyy-MM-dd HH:mm:ss
+
+	/// Puntaje original de 0 a 10 inclusive; CHECK; unidad: puntos.
+	column score
+		dataType: int64
+		lineageTag: 2be8477e-908f-58e5-a923-50ecb1e5ed93
+		summarizeBy: none
+		sourceColumn: score
+		formatString: #,##0
+
+	/// Comentario libre original; puede faltar.
+	column comment
+		dataType: string
+		lineageTag: 841c3668-2861-54d9-8e0e-9fea647718a1
+		summarizeBy: none
+		sourceColumn: comment
+
+	partition fact_nps_response = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
+				    Rows = Dataset{[Name = "fact_nps_response", Kind = "Table"]}[Data],
+				    Historical = Table.SelectRows(Rows, each [date_key] >= 20240101 and [date_key] <= 20250930),
+				    Selected = Table.SelectColumns(Historical, {"nps_id", "date_key", "channel_key", "customer_key", "responded_at", "score", "comment"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"nps_id", Int64.Type}, {"date_key", Int64.Type}, {"channel_key", Int64.Type}, {"customer_key", Int64.Type}, {"responded_at", type datetime}, {"score", Int64.Type}, {"comment", type text}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

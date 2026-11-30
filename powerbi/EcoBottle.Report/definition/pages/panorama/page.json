@@ -1,0 +1,556 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+  "name": "panorama",
+  "displayName": "01 · Resumen",
+  "displayOption": "FitToPage",
+  "width": 1440,
+  "height": 900,
+  "visualInteractions": [
+    {
+      "source": "panorama_ventas",
+      "target": "panorama_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas",
+      "target": "panorama_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas",
+      "target": "panorama_pie",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas",
+      "target": "panorama_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas",
+      "target": "panorama_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas",
+      "target": "panorama_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas",
+      "target": "panorama_ticket",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas",
+      "target": "panorama_activos",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas",
+      "target": "panorama_nps",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas",
+      "target": "panorama_ventas_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas",
+      "target": "panorama_activos_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas",
+      "target": "panorama_identificados",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas",
+      "target": "panorama_anonimas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ticket",
+      "target": "panorama_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ticket",
+      "target": "panorama_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ticket",
+      "target": "panorama_pie",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ticket",
+      "target": "panorama_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ticket",
+      "target": "panorama_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ticket",
+      "target": "panorama_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ticket",
+      "target": "panorama_ventas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ticket",
+      "target": "panorama_activos",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ticket",
+      "target": "panorama_nps",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ticket",
+      "target": "panorama_ventas_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ticket",
+      "target": "panorama_activos_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ticket",
+      "target": "panorama_identificados",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ticket",
+      "target": "panorama_anonimas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos",
+      "target": "panorama_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos",
+      "target": "panorama_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos",
+      "target": "panorama_pie",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos",
+      "target": "panorama_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos",
+      "target": "panorama_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos",
+      "target": "panorama_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos",
+      "target": "panorama_ventas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos",
+      "target": "panorama_ticket",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos",
+      "target": "panorama_nps",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos",
+      "target": "panorama_ventas_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos",
+      "target": "panorama_activos_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos",
+      "target": "panorama_identificados",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos",
+      "target": "panorama_anonimas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_nps",
+      "target": "panorama_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_nps",
+      "target": "panorama_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_nps",
+      "target": "panorama_pie",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_nps",
+      "target": "panorama_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_nps",
+      "target": "panorama_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_nps",
+      "target": "panorama_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_nps",
+      "target": "panorama_ventas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_nps",
+      "target": "panorama_ticket",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_nps",
+      "target": "panorama_activos",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_nps",
+      "target": "panorama_ventas_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_nps",
+      "target": "panorama_activos_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_nps",
+      "target": "panorama_identificados",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_nps",
+      "target": "panorama_anonimas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas_mes",
+      "target": "panorama_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas_mes",
+      "target": "panorama_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas_mes",
+      "target": "panorama_pie",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas_mes",
+      "target": "panorama_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas_mes",
+      "target": "panorama_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas_mes",
+      "target": "panorama_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas_mes",
+      "target": "panorama_ventas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas_mes",
+      "target": "panorama_ticket",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas_mes",
+      "target": "panorama_activos",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas_mes",
+      "target": "panorama_nps",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas_mes",
+      "target": "panorama_activos_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas_mes",
+      "target": "panorama_identificados",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_ventas_mes",
+      "target": "panorama_anonimas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos_mes",
+      "target": "panorama_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos_mes",
+      "target": "panorama_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos_mes",
+      "target": "panorama_pie",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos_mes",
+      "target": "panorama_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos_mes",
+      "target": "panorama_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos_mes",
+      "target": "panorama_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos_mes",
+      "target": "panorama_ventas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos_mes",
+      "target": "panorama_ticket",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos_mes",
+      "target": "panorama_activos",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos_mes",
+      "target": "panorama_nps",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos_mes",
+      "target": "panorama_ventas_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos_mes",
+      "target": "panorama_identificados",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_activos_mes",
+      "target": "panorama_anonimas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_identificados",
+      "target": "panorama_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_identificados",
+      "target": "panorama_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_identificados",
+      "target": "panorama_pie",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_identificados",
+      "target": "panorama_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_identificados",
+      "target": "panorama_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_identificados",
+      "target": "panorama_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_identificados",
+      "target": "panorama_ventas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_identificados",
+      "target": "panorama_ticket",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_identificados",
+      "target": "panorama_activos",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_identificados",
+      "target": "panorama_nps",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_identificados",
+      "target": "panorama_ventas_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_identificados",
+      "target": "panorama_activos_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_identificados",
+      "target": "panorama_anonimas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_anonimas",
+      "target": "panorama_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_anonimas",
+      "target": "panorama_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_anonimas",
+      "target": "panorama_pie",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_anonimas",
+      "target": "panorama_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_anonimas",
+      "target": "panorama_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_anonimas",
+      "target": "panorama_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_anonimas",
+      "target": "panorama_ventas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_anonimas",
+      "target": "panorama_ticket",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_anonimas",
+      "target": "panorama_activos",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_anonimas",
+      "target": "panorama_nps",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_anonimas",
+      "target": "panorama_ventas_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_anonimas",
+      "target": "panorama_activos_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "panorama_anonimas",
+      "target": "panorama_identificados",
+      "type": "NoFilter"
+    }
+  ],
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F3F6F3'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "name": "EcoBottle",
+  "dataColors": [
+    "#087F6B",
+    "#C58B35",
+    "#A85645",
+    "#446C81",
+    "#809888",
+    "#B6C5B6"
+  ],
+  "background": "#F3F6F3",
+  "foreground": "#183D37",
+  "tableAccent": "#087F6B",
+  "good": "#087F6B",
+  "neutral": "#C58B35",
+  "bad": "#A85645",
+  "textClasses": {
+    "callout": {
+      "fontFace": "Segoe UI",
+      "fontSize": 28,
+      "color": "#183D37"
+    },
+    "title": {
+      "fontFace": "Segoe UI",
+      "fontSize": 13,
+      "color": "#183D37"
+    },
+    "header": {
+      "fontFace": "Segoe UI",
+      "fontSize": 12,
+      "color": "#183D37"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 11,
+      "color": "#66766F"
+    }
+  }
+}

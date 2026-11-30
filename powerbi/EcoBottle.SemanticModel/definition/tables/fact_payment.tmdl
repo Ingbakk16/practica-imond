@@ -1,0 +1,133 @@
+/// Warehouse estrella. Detalle trazable; ver DICCIONARIO_DATOS.md.
+table fact_payment
+	lineageTag: a43e6665-c089-5881-b035-5a1b797a64f3
+
+	/// PK; ID original del pago.
+	column payment_id
+		dataType: int64
+		lineageTag: 018c8f07-4700-5d6c-98fd-7ba7014f4e72
+		summarizeBy: none
+		sourceColumn: payment_id
+		formatString: #,##0
+
+	/// FK → fact_sales_order.order_id; pedido original asociado.
+	column order_id
+		dataType: int64
+		lineageTag: b0745be7-639b-54b5-be85-05a5ced1e225
+		summarizeBy: none
+		sourceColumn: order_id
+		formatString: #,##0
+
+	/// FK → dim_date.date_key; fecha comercial heredada del pedido.
+	column order_date_key
+		dataType: int64
+		lineageTag: 311cf2d2-4869-5d57-85d2-47b0301d0e50
+		summarizeBy: none
+		sourceColumn: order_date_key
+		isHidden
+		formatString: #,##0
+
+	/// FK → dim_date.date_key; día de paid_at mediante LEFT JOIN; NULL sin fecha o sin coincidencia en calendario local.
+	column paid_date_key
+		dataType: int64
+		lineageTag: 326943b9-653f-5e61-b431-f1552e2866c8
+		summarizeBy: none
+		sourceColumn: paid_date_key
+		isHidden
+		formatString: #,##0
+
+	/// FK → dim_channel.channel_key; heredada del pedido.
+	column channel_key
+		dataType: int64
+		lineageTag: 67a7fe16-6951-52df-a5eb-64fe68f588f3
+		summarizeBy: none
+		sourceColumn: channel_key
+		isHidden
+		formatString: #,##0
+
+	/// FK → dim_customer.customer_key; heredada del pedido.
+	column customer_key
+		dataType: int64
+		lineageTag: d49f43ef-a773-5682-bb5d-940b5110f800
+		summarizeBy: none
+		sourceColumn: customer_key
+		isHidden
+		formatString: #,##0
+
+	/// FK → dim_store.store_key; heredada del pedido, admite -1.
+	column store_key
+		dataType: int64
+		lineageTag: a0553276-532f-50f3-9f00-cd11f3e5a0ec
+		summarizeBy: none
+		sourceColumn: store_key
+		isHidden
+		formatString: #,##0
+
+	/// FK → dim_province.province_key; provincia de envío del pedido, no ubicación del pago.
+	column province_key
+		dataType: int64
+		lineageTag: 1bfee778-4def-588e-863f-444d065269f5
+		summarizeBy: none
+		sourceColumn: province_key
+		isHidden
+		formatString: #,##0
+
+	/// Método original: CASH (efectivo), CARD (tarjeta), TRANSFER (transferencia), GATEWAY (pasarela).
+	column method
+		dataType: string
+		lineageTag: ae901fd6-0afa-597f-88da-1a1182df03fa
+		summarizeBy: none
+		sourceColumn: method
+
+	/// Estado original: PENDING, PAID, FAILED, REFUNDED; independiente del estado del pedido.
+	column status
+		dataType: string
+		lineageTag: fc8992b0-8ee2-56ef-a482-c970002bf81a
+		summarizeBy: none
+		sourceColumn: status
+
+	/// Importe original del registro en ARS, convertido a decimal; no se cambia signo ni filtra por estado.
+	column amount
+		dataType: decimal
+		lineageTag: 3ca1b5d4-9d8f-5b7a-b76b-bbdbd763bacb
+		summarizeBy: none
+		sourceColumn: amount
+
+	/// Fecha/hora original del evento de pago; no se inventa para pendientes o fallidos.
+	column paid_at
+		dataType: dateTime
+		lineageTag: 107aa76d-6d93-57a6-abcb-43ad30e22a8d
+		summarizeBy: none
+		sourceColumn: paid_at
+		formatString: yyyy-MM-dd HH:mm:ss
+
+	/// Referencia original de transacción; el DW no impone unicidad.
+	column transaction_ref
+		dataType: string
+		lineageTag: c0d88dd3-38a9-5a05-b46e-0ab753bc8413
+		summarizeBy: none
+		sourceColumn: transaction_ref
+
+	/// Segundos de order_date a paid_at; NULL sin evento; no es duración entre pagos ni se fuerza a positivo.
+	column payment_delay_seconds
+		dataType: int64
+		lineageTag: fb37e5f9-e9c4-5d93-80b0-ef44aee9dee0
+		summarizeBy: none
+		sourceColumn: payment_delay_seconds
+		formatString: #,##0
+
+	partition fact_payment = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
+				    Rows = Dataset{[Name = "fact_payment", Kind = "Table"]}[Data],
+				    Historical = Table.SelectRows(Rows, each [order_date_key] >= 20240101 and [order_date_key] <= 20250930),
+				    Selected = Table.SelectColumns(Historical, {"payment_id", "order_id", "order_date_key", "paid_date_key", "channel_key", "customer_key", "store_key", "province_key", "method", "status", "amount", "paid_at", "transaction_ref", "payment_delay_seconds"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"payment_id", Int64.Type}, {"order_id", Int64.Type}, {"order_date_key", Int64.Type}, {"paid_date_key", Int64.Type}, {"channel_key", Int64.Type}, {"customer_key", Int64.Type}, {"store_key", Int64.Type}, {"province_key", Int64.Type}, {"method", type text}, {"status", type text}, {"amount", Currency.Type}, {"paid_at", type datetime}, {"transaction_ref", type text}, {"payment_delay_seconds", Int64.Type}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

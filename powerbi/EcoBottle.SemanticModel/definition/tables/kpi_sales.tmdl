@@ -1,0 +1,130 @@
+/// Resultados SQL de pedidos. Nunca agregar entre contextos, niveles ni distintos.
+table kpi_sales
+	lineageTag: 3faefcd9-ea73-53a2-965d-394c046512cd
+
+	/// Contexto de fecha, canal y provincia.
+	column context_id
+		dataType: string
+		lineageTag: 231d4633-dbd5-5733-8ed7-9c5f441f9111
+		summarizeBy: none
+		sourceColumn: context_id
+		isHidden
+
+	/// total, month o province; seleccionar uno por visual.
+	column level
+		dataType: string
+		lineageTag: f7e17909-90d0-504b-bc85-df2233dd38b9
+		summarizeBy: none
+		sourceColumn: level
+		isHidden
+
+	/// Primer día del mes de pedido; solo nivel month.
+	column month_start
+		dataType: dateTime
+		lineageTag: 57dd5587-ca67-560b-8bec-de2d5c1078e7
+		summarizeBy: none
+		sourceColumn: month_start
+		formatString: yyyy-MM-dd
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Provincia de envío del pedido; solo nivel province.
+	column province
+		dataType: string
+		lineageTag: 0a2fd795-df0a-522f-ad07-66991cb2bab2
+		summarizeBy: none
+		sourceColumn: province
+
+	/// Pedidos PAID/FULFILLED; un conteo por pedido.
+	column pedidos
+		dataType: int64
+		lineageTag: 0e34123c-b881-5dd4-b7d6-190c89a3db0a
+		summarizeBy: none
+		sourceColumn: pedidos
+		formatString: #,##0
+
+	/// Ventas de pedidos en ARS, con IVA y envío.
+	column ventas_ars
+		dataType: decimal
+		lineageTag: df65ffdc-e2bb-5b3c-9127-32f6ffec511e
+		summarizeBy: none
+		sourceColumn: ventas_ars
+		formatString: """ARS "" #,##0.00;-""ARS "" #,##0.00;""ARS "" 0.00"
+
+	/// Ventas/pedidos calculado en SQL; NULL sin pedidos.
+	column ticket_promedio_ars
+		dataType: double
+		lineageTag: 28a06964-2a00-5531-8cae-7ba76e36d7d3
+		summarizeBy: none
+		sourceColumn: ticket_promedio_ars
+		formatString: """ARS "" #,##0.00;-""ARS "" #,##0.00;""ARS "" 0.00"
+
+	/// Clientes conocidos distintos del conjunto completo.
+	column clientes_compradores
+		dataType: int64
+		lineageTag: 4c2ced88-4b55-5beb-b929-8d139e38ebc8
+		summarizeBy: none
+		sourceColumn: clientes_compradores
+		formatString: #,##0
+
+	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	measure 'Mostrar ventas ARS' =
+			IF (
+			    HASONEVALUE ( kpi_contexts[context_id] )
+			        && COUNTROWS ( kpi_sales ) = 1,
+			    SELECTEDVALUE ( kpi_sales[ventas_ars] ),
+			    BLANK ()
+			)
+		formatString: """ARS "" #,##0.00;-""ARS "" #,##0.00;""ARS "" 0.00"
+		displayFolder: Lectura de resultados SQL
+		lineageTag: bcd7f456-fec5-598d-840d-619caef88687
+
+	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	measure 'Mostrar ticket ARS' =
+			IF (
+			    HASONEVALUE ( kpi_contexts[context_id] )
+			        && COUNTROWS ( kpi_sales ) = 1,
+			    SELECTEDVALUE ( kpi_sales[ticket_promedio_ars] ),
+			    BLANK ()
+			)
+		formatString: """ARS "" #,##0.00;-""ARS "" #,##0.00;""ARS "" 0.00"
+		displayFolder: Lectura de resultados SQL
+		lineageTag: 83e0d7ce-ae59-5dbd-81ce-b646c502fa5a
+
+	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	measure 'Mostrar pedidos' =
+			IF (
+			    HASONEVALUE ( kpi_contexts[context_id] )
+			        && COUNTROWS ( kpi_sales ) = 1,
+			    SELECTEDVALUE ( kpi_sales[pedidos] ),
+			    BLANK ()
+			)
+		formatString: "#,##0"
+		displayFolder: Lectura de resultados SQL
+		lineageTag: 270a5af4-66d4-5bf3-b97c-444373d8781a
+
+	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	measure 'Mostrar compradores' =
+			IF (
+			    HASONEVALUE ( kpi_contexts[context_id] )
+			        && COUNTROWS ( kpi_sales ) = 1,
+			    SELECTEDVALUE ( kpi_sales[clientes_compradores] ),
+			    BLANK ()
+			)
+		formatString: "#,##0"
+		displayFolder: Lectura de resultados SQL
+		lineageTag: 245c1551-f745-544d-8774-72add6c20e70
+
+	partition kpi_sales = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
+				    Rows = Dataset{[Name = "kpi_sales", Kind = "Table"]}[Data],
+				    Selected = Table.SelectColumns(Rows, {"context_id", "level", "month_start", "province", "pedidos", "ventas_ars", "ticket_promedio_ars", "clientes_compradores"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"context_id", type text}, {"level", type text}, {"month_start", type date}, {"province", type text}, {"pedidos", Int64.Type}, {"ventas_ars", Currency.Type}, {"ticket_promedio_ars", type number}, {"clientes_compradores", Int64.Type}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

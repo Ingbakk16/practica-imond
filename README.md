@@ -3,7 +3,8 @@
 Proyecto de análisis comercial con datos sintéticos de ventas, actividad web y satisfacción.
 
 **Estado actual:** warehouse local en DuckDB y extensión cloud en BigQuery/dbt existentes.
-El dashboard se migrará de Looker Studio a **Power BI**; la migración todavía no está implementada.
+El dashboard objetivo es **Power BI**: el modelo ya se cargó y validó en Desktop,
+y las cuatro páginas del informe están preparadas; resta la aceptación visual final.
 Las correcciones y sus criterios de aceptación se siguen en `PLAN_CORRECCIONES.md`,
 un documento interno local excluido de Git.
 
@@ -60,7 +61,11 @@ y calculados en SQL; Power BI no calcula KPIs. `python export_catalog.py --out
 metrics-output/catalogo` produce los mismos resultados en CSV locales.
 Las tablas `kpi_*` ya se construyeron y validaron en BigQuery: coinciden fila
 por fila con esos CSV (ver `METRICAS.md`, sección Validación). El informe
-Power BI sigue pendiente.
+Power BI sigue pendiente de aceptación visual. El [proyecto PBIP](powerbi/README.md)
+contiene cuatro capítulos comerciales sobre el modelo de datos:
+18 tablas Import (doce del DW y seis de resultados), 35 relaciones y DAX solo
+de lectura/formato. En Desktop, las medidas coinciden con SQL en los 45 contextos;
+resta aplicar las páginas nuevas y comprobar su presentación e interacciones.
 
 El warehouse representa las 13 fuentes en seis dimensiones y seis hechos.
 Categorías y direcciones se integran en producto, tienda y provincia del pedido.
@@ -181,6 +186,7 @@ permisos, usar los CSV públicos de arriba.
 | `generator/` | Generadores y validadores de datos sintéticos. |
 | `dbt/`, `cloud/`, `.github/workflows/` | Extensión BigQuery, pruebas y automatización existentes. |
 | `lookerstudio/` | Referencia del dashboard anterior, no la entrega objetivo. |
+| `powerbi/` | Informe PBIP de cuatro páginas; modelo Import probado en Desktop, aceptación visual pendiente. |
 
 ## Documentación vigente
 

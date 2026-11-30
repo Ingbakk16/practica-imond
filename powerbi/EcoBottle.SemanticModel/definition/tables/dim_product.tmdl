@@ -1,0 +1,79 @@
+/// Warehouse estrella. Detalle trazable; ver DICCIONARIO_DATOS.md.
+table dim_product
+	lineageTag: d39b9398-953e-5c91-8ec2-3ac97622cdd1
+
+	/// PK; numeración local por product_id; en cloud, ID de origen.
+	column product_key
+		dataType: int64
+		lineageTag: eb4480b8-ad76-555b-bb08-e2110b0cba38
+		summarizeBy: none
+		sourceColumn: product_key
+		isHidden
+		isKey
+		formatString: #,##0
+
+	/// ID de negocio único del producto; directo.
+	column product_id
+		dataType: int64
+		lineageTag: 73af5c4c-71a6-52ea-aaee-22eba89abede
+		summarizeBy: none
+		sourceColumn: product_id
+		isHidden
+		formatString: #,##0
+
+	/// Código SKU único; directo.
+	column sku
+		dataType: string
+		lineageTag: 645ecb2f-58f1-5058-b834-2ffe35cde467
+		summarizeBy: none
+		sourceColumn: sku
+
+	/// Nombre del producto; directo.
+	column name
+		dataType: string
+		lineageTag: 40a0c148-e885-549d-8cd9-0a6c13b565f8
+		summarizeBy: none
+		sourceColumn: name
+
+	/// Nombre de categoría por product.category_id; LEFT JOIN, no conserva su ID.
+	column category
+		dataType: string
+		lineageTag: a426d0ae-fc68-5e31-a98d-ae339282e589
+		summarizeBy: none
+		sourceColumn: category
+
+	/// Nombre del padre inmediato de la categoría mediante parent_id; LEFT JOIN; no recorre más niveles.
+	column family
+		dataType: string
+		lineageTag: b13f3046-611c-535c-8219-df0ca5b58924
+		summarizeBy: none
+		sourceColumn: family
+
+	/// Precio de lista en ARS por unidad sin IVA; conversión decimal del original; no sustituye al precio efectivo de línea.
+	column list_price
+		dataType: decimal
+		lineageTag: a15d2013-7a92-56f4-9fca-fdc8daa02daa
+		summarizeBy: none
+		sourceColumn: list_price
+
+	/// Estado original: A activo, I inactivo; no excluye ventas históricas.
+	column status
+		dataType: string
+		lineageTag: 95b80acf-8ddc-5ad4-9183-a0bd6e7fc2b0
+		summarizeBy: none
+		sourceColumn: status
+
+	partition dim_product = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
+				    Rows = Dataset{[Name = "dim_product", Kind = "Table"]}[Data],
+				    Selected = Table.SelectColumns(Rows, {"product_key", "product_id", "sku", "name", "category", "family", "list_price", "status"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"product_key", Int64.Type}, {"product_id", Int64.Type}, {"sku", type text}, {"name", type text}, {"category", type text}, {"family", type text}, {"list_price", Currency.Type}, {"status", type text}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
