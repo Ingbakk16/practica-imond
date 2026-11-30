@@ -1,6 +1,3 @@
-// Ejecutar cada EVALUATE por separado en Desktop.
-// Estas consultas son diagnósticos: no crean medidas ni recalculan el dashboard.
-
 EVALUATE
 CALCULATETABLE (
     ROW (

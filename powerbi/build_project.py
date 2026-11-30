@@ -22,8 +22,6 @@ ARS = '"ARS " #,##0.00;-"ARS " #,##0.00;"ARS " 0.00'
 MILLIONS = '"ARS " 0.00,," M"'
 THOUSANDS = '"ARS " 0.00," K"'
 
-# Only scalar columns needed for presentation are imported. Array-valued catalog
-# fields are deliberately omitted, not expanded into additional rows.
 TABLES = {
     "kpi_contexts": [
         ("context_id", "string", "Clave única del contexto precalculado."),
@@ -345,8 +343,6 @@ def table_tmdl(name):
             "\t\tisHidden", "\t\tdisplayFolder: Formato",
             f"\t\tlineageTag: {lineage(name + '/measure/Color producto ranking')}", "",
         ]
-    # Connector navigation, projection and types only. No grouping, joins,
-    # arithmetic, null replacement or business logic in Power Query.
     fields = ", ".join('"' + c[0] + '"' for c in fields_definition)
     mtypes = {
         "string": "type text", "int64": "Int64.Type", "dateTime": "type date",

@@ -73,8 +73,6 @@ def text(name, value, box, size=12, foreground=MUTED, background=PAPER):
     item["visual"]["visualContainerObjects"]["title"] = [{"properties": {"show": b.literal(False)}}]
     item["visual"]["visualContainerObjects"]["border"] = [{"properties": {"show": b.literal(False)}}]
     item["visual"]["visualContainerObjects"]["background"][0]["properties"]["color"] = solid(background)
-    # Textboxes have their own internal text layout. Chart-sized outer padding
-    # used to consume nearly the entire height of the header/footer.
     item["visual"]["visualContainerObjects"]["padding"] = [{"properties": {
         key: b.literal(0) for key in ("left", "right", "top", "bottom")
     }}]
@@ -98,9 +96,11 @@ def selector(page, field, title, x, table="kpi_contexts", default=None, single=T
         "actionState": [{"properties": {
             "IsButtonsAdvanced": b.literal(True), "isCalloutValuesAdvanced": b.literal(True),
         }}],
-        "fillCustom": [{"properties": {
-            "show": b.literal(True), "fillColor": solid(WHITE), "transparency": b.literal(0),
-        }}],
+        "fillCustom": [
+            {"selector": {"id": state}, "properties": {
+                "show": b.literal(True), "fillColor": solid(color), "transparency": b.literal(0),
+            }} for state, color in [("default", WHITE), ("selection:selected", INK)]
+        ],
         "background": [
             {"selector": {"id": state}, "properties": {"show": b.literal(False)}}
             for state in ("default", "selection:selected")
@@ -119,7 +119,7 @@ def selector(page, field, title, x, table="kpi_contexts", default=None, single=T
             {"selector": {"id": state}, "properties": {
                 "fontColor": solid(color), "fontSize": b.literal(10),
                 "bold": b.literal(state == "selection:selected"),
-            }} for state, color in [("default", INK), ("selection:selected", GREEN)]
+            }} for state, color in [("default", INK), ("selection:selected", WHITE)]
         ],
         "selection": [{"properties": {
             "singleSelect": b.literal(single), "strictSingleSelect": b.literal(single),
