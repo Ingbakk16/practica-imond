@@ -165,8 +165,10 @@ generado desde `metrics/contextos.json`) y materializa en `ecobottle_analytics`
 `kpi_ranking`, con sus pruebas. No requiere datasets ni permisos nuevos.
 Power BI importa esas tablas; ver el contrato de consumo en
 [METRICAS.md](../METRICAS.md#catálogo-de-contextos-y-tablas-kpi_-en-bigquery).
-La paridad con el cálculo local es offline (`cloud/tests/test_kpi_models.py`);
-el `dbt build` real con estos modelos sigue pendiente.
+La paridad con el cálculo local es offline (`cloud/tests/test_kpi_models.py`).
+El `dbt build` real de estos modelos se validó en BigQuery el 29/11/2026
+(ver [METRICAS.md](../METRICAS.md#validación)) y `cloud/verify_kpis.py` lo
+comprueba en cada run del workflow.
 
 ## Ranking mensual parametrizado (sin publicación)
 

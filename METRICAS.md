@@ -7,7 +7,7 @@ en DuckDB en memoria. No reconstruye el warehouse ni modifica `raw/` o `dw/`.
 **Estado:** implementación local, consultas parametrizadas BigQuery y tablas
 dbt `kpi_*` por contexto para todas las familias del dashboard, con paridad
 offline y validación real en BigQuery de las tablas `kpi_*` (ver
-[Validación](#validación)). Power BI consumirá esas tablas desde BigQuery.
+[Validación](#validación)). Power BI importa esas tablas desde BigQuery.
 Las reglas siguientes son decisiones de implementación, revisables con el
 docente. La integración anterior con Looker Studio se retiró.
 Las consultas parametrizadas de `cloud/metricas.py` y
@@ -135,8 +135,8 @@ El CLI permite recalcular cualquier combinación soportada, pero **todavía no
 hay conexión automática entre selectores de Power BI y este cálculo**. Con CSV
 estáticos solo podrán ofrecerse contextos previamente generados (ver catálogo
 abajo). Filtros libres en vivo requieren validar una solución de consultas
-parametrizadas en origen. El comportamiento en Power BI sigue pendiente de
-prototipo; no conectar hechos para recalcular KPIs en el informe.
+parametrizadas en origen. Power BI ofrece solo los contextos del catálogo;
+no conectar hechos para recalcular KPIs en el informe.
 
 ## Catálogo de contextos y tablas `kpi_*` en BigQuery
 
@@ -323,8 +323,8 @@ seleccionado con el de la fila y devuelve verde/neutro. Se exige un contexto y
 una fila real para no crear combinaciones ficticias. En el histórico conserva
 42 filas de ranking, 21 por producto, al destacar uno.
 
-Quedan pendientes aplicar/inspeccionar las páginas nuevas en Desktop y registrar
-la aceptación visual y sus capturas.
+La aceptación visual del informe publicado en Service, con capturas, está en
+[powerbi/README.md](powerbi/README.md#aceptación-visual).
 
 En cada run del workflow cloud, `cloud/verify_kpis.py` comprueba en BigQuery,
 solo lectura, las filas de cada tabla `kpi_*` y las referencias históricas

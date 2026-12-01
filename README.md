@@ -63,11 +63,11 @@ y calculados en SQL; Power BI no calcula KPIs. `python export_catalog.py --out
 metrics-output/catalogo` produce los mismos resultados en CSV locales.
 Las tablas `kpi_*` ya se construyeron y validaron en BigQuery: coinciden fila
 por fila con esos CSV (ver `METRICAS.md`, sección Validación). El informe
-Power BI sigue pendiente de aceptación visual. El [proyecto PBIP](powerbi/README.md)
+Power BI está publicado y aceptado con capturas en Service. El [proyecto PBIP](powerbi/README.md)
 contiene cuatro capítulos comerciales sobre el modelo de datos:
 18 tablas Import (doce del DW y seis de resultados), 35 relaciones y DAX solo
 de lectura/formato. En Desktop, las medidas coinciden con SQL en los 45 contextos;
-resta aplicar las páginas nuevas y comprobar su presentación e interacciones.
+en Service, las páginas y filtros reproducen esos resultados.
 
 El warehouse representa las 13 fuentes en seis dimensiones y seis hechos.
 Categorías y direcciones se integran en producto, tienda y provincia del pedido.
