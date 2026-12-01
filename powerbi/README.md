@@ -1,10 +1,13 @@
 # EcoBottle AR — informe comercial Power BI
 
-**Estado:** cuatro páginas en PBIR; modelo cargado y probado en Power BI Desktop
-mediante el servidor oficial de Microsoft. La presentación visual está
-**no aceptada en Desktop** ni en Service hasta publicar y registrar la
-[aceptación visual](#aceptación-visual) con capturas.
-No confundir validación del motor con una captura del informe renderizado.
+**Estado:** cuatro páginas en PBIR, publicadas en Power BI Service y validadas con
+capturas ([aceptación visual](#aceptación-visual)). La aceptación no se deduce de
+las pruebas de esquema: se basa en las capturas del informe publicado.
+
+**[Enlace público del informe](https://app.powerbi.com/view?r=eyJrIjoiODllOWFkMTktZWYzMC00OGU0LWFkM2EtYjczM2Q4ZTg3NmRhIiwidCI6IjNlMDUxM2Q2LTY4ZmEtNDE2ZS04ZGUxLTZjNWNkYzMxOWZmYSIsImMiOjR9)** («Publicar en la web»: acceso anónimo; los
+datos son sintéticos, incluidos los clientes con correos `@example.net`).
+No hay actualización programada: los datos son los de la última actualización
+manual en Service.
 
 ## Historia y navegación
 
@@ -90,6 +93,7 @@ en 17 s ([captura](evidencias/service-00-actualizacion-bigquery.jpg)).
 | 03 · Productos, Classic A Bottle | 147,17 M y 12.498 unidades; ranking con ambos productos por mes | `service-08` |
 | 04 · Satisfacción | Histórico 30,0 / 3.083 / 1.428 / 503; SF no cambia el NPS; OFFLINE 40,9 | `service-09`, `service-10` |
 | Destaque del producto en el ranking | Defecto inicial: todas las filas con el color por defecto. Corregido en `dashboard.py` (selector por fila) y republicado: el producto elegido en verde, el resto en gris | `service-11` |
+| Enlace público («Publicar en la web») | Abre sin sesión en 01 · Resumen, histórico, con las mismas cifras | `service-12` |
 
 Desktop: [01 · Resumen histórico](evidencias/desktop-01-resumen-historico.png).
 

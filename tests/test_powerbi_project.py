@@ -3,6 +3,7 @@
 import csv
 import importlib.util
 import json
+import re
 from pathlib import Path
 import tempfile
 import unittest
@@ -221,7 +222,11 @@ class PowerBIProjectTests(unittest.TestCase):
                     }, interactions)
 
     def test_visual_acceptance_not_claimed_from_schema_checks(self):
-        self.assertIn("no aceptada en Desktop", (ROOT / "powerbi/README.md").read_text())
+        readme = (ROOT / "powerbi/README.md").read_text()
+        cited = set(re.findall(r"service-\d+", readme))
+        self.assertTrue(cited, "visual acceptance must cite rendered captures")
+        for name in cited:
+            self.assertTrue(any((ROOT / "powerbi/evidencias").glob(name + "-*")), name)
         page_path = f"{BUILD.REPORT}/definition/pages/panorama/page.json"
         self.assertIn("Resumen", self.json_files[page_path]["displayName"])
 

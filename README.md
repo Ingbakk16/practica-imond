@@ -3,8 +3,10 @@
 Proyecto de análisis comercial con datos sintéticos de ventas, actividad web y satisfacción.
 
 **Estado actual:** warehouse local en DuckDB y extensión cloud en BigQuery/dbt existentes.
-El dashboard objetivo es **Power BI**: el modelo ya se cargó y validó en Desktop,
-y las cuatro páginas del informe están preparadas; resta la aceptación visual final.
+El dashboard es **Power BI**, publicado en Power BI Service desde BigQuery y
+validado contra los resultados calculados en código.
+
+[Abrir el informe público](https://app.powerbi.com/view?r=eyJrIjoiODllOWFkMTktZWYzMC00OGU0LWFkM2EtYjczM2Q4ZTg3NmRhIiwidCI6IjNlMDUxM2Q2LTY4ZmEtNDE2ZS04ZGUxLTZjNWNkYzMxOWZmYSIsImMiOjR9)
 Las correcciones y sus criterios de aceptación se siguen en `PLAN_CORRECCIONES.md`,
 un documento interno local excluido de Git.
 
@@ -185,7 +187,7 @@ permisos, usar los CSV públicos de arriba.
 | `validate_warehouse.py` | Auditoría del modelo local y sus exportaciones. |
 | `generator/` | Generadores y validadores de datos sintéticos. |
 | `dbt/`, `cloud/`, `.github/workflows/` | Extensión BigQuery, pruebas y automatización existentes. |
-| `powerbi/` | Informe PBIP de cuatro páginas; modelo Import probado en Desktop, aceptación visual pendiente. |
+| `powerbi/` | Informe PBIP de cuatro páginas, publicado en Power BI Service y validado. |
 
 ## Documentación vigente
 
