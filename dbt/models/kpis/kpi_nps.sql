@@ -1,5 +1,3 @@
--- NPS por contexto. Aplican fecha y canal; provincia/producto no filtran respuestas.
--- Solo días publicables con encuestas: los lotes diarios no traen NPS (cobertura_nps).
 with population as (
     select c.context_id,
            cast(date_trunc(date(n.responded_at), month) as date) as month_start, n.score
@@ -28,7 +26,6 @@ from grouped g
 left join {{ ref('kpi_months') }} m on m.context_id = g.context_id and m.month_start = g.month_start
 where g.level <> 'total'
 union all
--- Meses sin encuestas publicables: KPI NULL, no cero.
 select m.context_id, 'month' as level, m.month_start,
        cast(null as int64) as respuestas, cast(null as int64) as promotores,
        cast(null as int64) as pasivos, cast(null as int64) as detractores,

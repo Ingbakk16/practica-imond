@@ -1,5 +1,3 @@
-"""Precompute short, factual commercial narratives outside Power BI."""
-
 import argparse
 from collections import Counter
 import json
@@ -122,8 +120,6 @@ def build():
     rows = []
     with duckdb.connect(":memory:") as con:
         load_exports(con, ROOT / "dw")
-        # Solo contextos que los lotes diarios no pueden cambiar (los relatos salen de dw/):
-        # Corte original y 2024. Histórico, 2025 y 2026 crecen en BigQuery y no tienen relato.
         for entry in catalog:
             if entry.end_declared is None or entry.end_declared > HISTORICAL_END:
                 continue
@@ -135,7 +131,7 @@ def build():
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Precompute short, factual commercial narratives outside Power BI.")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     content = json.dumps(build(), ensure_ascii=False, indent=2) + "\n"

@@ -1,9 +1,3 @@
-"""Build the reproducible commercial Power BI report (no cloud access).
-
-Generated files use the authorized DAX read-only exception for native visual
-value roles. File/schema checks do not replace Desktop visual inspection.
-"""
-
 import argparse
 import json
 from pathlib import Path
@@ -172,8 +166,7 @@ RETURN
 
 
 def reader_expression(table, field):
-    """Read one stored value; never derive a KPI or combine rows/contexts."""
-    if table == "kpi_publication":  # una sola fila, sin contexto
+    if table == "kpi_publication":
         return (
             "IF (\n"
             f"    COUNTROWS ( {table} ) = 1,\n"
@@ -192,7 +185,6 @@ def reader_expression(table, field):
 
 
 def story_expression(name):
-    """Select external precomputed copy; no analysis, formatting or ratios in DAX."""
     field = STORY_READERS[name]
     cases = []
     for row in STORIES["contexts"]:
@@ -386,7 +378,7 @@ def table_tmdl(name):
         '{"' + c[0] + '", ' + ("type datetime" if c[1] == "dateTime" and c[0] not in DATE_ONLY
                                else mtypes[c[1]]) + "}" for c in fields_definition
     )
-    kind = "View" if name in WAREHOUSE_TABLES else "Table"  # dimensiones/hechos: vistas de ecobottle_bi
+    kind = "View" if name in WAREHOUSE_TABLES else "Table"
     lines += [
         f"\tpartition {name} = m", "\t\tmode: import", "\t\tsource =",
         "\t\t\t\tlet",
@@ -394,7 +386,6 @@ def table_tmdl(name):
         "\t\t\t\t    Project = Source{[Name = BigQueryProject]}[Data],",
         '\t\t\t\t    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],',
         f'\t\t\t\t    Rows = Dataset{{[Name = "{name}", Kind = "{kind}"]}}[Data],',
-        # Las vistas de ecobottle_bi ya filtran hechos y calendario a los días publicados.
         f"\t\t\t\t    Selected = Table.SelectColumns(Rows, {{{fields}}}),",
         f"\t\t\t\t    Typed = Table.TransformColumnTypes(Selected, {{{types}}})",
         "\t\t\t\tin", "\t\t\t\t    Typed", "",
@@ -404,7 +395,6 @@ def table_tmdl(name):
 
 
 def project_files():
-    """Return relative paths and text; deterministic and side-effect free."""
     files = {
         "EcoBottle.pbip": json_text({
             "version": "1.0",
@@ -468,7 +458,7 @@ def project_files():
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Build the reproducible commercial Power BI report (no cloud access).")
     parser.add_argument("--check", action="store_true", help="Compare without writing.")
     parser.add_argument("--output", type=Path, default=ROOT)
     parser.add_argument("--baseline", type=Path, help="Allow updates only if existing files match this backup.")
@@ -493,7 +483,7 @@ def main():
     if mismatches:
         raise SystemExit("Archivos distintos del proyecto:\n" + "\n".join(mismatches))
     print(f"{len(files)} archivos {'verificados' if args.check else 'preparados'}. "
-          "La aceptación visual debe registrarse por separado en VALIDACION.md.")
+          "La aceptación visual se registra en powerbi/README.md (Aceptación visual).")
 
 
 if __name__ == "__main__":

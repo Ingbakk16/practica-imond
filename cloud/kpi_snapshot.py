@@ -1,14 +1,4 @@
 #!/usr/bin/env python3
-"""Before/after evidence for one daily batch, read-only.
-
-  snapshot --dataset ecobottle_bi --out P0.json   totals of every published context
-  expected --dir <batch dir> --out E.json         batch effect computed from its CSVs
-  compare P0.json P1.json --expected E.json       acceptance of the batch effect
-  compare P1.json P2.json                         a reprocess must change nothing
-
-Contexts are matched by label, so the check does not depend on context ids.
-"""
-
 import argparse
 import csv
 from collections import Counter
@@ -52,11 +42,10 @@ def read(path):
 
 
 def expected(directory, output):
-    """Orders PAID/FULFILLED count as sales; province = shipping address (store for OFFLINE)."""
     directory = Path(directory)
     manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
     provinces = {row["address_id"]: PROVINCES[row["province_id"]] for row in read(directory / "address.csv")}
-    provinces.update({store: PROVINCES[store] for store in PROVINCES})  # tiendas: address_id = store_id
+    provinces.update({store: PROVINCES[store] for store in PROVINCES})
     effect = Counter()
     for order in read(directory / "sales_order.csv"):
         if order["status"] not in ("PAID", "FULFILLED"):
@@ -77,14 +66,13 @@ def expected(directory, output):
 
 
 def compare(before, after, batch=None):
-    """Return failures; empty means accepted."""
     old = {row["label"]: row for row in before}
     new = {row["label"]: row for row in after}
     failures = []
     if set(old) != set(new):
         return [f"different contexts: {sorted(set(old) ^ set(new))}"]
     ignore = {"publication_id"}
-    if batch is None:  # reprocess: identical numbers
+    if batch is None:
         for label in old:
             if {k: v for k, v in old[label].items() if k not in ignore} != \
                {k: v for k, v in new[label].items() if k not in ignore}:
@@ -122,7 +110,7 @@ def compare(before, after, batch=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description="Before/after evidence for one daily batch, read-only.", formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     take = commands.add_parser("snapshot")
     take.add_argument("--dataset", default="ecobottle_bi")

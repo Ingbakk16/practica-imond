@@ -54,7 +54,8 @@ comprueba el contenido de las exportaciones sin depender del orden de las filas.
 - Provincia de ventas: dirección de envío; en compras presenciales, puede ser la dirección de la tienda.
 - Los lotes diarios son una extensión de demostración y no deben confundirse con el histórico.
 
-Consultas y controles: [sql/03_consultas.sql](sql/03_consultas.sql).
+Las [consultas clave](#consultas-clave) muestran cómo se calcula cada KPI;
+los controles completos están en [sql/03_consultas.sql](sql/03_consultas.sql).
 La primera [capa de KPIs y filtros](METRICAS.md) calcula resultados finales en
 SQL/Python, sin fórmulas de negocio en BI:
 
@@ -153,6 +154,105 @@ base ya creada.
 
 Estas cifras corresponden al **Corte original**. El selector «Histórico» del
 informe publicado incluye también los lotes diarios validados.
+
+## Consultas clave
+
+Cómo se obtiene cada KPI del tablero desde el modelo estrella. Se pueden ejecutar
+en `python run_sql.py --ui` después de armar el warehouse. Los resultados son los
+del corte original. Las versiones completas, junto con los controles de integridad,
+están en [sql/03_consultas.sql](sql/03_consultas.sql). El tablero usa las mismas
+reglas, calculadas por contexto en [metrics/](metrics/) y en dbt.
+
+**Ventas ($M) y ticket promedio ($K).** Solo cuentan los pedidos `PAID` y
+`FULFILLED` (`es_venta`). El total del pedido, con IVA y envío, se suma una vez por
+pedido. El ticket se divide sobre la misma población, no promedia tickets mensuales.
+
+```sql
+SELECT COUNT(*) AS pedidos, SUM(venta_neta) AS ventas_ars,
+       ROUND(SUM(venta_neta) / COUNT(*), 2) AS ticket_promedio_ars
+FROM fact_sales_order
+WHERE es_venta;
+```
+
+Resultado: 10.998 pedidos, ARS 382.410.636,00 y ticket de ARS 34.770,93.
+
+**Serie temporal de ventas.** Igual que la anterior, agrupada por la fecha del pedido.
+
+```sql
+SELECT d.year, d.month, SUM(o.venta_neta) AS ventas_ars
+FROM fact_sales_order AS o
+JOIN dim_date AS d ON d.date_key = o.date_key
+WHERE o.es_venta
+GROUP BY d.year, d.month
+ORDER BY d.year, d.month;
+```
+
+Resultado: enero de 2024 suma ARS 15.965.464,50, y así para cada mes hasta septiembre de 2025.
+
+**Usuarios activos (nK).** Según la consigna: clientes identificados distintos más
+sesiones anónimas (`customer_key = -1`). Una sesión anónima no equivale a una persona.
+
+```sql
+SELECT COUNT(DISTINCT NULLIF(customer_key, -1)) AS usuarios_identificados,
+       COUNT(*) FILTER (WHERE customer_key = -1) AS sesiones_anonimas,
+       COUNT(DISTINCT NULLIF(customer_key, -1))
+           + COUNT(*) FILTER (WHERE customer_key = -1) AS usuarios_activos
+FROM fact_web_session;
+```
+
+Resultado: 3.077 identificados + 70.751 sesiones anónimas = 73.828 usuarios activos.
+
+**NPS.** Promotores (9–10) menos detractores (0–6), sobre el total de respuestas,
+en escala de −100 a 100.
+
+```sql
+SELECT COUNT(*) AS respuestas,
+       ROUND(100.0 * (COUNT(*) FILTER (WHERE score >= 9)
+           - COUNT(*) FILTER (WHERE score <= 6)) / COUNT(*), 1) AS nps
+FROM fact_nps_response;
+```
+
+Resultado: 3.083 respuestas y NPS 30,0.
+
+**Ventas por provincia.** La provincia viene de la dirección de envío del pedido.
+En las compras en tienda es la provincia de la tienda.
+
+```sql
+SELECT p.name AS provincia, COUNT(*) AS pedidos, SUM(o.venta_neta) AS ventas_ars
+FROM fact_sales_order AS o
+JOIN dim_province AS p ON p.province_key = o.province_key
+WHERE o.es_venta
+GROUP BY p.name
+ORDER BY ventas_ars DESC;
+```
+
+Resultado: Buenos Aires ARS 142.699.252,50 · Córdoba ARS 89.535.175,50 ·
+Santa Fe ARS 87.547.407,00 · Mendoza ARS 62.628.801,00.
+
+**Ranking mensual por producto (top N).** Suma las líneas de los pedidos vendidos,
+sin IVA ni envío, por mes y producto. Desempata por `product_id` y conserva hasta
+N puestos por mes (acá N = 5).
+
+```sql
+WITH ventas AS (
+    SELECT d.year, d.month, p.product_id, p.name AS producto,
+           SUM(i.venta_neta) AS ventas_ars
+    FROM fact_sales_order_item AS i
+    JOIN dim_date AS d ON d.date_key = i.date_key
+    JOIN dim_product AS p ON p.product_key = i.product_key
+    GROUP BY d.year, d.month, p.product_id, p.name
+)
+SELECT year, month, producto, ventas_ars,
+       ROW_NUMBER() OVER (PARTITION BY year, month
+                          ORDER BY ventas_ars DESC, product_id) AS posicion
+FROM ventas
+QUALIFY posicion <= 5
+ORDER BY year, month, posicion;
+```
+
+Resultado: en enero de 2024, Sport B Bottle (ARS 7.706.250,00) primero y
+Classic A Bottle (ARS 5.236.200,00) segundo. El total de líneas del corte suma
+ARS 309.891.600,00.
 
 ## Consultar las tablas sin permisos de Google Cloud
 

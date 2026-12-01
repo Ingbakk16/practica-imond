@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Provision empty daily tables for dbt; never truncate or modify existing data."""
-
 import json
 import sys
 from pathlib import Path

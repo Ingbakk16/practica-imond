@@ -112,7 +112,6 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(len(contexts), len(PERIODS) * 3 * 5)
         self.assertEqual({r["periodo"] for r in contexts if r["visible"] == "false"},
                          {"Corte original"})
-        # El corte original conserva los ids del Histórico anterior (referencias y DAX).
         original = next(row for row in contexts if row["label"] == "Corte original · ONLINE · Todas las provincias")
         single = Context(date(2024, 1, 1), date(2025, 9, 30), channels=("ONLINE",))
         self.assertEqual(original["context_id"], single.context_id)
@@ -129,7 +128,6 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual((ends[ALL], ends[Y2025], ends[Y2026], ends[ORIGINAL], ends[Y2024]),
                          (date(2026, 11, 8), date(2025, 12, 31), date(2026, 11, 8),
                           date(2025, 9, 30), date(2024, 12, 31)))
-        # En dw/ (corte 30/09/2025) 2026 todavía no tiene datos: rango vacío, no error.
         self.assertLess(self.by_label[Y2026].end_date, self.by_label[Y2026].start_date)
 
     def test_local_snapshot_keeps_original_references_and_empty_2026(self):

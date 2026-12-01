@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Compare historical BigQuery counts and KPIs with a read-only DuckDB reference."""
-
 import argparse
 import sys
 from pathlib import Path
@@ -21,7 +19,6 @@ TABLES = (
 
 
 def queries(table, historical=False):
-    """Portable SQL; compare natural labels rather than regenerated surrogate keys."""
     month = "substr(cast(f.date_key as string), 1, 6)"
     def scope(name):
         if not historical:
@@ -99,7 +96,7 @@ def queries(table, historical=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Compare historical BigQuery counts and KPIs with a read-only DuckDB reference.")
     parser.add_argument("--database", type=Path, required=True)
     args = parser.parse_args()
     config = Config.from_env()

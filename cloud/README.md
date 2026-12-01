@@ -191,8 +191,15 @@ tablas compartan `datos_hasta`. `publish_kpis.py` además rechaza publicar una c
 KPI construida antes de la última validación.
 
 Para medir el efecto de un lote, `cloud/kpi_snapshot.py` guarda los totales
-publicados por contexto, calcula el efecto esperado desde los CSV del lote y compara
-(`snapshot`, `expected`, `compare`; ver su ayuda).
+publicados por contexto, calcula el efecto esperado desde los CSV del lote y compara.
+Es de solo lectura y empareja los contextos por etiqueta, no por ID:
+
+```bash
+python cloud/kpi_snapshot.py snapshot --dataset ecobottle_bi --out P0.json  # totales publicados
+python cloud/kpi_snapshot.py expected --dir <lote> --out E.json            # efecto esperado del lote
+python cloud/kpi_snapshot.py compare P0.json P1.json --expected E.json      # aceptación del lote
+python cloud/kpi_snapshot.py compare P1.json P2.json                        # un reproceso no cambia nada
+```
 
 **Evidencia real (01/12/2026, Cloud Shell, mismos pasos que el workflow):** creado
 `ecobottle_bi` con Data Editor para la cuenta del workflow. Publicación base
@@ -231,7 +238,7 @@ El dashboard usa las tablas `kpi_*`, no esta consulta.
 - [ ] Segundo run omite la carga y no agrega duplicados.
 - [ ] Ninguna fuente histórica local fue modificada.
 
-Esta lista define controles de aceptación, no su estado actual. Registrar evidencia nueva al revisar la operación cloud, según el plan local `PLAN_CORRECCIONES.md`.
+Esta lista define controles de aceptación, no su estado actual. Registrar evidencia nueva al revisar la operación cloud, como en la [evidencia operativa del paso 8](#evidencia-operativa-del-paso-8).
 
 ## Fase 3: un lote diario manual (sin schedule)
 
@@ -283,7 +290,7 @@ El cron está **desactivado por defecto**: el job programado solo se ejecuta si 
 
 Cada ejecución consulta los días **validados** desde la fecha de inicio; recupera fechas faltantes y lotes que se cargaron pero fallaron antes de completar dbt y ambas conciliaciones. La tabla `ecobottle_ops.daily_validations` conserva el fingerprint y se escribe **después** de estos controles; `daily_batches.status = complete` solo acredita la carga de origen. Si faltan más de siete fechas, el workflow falla explícitamente, sin saltar ni cargar una selección parcial: recuperar por rangos manuales de hasta siete días y mantener los mismos parámetros para fechas ya cargadas. Un fallo de dbt después de cargar se recupera sin duplicar fuentes. Consultar logs por fecha en `bigquery-diagnostics` (retención de siete días); GitHub Actions puede retrasar u omitir cron, por eso no se asume ejecución puntual. Un fallo deja el run en error; Power BI solo lee BigQuery al actualizar su modelo semántico.
 
-**Si se conserva la automatización cloud:** verificar que una fecha omitida se detecte, observar siete ejecuciones programadas, revisar consumo y configurar avisos de fallo de Actions. Las pruebas offline no acreditan la operación actual ni la recuperación real. No activar la programación sin confirmar límites de costo y configuración. Registrar evidencia según el plan local `PLAN_CORRECCIONES.md`, incluida la publicación en `main` antes de habilitar el cron.
+**Si se conserva la automatización cloud:** verificar que una fecha omitida se detecte, observar siete ejecuciones programadas, revisar consumo y configurar avisos de fallo de Actions. Las pruebas offline no acreditan la operación actual ni la recuperación real. No activar la programación sin confirmar límites de costo y configuración. Registrar esa evidencia en la [sección siguiente](#evidencia-operativa-del-paso-8), incluida la publicación en `main` antes de habilitar el cron.
 
 ### Evidencia operativa del paso 8
 

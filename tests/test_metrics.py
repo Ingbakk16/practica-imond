@@ -89,7 +89,6 @@ class MetricEdgeTests(unittest.TestCase):
         sessions = total(calculate(self.con, context()), "sessions")
         self.assertEqual(sessions["sesiones"], 4)
         self.assertEqual(sessions["sesiones_anonimas"], 2)
-        # Consigna: un cliente identificado (7, dos sesiones) + dos sesiones anónimas.
         self.assertEqual(sessions["usuarios_activos"], 3)
         self.assertEqual(sessions["sesiones_con_duracion"], 3)
         self.assertAlmostEqual(sessions["duracion_media_segundos"], 40 / 3)

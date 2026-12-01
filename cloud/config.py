@@ -1,5 +1,3 @@
-"""Shared configuration for the small BigQuery demo (Application Default Credentials)."""
-
 import os
 import re
 from dataclasses import dataclass

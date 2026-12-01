@@ -1,5 +1,3 @@
-"""Offline tests: no Google credentials or network requests are needed."""
-
 import csv
 from pathlib import Path
 import sys

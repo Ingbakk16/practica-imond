@@ -1,8 +1,3 @@
--- Catálogo del dashboard (seed generado desde metrics/contextos.json).
--- Listas separadas por '|'; vacío o NULL significa todos. end_date es el fin efectivo:
--- el declarado recortado a la última fecha publicable (datos_hasta); end_declarado NULL
--- significa «hasta la última fecha validada». Si el período aún no tiene datos,
--- end_date queda antes de start_date y el contexto está vacío.
 with coverage as (
     select max(date_value) as datos_hasta from {{ ref('kpi_covered_days') }}
 )

@@ -1,5 +1,3 @@
-"""Presentation checks complement, but do not replace, Desktop inspection."""
-
 import csv
 import json
 from pathlib import Path
@@ -124,7 +122,6 @@ class DashboardTests(unittest.TestCase):
             if item["visual"]["visualType"] == "lineChart":
                 axis = item["visual"]["objects"]["categoryAxis"][0]["properties"]
                 self.assertEqual(axis.get("axisType"), b.literal("Categorical"), item["name"])
-                # Power BI no baja de ~20 px por mes: 35 meses necesitan ≥ 1000 px.
                 self.assertGreaterEqual(item["position"]["width"], 1000, item["name"])
                 markers = item["visual"]["objects"]["lineStyles"][0]["properties"]["showMarker"]
                 self.assertEqual(markers, b.literal(True), item["name"])
@@ -141,7 +138,7 @@ class DashboardTests(unittest.TestCase):
             projections = item["visual"]["query"]["queryState"][role]["projections"]
             if all(p["field"]["Measure"]["Expression"]["SourceRef"]["Entity"] == "kpi_publication"
                    for p in projections if "Measure" in p["field"]):
-                continue  # fecha de los datos: una sola fila, sin niveles
+                continue
             self.assertTrue(all(
                 "Measure" in projection["field"]
                 for projection in item["visual"]["query"]["queryState"][role]["projections"]

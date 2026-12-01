@@ -1,18 +1,4 @@
 #!/usr/bin/env python3
-"""Generador reproducible de los datos de ejemplo de EcoBottle AR (carpeta raw/).
-
-Simula el sistema transaccional (OLTP) de EcoBottle: clientes que se registran,
-compran online o en tienda, pagan, reciben envíos, navegan la web y responden la
-encuesta NPS. Todas las tablas se derivan de esa simulación, por lo que fechas,
-montos y estados son coherentes entre sí.
-
-Uso:
-    python generator/generate_raw.py                     # semilla 42, escribe en raw/
-    python generator/generate_raw.py --seed 7 --out tmp/  # otra semilla / carpeta
-
-Solo usa la biblioteca estándar (Python 3.9+). Las reglas de negocio simuladas
-están documentadas en generator/README.md.
-"""
 from __future__ import annotations
 
 import argparse
@@ -571,7 +557,6 @@ class Simulation:
         return self.unique(self.used_refs, make)
 
     def dispatch_time(self, paid_at: datetime) -> datetime:
-        """Pagos confirmados antes de las 13 h de un día hábil salen ese día; si no, el siguiente."""
         d = paid_at.date()
         if not (is_business_day(d) and paid_at.hour < 13):
             d = add_business_days(d, 1)
@@ -673,7 +658,6 @@ class Simulation:
         return score, comment
 
     def simulate_nps(self) -> None:
-        """Encuesta 7 días después de la entrega (compras en tienda: al día siguiente)."""
         rng = self.rng
         for o in self.orders:
             if o.paid_at is None or o.cancelled_at:
@@ -743,7 +727,6 @@ class Simulation:
                 self.add_session(start, c if identified else None)
 
     def mark_inactive(self) -> None:
-        """Algunos clientes sin compras recientes piden la baja (status = 'I')."""
         for c in self.customers:
             if c.last_order_at is None:
                 eligible = c.created_at < SNAPSHOT - timedelta(days=180)
@@ -791,7 +774,6 @@ class Simulation:
         self.assign_ids()
 
     def assign_ids(self) -> None:
-        """IDs autoincrementales en orden cronológico, como en una base real."""
         self.customers.sort(key=lambda c: c.created_at)
         for i, c in enumerate(self.customers, start=1):
             c.customer_id = i
@@ -921,7 +903,7 @@ class Simulation:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description="Generador reproducible de los datos de ejemplo de EcoBottle AR (carpeta raw/).", formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--seed", type=int, default=42, help="semilla aleatoria (default: 42)")
     parser.add_argument("--out", type=Path, default=Path(__file__).resolve().parent.parent / "raw",
                         help="carpeta de salida (default: raw/)")

@@ -1,5 +1,3 @@
-"""Atomic KPI publication: guards in Python and the transaction itself in DuckDB."""
-
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
@@ -26,7 +24,6 @@ from test_kpi_models import build, create_ops
 
 
 def portable(sql):
-    """BigQuery transaction → DuckDB: ASSERT as error(), project prefixes as schemas."""
     sql = sql.replace("@publication_id", "'pub-1'")
     sql = re.sub(r"ASSERT (.*?) AS '([^']*)';", r"SELECT CASE WHEN \1 THEN 1 ELSE error('\2') END;",
                  sql, flags=re.S)
@@ -79,7 +76,6 @@ class PublicationTransactionTests(unittest.TestCase):
     def test_stale_build_is_refused_after_a_new_validation(self):
         self.con.execute(self.sql)
         before = self.published()
-        # Se validó un lote nuevo pero la capa KPI no se reconstruyó: no se publica.
         self.con.execute("insert into daily_batches values ('2026-11-09', 'sha', '{}', 'complete')")
         self.con.execute("insert into daily_validations values ('2026-11-09', 'sha', current_timestamp)")
         with self.assertRaisesRegex(duckdb.Error, "Rebuild the KPI layer"):

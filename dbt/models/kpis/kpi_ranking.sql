@@ -1,5 +1,3 @@
--- Ranking mensual top N por contexto. Producto solo destaca; no elimina competidores.
--- Solo cuentan los días publicables; los meses sin datos no tienen ranking.
 with sales as (
     select c.context_id,
            cast(date_trunc(date(o.order_date), month) as date) as month_start,

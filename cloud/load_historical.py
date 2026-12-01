@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Load the seed-42 historical CSVs once; never overwrite a completed bootstrap."""
-
 import argparse
 import csv
 import hashlib
@@ -107,7 +105,7 @@ def load(directory, config):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Load the seed-42 historical CSVs once; never overwrite a completed bootstrap.")
     parser.add_argument("--dir", type=Path, required=True)
     args = parser.parse_args()
     load(args.dir, Config.from_env())

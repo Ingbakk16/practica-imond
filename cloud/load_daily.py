@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Load one validated daily batch; replace only incomplete batches on retry."""
-
 import argparse
 import hashlib
 import json
@@ -105,7 +103,7 @@ def load(directory, historical, config):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Load one validated daily batch; replace only incomplete batches on retry.")
     parser.add_argument("--dir", type=Path, required=True)
     parser.add_argument("--range", action="store_true", help="--dir contains date-named batch subdirectories")
     parser.add_argument("--historical", type=Path, default=Path(__file__).resolve().parents[1] / "raw")

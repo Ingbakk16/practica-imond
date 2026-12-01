@@ -1,5 +1,3 @@
--- Ventas de líneas por contexto (sin IVA ni envío). Producto filtra solo esta familia.
--- Solo cuentan los días publicables (kpi_covered_days).
 with population as (
     select c.context_id,
            cast(date_trunc(date(o.order_date), month) as date) as month_start,
@@ -36,8 +34,6 @@ left join {{ ref('kpi_months') }} m
  and m.month_start = g.month_start
 where g.level <> 'total'
 union all
--- Meses sin días publicables: KPI NULL, no cero; uno por mes y uno por producto del
--- alcance para que la serie del producto elegido también muestre el hueco.
 select m.context_id, 'month' as level, m.month_start,
        cast(null as int64) as product_id, cast(null as string) as producto,
        cast(null as numeric) as ventas_producto_ars, cast(null as int64) as unidades_vendidas,

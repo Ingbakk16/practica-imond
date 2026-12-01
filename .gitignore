@@ -249,3 +249,17 @@ Marketing _ TP Final Consigna.docx
 *.pbix.bak
 *.pbix.lock
 *.abf
+
+# Instrucciones y memoria de asistentes de IA (no forman parte de la entrega)
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+AGENT.md
+GEMINI.md
+.claude/
+.cursorrules
+.cursor/
+.windsurfrules
+.clinerules
+.github/copilot-instructions.md
+.github/instructions/

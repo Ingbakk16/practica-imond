@@ -1,6 +1,3 @@
--- Meses de cada contexto con su cobertura: completa (todos los días del mes publicables
--- y dentro del contexto), parcial o «sin datos». Los meses sin datos se informan con
--- KPI NULL, nunca con cero. cobertura_nps usa solo días con encuestas (histórico).
 with months as (
     select c.context_id, c.start_date, c.end_date, month_start
     from {{ ref('kpi_contexts') }} as c,

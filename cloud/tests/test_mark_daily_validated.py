@@ -1,5 +1,3 @@
-"""Never mark a batch validated before its source load is complete."""
-
 from pathlib import Path
 import sys
 import unittest

@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Mark one daily batch only after dbt and both reconciliations succeed."""
-
 import argparse
 
 from google.cloud import bigquery
@@ -29,7 +27,7 @@ def mark(day, config):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Mark one daily batch only after dbt and both reconciliations succeed.")
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
     mark(args.date, Config.from_env())

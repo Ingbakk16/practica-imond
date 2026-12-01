@@ -1,5 +1,3 @@
-"""Do not reinterpret already-loaded daily batches with a new ID namespace."""
-
 import json
 from pathlib import Path
 import sys

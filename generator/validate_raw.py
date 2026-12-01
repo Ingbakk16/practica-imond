@@ -1,14 +1,4 @@
 #!/usr/bin/env python3
-"""Valida que los CSV de raw/ respeten las reglas del sistema de origen de EcoBottle.
-
-Uso:
-    python generator/validate_raw.py              # valida raw/
-    python generator/validate_raw.py --dir tmp/   # valida otra carpeta
-
-Imprime cada regla con OK/FALLA y, al final, los KPIs mensuales esperados
-(útiles para comparar contra el dashboard). Sale con código 1 si algo falla.
-Solo usa la biblioteca estándar (Python 3.9+).
-"""
 from __future__ import annotations
 
 import argparse
@@ -258,7 +248,6 @@ def validate(d: dict, r: Report, snapshot: datetime = SNAPSHOT, end=None) -> Non
 
 
 def summary(d: dict) -> None:
-    """KPIs mensuales según las definiciones de la consigna."""
     month = lambda value: value[:7]
     orders = {o["order_id"]: o for o in d["sales_order"]}
     sales = defaultdict(float)
@@ -295,7 +284,7 @@ def summary(d: dict) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description="Valida que los CSV de raw/ respeten las reglas del sistema de origen de EcoBottle.", formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dir", type=Path, default=Path(__file__).resolve().parent.parent / "raw",
                         help="carpeta con los CSV (default: raw/)")
     parser.add_argument("--snapshot", type=datetime.fromisoformat, default=SNAPSHOT,

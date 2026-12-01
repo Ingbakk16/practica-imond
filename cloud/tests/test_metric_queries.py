@@ -1,4 +1,3 @@
-"""Paridad offline de los KPIs BigQuery con el contrato local."""
 from contextlib import redirect_stdout
 from datetime import date
 from decimal import Decimal

@@ -1,5 +1,3 @@
-"""Read the existing DW contract; never invent a second warehouse schema."""
-
 import re
 from pathlib import Path
 
@@ -35,7 +33,6 @@ def warehouse_schema(root):
 
 
 def warehouse_relationships(tables):
-    """Conformed dimensions, no fact-to-fact paths in the report model."""
     for table, fields in tables.items():
         if not table.startswith("fact_"):
             continue

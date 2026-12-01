@@ -1,5 +1,3 @@
-"""Before/after acceptance of a daily batch, without BigQuery."""
-
 from datetime import date
 from decimal import Decimal
 from pathlib import Path

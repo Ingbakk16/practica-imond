@@ -1,23 +1,4 @@
 #!/usr/bin/env python3
-"""Arma el data warehouse ejecutando los archivos SQL de la carpeta sql/.
-
-Uso:
-    python run_sql.py              # ejecuta sql/*.sql en orden y exporta el resultado a dw/
-    python run_sql.py --ui         # lo mismo y después abre DuckDB en el navegador para explorar
-    python run_sql.py --explorar   # solo abre las tablas de origen para explorarlas (no ejecuta sql/)
-
-Las tablas de origen (los CSV de raw/) están disponibles en el esquema raw:
-    SELECT * FROM raw.sales_order;
-
-Cada vez que se arma el data warehouse:
-  1. Borra la base warehouse.duckdb y la vuelve a crear desde cero.
-  2. Ejecuta los archivos de sql/ en orden alfabético (01_..., 02_..., 03_...).
-     Si una consulta es un SELECT, muestra el resultado en la terminal.
-  3. Exporta cada tabla creada a dw/<tabla>.csv (la carpeta dw/ se regenera completa).
-  4. Genera dw/modelo_estrella.md con el diagrama del modelo (GitHub lo dibuja solo).
-
-La interfaz del navegador necesita internet. Sin conexión se abre una consola SQL en la terminal.
-"""
 from __future__ import annotations
 
 import argparse
@@ -41,7 +22,6 @@ ALREADY_OPEN = ("La base warehouse.duckdb está abierta en otra terminal (¿qued
 
 
 def create_raw_views(con: duckdb.DuckDBPyConnection) -> list[str]:
-    """Crea una vista raw.<tabla> por cada CSV de raw/."""
     con.sql("CREATE SCHEMA IF NOT EXISTS raw")
     names = []
     for path in sorted(RAW_DIR.glob("*.csv")):
@@ -62,7 +42,6 @@ def reset_outputs() -> None:
 
 
 def run_file(con: duckdb.DuckDBPyConnection, path: Path) -> bool:
-    """Ejecuta un archivo sentencia por sentencia. Devuelve False si hubo un error."""
     relative = path.relative_to(ROOT)
     try:
         statements = con.extract_statements(path.read_text(encoding="utf-8"))
@@ -91,7 +70,6 @@ def first_line(query: str) -> str:
 
 
 def user_tables(con: duckdb.DuckDBPyConnection) -> list[str]:
-    """Tablas creadas por los archivos de sql/ (esquema main de la base)."""
     rows = con.sql(
         "SELECT table_name FROM duckdb_tables() "
         "WHERE database_name = current_database() AND schema_name = 'main' AND NOT internal "
@@ -109,7 +87,6 @@ def export_tables(con: duckdb.DuckDBPyConnection, tables: list[str]) -> None:
 
 
 def write_diagram(con: duckdb.DuckDBPyConnection, tables: list[str]) -> None:
-    """Dibuja el modelo como diagrama Mermaid a partir de las PRIMARY KEY y FOREIGN KEY."""
     where = "WHERE database_name = current_database() AND schema_name = 'main'"
     columns = con.sql(
         f"SELECT table_name, column_name, data_type FROM duckdb_columns() {where} "
@@ -229,7 +206,7 @@ def explore() -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description="Arma el data warehouse ejecutando los archivos SQL de la carpeta sql/.", formatter_class=argparse.RawDescriptionHelpFormatter)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--ui", action="store_true", help="armar el data warehouse y abrir DuckDB en el navegador")
     mode.add_argument("--explorar", action="store_true", help="solo explorar las tablas de origen (no ejecuta sql/)")
