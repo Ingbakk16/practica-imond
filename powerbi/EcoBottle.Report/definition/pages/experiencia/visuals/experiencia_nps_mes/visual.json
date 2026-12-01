@@ -26,7 +26,8 @@
                   "Property": "month_start"
                 }
               },
-              "queryRef": "kpi_nps.month_start"
+              "queryRef": "kpi_nps.month_start",
+              "format": "MMM yyyy"
             }
           ],
           "showAll": true
@@ -285,6 +286,13 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            },
+            "axisType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Categorical'"
                 }
               }
             }

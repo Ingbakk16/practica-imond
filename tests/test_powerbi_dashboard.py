@@ -109,6 +109,11 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(len(series), 6)
         for item in series:
             self.assertTrue(item["visual"]["query"]["queryState"]["Category"].get("showAll"), item["name"])
+            if item["visual"]["visualType"] == "lineChart":
+                axis = item["visual"]["objects"]["categoryAxis"][0]["properties"]
+                self.assertEqual(axis.get("axisType"), b.literal("Categorical"), item["name"])
+                projection = item["visual"]["query"]["queryState"]["Category"]["projections"][0]
+                self.assertEqual(projection.get("format"), "MMM yyyy", item["name"])
         provinces = next(item for _, item in self.visuals if item["name"] == "mercados_provincias")
         self.assertNotIn("showAll", provinces["visual"]["query"]["queryState"]["Category"])
 

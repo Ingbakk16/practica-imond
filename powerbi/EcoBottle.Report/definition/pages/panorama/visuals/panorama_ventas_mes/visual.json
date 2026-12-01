@@ -26,7 +26,8 @@
                   "Property": "month_start"
                 }
               },
-              "queryRef": "kpi_sales.month_start"
+              "queryRef": "kpi_sales.month_start",
+              "format": "MMM yyyy"
             }
           ],
           "showAll": true
@@ -271,6 +272,13 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            },
+            "axisType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Categorical'"
                 }
               }
             }

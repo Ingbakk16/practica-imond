@@ -200,8 +200,9 @@ def card(page, suffix, table, measure, title, x, fmt=None, y=242, width=326, lev
 def chart(page, suffix, table, measure, category, title, box, level="month", kind="lineChart", fmt=None):
     value_format, units = display_format(fmt)
     measures = measure if isinstance(measure, list) else [measure]
+    monthly = category == "month_start"
     item = styled(page + "_" + suffix, kind, title, box, {
-        "Category": [b.projection(table, category)],
+        "Category": [b.projection(table, category, "MMM yyyy" if monthly else None)],
         "Y": [{
             **b.reader_projection(table, name, value_format),
             "displayName": name.removeprefix("Mostrar ").capitalize(),
@@ -210,7 +211,7 @@ def chart(page, suffix, table, measure, category, title, box, level="month", kin
     add_filter(item, table, "level", level)
     # Meses sin datos (KPI NULL): mostrarlos igual, para que el eje cubra todo el
     # período y el hueco se vea en vez de unir puntos o cortar la serie.
-    if category == "month_start":
+    if monthly:
         item["visual"]["query"]["queryState"]["Category"]["showAll"] = True
     item["visual"]["query"]["sortDefinition"] = {
         "sort": [{"field": b.column(table, category), "direction": "Ascending"}],
@@ -230,6 +231,11 @@ def chart(page, suffix, table, measure, category, title, box, level="month", kin
         }}],
         "legend": [{"properties": {"show": b.literal(len(measures) > 1)}}],
     }
+    if monthly and kind == "lineChart":
+        # Un eje continuo de fechas acota el rango a los puntos con valor (el NPS
+        # terminaba en sep 2025). Categórico: cada mes del período es una categoría
+        # y los meses sin datos quedan como hueco al final o en el medio.
+        item["visual"]["objects"]["categoryAxis"][0]["properties"]["axisType"] = b.literal("Categorical")
     return item
 
 
