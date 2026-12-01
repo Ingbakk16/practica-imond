@@ -31,3 +31,24 @@ select 'ranking_position', 'ranking', r.context_id
 from {{ ref('kpi_ranking') }} r join {{ ref('kpi_contexts') }} c using (context_id)
 group by r.context_id, r.month_start, c.top_n
 having count(*) <> count(distinct r.posicion) or max(r.posicion) > c.top_n
+union all
+-- Ningún contexto con datos termina después de la última fecha publicable (un contexto
+-- vacío queda con end_date = start_date - 1).
+select 'end_after_coverage', 'contexts', context_id from {{ ref('kpi_contexts') }}
+where end_date > datos_hasta and end_date >= start_date
+union all
+-- Meses sin cobertura: KPI NULL (nunca cero) y cobertura solo en filas mensuales.
+select 'uncovered_month_has_values', 'sales', context_id from {{ ref('kpi_sales') }}
+where cobertura = 'sin datos' and (pedidos is not null or ventas_ars is not null)
+union all
+select 'uncovered_month_has_values', 'sessions', context_id from {{ ref('kpi_sessions') }}
+where cobertura = 'sin datos' and sesiones is not null
+union all
+select 'uncovered_month_has_values', 'nps', context_id from {{ ref('kpi_nps') }}
+where cobertura = 'sin datos' and respuestas is not null
+union all
+select 'uncovered_month_has_values', 'products', context_id from {{ ref('kpi_products') }}
+where cobertura = 'sin datos' and ventas_producto_ars is not null
+union all
+select 'coverage_outside_month_rows', 'sales', context_id from {{ ref('kpi_sales') }}
+where (level = 'month') = (cobertura is null)

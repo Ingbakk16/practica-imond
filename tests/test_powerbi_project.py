@@ -76,8 +76,9 @@ class PowerBIProjectTests(unittest.TestCase):
         self.assertFalse(Path(model_path).is_absolute())
         self.assertTrue((report / model_path / "definition.pbism").is_file())
 
-    def test_six_tables_no_business_formulas_or_implicit_measures(self):
-        self.assertEqual(len(BUILD.TABLES), 6)
+    def test_kpi_tables_have_no_business_formulas_or_implicit_measures(self):
+        # Seis familias de resultados más kpi_publication (fecha de los datos publicados).
+        self.assertEqual(len(BUILD.TABLES), 7)
         for name, fields in BUILD.TABLES.items():
             text = self.files[f"{BUILD.MODEL}/definition/tables/{name}.tmdl"]
             self.assertEqual(text.count("\n\tcolumn "), len(fields))
@@ -131,16 +132,18 @@ class PowerBIProjectTests(unittest.TestCase):
                     self.assertIn(measure["Property"], BUILD.READERS[table])
 
     def test_only_guarded_readers_are_defined(self):
-        self.assertEqual(sum(map(len, BUILD.READERS.values())), 16)
+        self.assertEqual(sum(map(len, BUILD.READERS.values())), 18)
+        self.assertEqual(set(BUILD.READERS["kpi_publication"].values()), {"etiqueta", "etiqueta_nps"})
         self.assertEqual(BUILD.READERS["kpi_sales"]["Mostrar ventas ARS"], "ventas_ars")
         self.assertEqual(BUILD.READERS["kpi_sales"]["Mostrar ticket ARS"], "ticket_promedio_ars")
         for table, readers in BUILD.READERS.items():
             text = self.files[f"{BUILD.MODEL}/definition/tables/{table}.tmdl"]
             for name, field in readers.items():
+                guard = (f"    COUNTROWS ( {table} ) = 1,\n" if table == "kpi_publication" else
+                         "    HASONEVALUE ( kpi_contexts[context_id] )\n"
+                         f"        && COUNTROWS ( {table} ) = 1,\n")
                 expression = (
-                    "IF (\n"
-                    "    HASONEVALUE ( kpi_contexts[context_id] )\n"
-                    f"        && COUNTROWS ( {table} ) = 1,\n"
+                    "IF (\n" + guard +
                     f"    SELECTEDVALUE ( {table}[{field}] ),\n"
                     "    BLANK ()\n"
                     ")"
@@ -186,7 +189,9 @@ class PowerBIProjectTests(unittest.TestCase):
             rows = list(csv.DictReader(handle))
         matches = [row for row in rows if all(row[key] == val for key, val in defaults.items())]
         self.assertEqual(len(matches), 1)
-        self.assertEqual(matches[0]["context_id"], "43d77e5c79ab8ccd")
+        # «Histórico» abierto: id estable aunque avance la última fecha validada.
+        self.assertEqual(matches[0]["context_id"], "96718acda145e3a2")
+        self.assertEqual((matches[0]["periodo"], matches[0]["end_date"]), ("Histórico", ""))
 
     def test_card_and_series_levels_are_separate(self):
         cards = [v for v in self.visuals if v["visual"]["visualType"] == "card"]

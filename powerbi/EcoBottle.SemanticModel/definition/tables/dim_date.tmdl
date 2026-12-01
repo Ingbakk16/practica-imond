@@ -69,9 +69,8 @@ table dim_date
 				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
 				    Project = Source{[Name = BigQueryProject]}[Data],
 				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
-				    Rows = Dataset{[Name = "dim_date", Kind = "Table"]}[Data],
-				    Historical = Table.SelectRows(Rows, each [date_key] >= 20240101 and [date_key] <= 20250930),
-				    Selected = Table.SelectColumns(Historical, {"date_key", "date_value", "year", "month", "month_name", "day", "day_name"}),
+				    Rows = Dataset{[Name = "dim_date", Kind = "View"]}[Data],
+				    Selected = Table.SelectColumns(Rows, {"date_key", "date_value", "year", "month", "month_name", "day", "day_name"}),
 				    Typed = Table.TransformColumnTypes(Selected, {{"date_key", Int64.Type}, {"date_value", type date}, {"year", Int64.Type}, {"month", Int64.Type}, {"month_name", type text}, {"day", Int64.Type}, {"day_name", type text}})
 				in
 				    Typed

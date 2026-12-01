@@ -1,3 +1,5 @@
+-- cobertura: en dw/ todos los días del histórico están cubiertos; el mes es parcial
+-- solo si el contexto no lo incluye entero (en BigQuery también 'sin datos').
 with population as (
     select date_trunc('month', o.order_date)::date as month_start,
            p.code as province, o.customer_key, o.venta_neta
@@ -15,7 +17,10 @@ select case when grouping(month_start) = 0 then 'month'
        count(*) as pedidos,
        coalesce(sum(venta_neta), 0)::decimal(18, 2) as ventas_ars,
        sum(venta_neta) / nullif(count(*), 0) as ticket_promedio_ars,
-       count(distinct nullif(customer_key, -1)) as clientes_compradores
+       count(distinct nullif(customer_key, -1)) as clientes_compradores,
+       case when grouping(month_start) = 0 then
+           case when month_start >= $start_date and last_day(month_start) <= $end_date
+                then 'completa' else 'parcial' end end as cobertura
 from population
 group by grouping sets ((), (month_start), (province))
 order by level, month_start, province

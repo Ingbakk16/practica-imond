@@ -28,3 +28,4 @@ seeds:
         provinces: string
         products: string
         top_n: int64
+        visible: bool

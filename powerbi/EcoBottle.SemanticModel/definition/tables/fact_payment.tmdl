@@ -123,9 +123,8 @@ table fact_payment
 				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
 				    Project = Source{[Name = BigQueryProject]}[Data],
 				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
-				    Rows = Dataset{[Name = "fact_payment", Kind = "Table"]}[Data],
-				    Historical = Table.SelectRows(Rows, each [order_date_key] >= 20240101 and [order_date_key] <= 20250930),
-				    Selected = Table.SelectColumns(Historical, {"payment_id", "order_id", "order_date_key", "paid_date_key", "channel_key", "customer_key", "store_key", "province_key", "method", "status", "amount", "paid_at", "transaction_ref", "payment_delay_seconds"}),
+				    Rows = Dataset{[Name = "fact_payment", Kind = "View"]}[Data],
+				    Selected = Table.SelectColumns(Rows, {"payment_id", "order_id", "order_date_key", "paid_date_key", "channel_key", "customer_key", "store_key", "province_key", "method", "status", "amount", "paid_at", "transaction_ref", "payment_delay_seconds"}),
 				    Typed = Table.TransformColumnTypes(Selected, {{"payment_id", Int64.Type}, {"order_id", Int64.Type}, {"order_date_key", Int64.Type}, {"paid_date_key", Int64.Type}, {"channel_key", Int64.Type}, {"customer_key", Int64.Type}, {"store_key", Int64.Type}, {"province_key", Int64.Type}, {"method", type text}, {"status", type text}, {"amount", Currency.Type}, {"paid_at", type datetime}, {"transaction_ref", type text}, {"payment_delay_seconds", Int64.Type}})
 				in
 				    Typed

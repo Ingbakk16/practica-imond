@@ -7,6 +7,56 @@
   "height": 900,
   "visualInteractions": [
     {
+      "source": "productos_pie",
+      "target": "productos_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "productos_pie",
+      "target": "productos_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "productos_pie",
+      "target": "productos_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "productos_pie",
+      "target": "productos_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "productos_pie",
+      "target": "productos_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "productos_pie",
+      "target": "productos_filtro_name",
+      "type": "NoFilter"
+    },
+    {
+      "source": "productos_pie",
+      "target": "productos_ventas_producto",
+      "type": "NoFilter"
+    },
+    {
+      "source": "productos_pie",
+      "target": "productos_unidades",
+      "type": "NoFilter"
+    },
+    {
+      "source": "productos_pie",
+      "target": "productos_producto_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "productos_pie",
+      "target": "productos_ranking",
+      "type": "NoFilter"
+    },
+    {
       "source": "productos_ventas_producto",
       "target": "productos_marca",
       "type": "NoFilter"

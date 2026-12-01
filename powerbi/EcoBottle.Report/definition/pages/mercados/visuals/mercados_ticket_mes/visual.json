@@ -2,10 +2,10 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
   "name": "mercados_ticket_mes",
   "position": {
-    "x": 732,
-    "y": 378,
-    "width": 676,
-    "height": 490,
+    "x": 32,
+    "y": 628,
+    "width": 1376,
+    "height": 240,
     "z": 11,
     "tabOrder": 11
   },
@@ -26,9 +26,11 @@
                   "Property": "month_start"
                 }
               },
-              "queryRef": "kpi_sales.month_start"
+              "queryRef": "kpi_sales.month_start",
+              "format": "MMM yyyy"
             }
-          ]
+          ],
+          "showAll": true
         },
         "Y": {
           "projections": [
@@ -272,6 +274,13 @@
                   "Value": "false"
                 }
               }
+            },
+            "axisType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Categorical'"
+                }
+              }
             }
           }
         }
@@ -283,6 +292,19 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "lineStyles": [
+        {
+          "properties": {
+            "showMarker": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
                 }
               }
             }

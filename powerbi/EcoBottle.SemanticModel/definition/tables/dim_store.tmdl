@@ -56,7 +56,7 @@ table dim_store
 				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
 				    Project = Source{[Name = BigQueryProject]}[Data],
 				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
-				    Rows = Dataset{[Name = "dim_store", Kind = "Table"]}[Data],
+				    Rows = Dataset{[Name = "dim_store", Kind = "View"]}[Data],
 				    Selected = Table.SelectColumns(Rows, {"store_key", "store_id", "name", "address_id", "city", "province_code"}),
 				    Typed = Table.TransformColumnTypes(Selected, {{"store_key", Int64.Type}, {"store_id", Int64.Type}, {"name", type text}, {"address_id", Int64.Type}, {"city", type text}, {"province_code", type text}})
 				in

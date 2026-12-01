@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import duckdb
 
-from calculate_metrics import ROOT, calculate, load_exports, snapshot
+from calculate_metrics import HISTORICAL_END, ROOT, calculate, load_exports, snapshot
 from export_catalog import load_catalog
 
 
@@ -122,7 +122,11 @@ def build():
     rows = []
     with duckdb.connect(":memory:") as con:
         load_exports(con, ROOT / "dw")
+        # Solo contextos que los lotes diarios no pueden cambiar (los relatos salen de dw/):
+        # Corte original y 2024. Histórico, 2025 y 2026 crecen en BigQuery y no tienen relato.
         for entry in catalog:
+            if entry.end_declared is None or entry.end_declared > HISTORICAL_END:
+                continue
             rows.append({
                 "context_id": entry.context.context_id,
                 **notes_for(calculate(con, entry.context)),
@@ -140,7 +144,8 @@ def main():
             raise SystemExit("Regenerar storytelling.json con powerbi/build_storytelling.py")
     else:
         OUTPUT.write_text(content, encoding="utf-8")
-    print("45 contextos de relatos comerciales " + ("verificados." if args.check else "precalculados."))
+    count = len(json.loads(content)["contexts"])
+    print(f"{count} contextos de relatos comerciales " + ("verificados." if args.check else "precalculados."))
 
 
 if __name__ == "__main__":

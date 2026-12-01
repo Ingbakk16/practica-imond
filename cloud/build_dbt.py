@@ -36,20 +36,23 @@ def retryable_results(path, started):
     return all(TRANSIENT.search(row.get("message") or "") for row in errors)
 
 
-def build(project_dir="dbt", *, attempts=3, runner=subprocess.run, sleep=time.sleep, clock=time.time):
+def build(project_dir="dbt", *, select=None, attempts=3, runner=subprocess.run, sleep=time.sleep,
+          clock=time.time):
     if attempts < 1 or attempts > 3:
         raise ValueError("Use between one and three attempts")
     results = Path(project_dir) / "target" / "run_results.json"
     for attempt in range(1, attempts + 1):
         started = clock()
-        print(f"dbt full build attempt {attempt}/{attempts}", flush=True)
-        result = runner(["dbt", "build"], cwd=project_dir)
+        scope = f" --select {select}" if select else " (full)"
+        print(f"dbt build{scope} attempt {attempt}/{attempts}", flush=True)
+        command = ["dbt", "build", *(["--select", select] if select else [])]
+        result = runner(command, cwd=project_dir)
         if result.returncode == 0:
             return 0
         if attempt == attempts or not retryable_results(results, started):
             return result.returncode
         delay = 15 * (2 ** (attempt - 1))
-        print(f"BigQuery backend failure; retrying full build in {delay}s with new jobs.", flush=True)
+        print(f"BigQuery backend failure; retrying the same build in {delay}s with new jobs.", flush=True)
         sleep(delay)
     raise AssertionError("Unreachable")
 
@@ -57,5 +60,6 @@ def build(project_dir="dbt", *, attempts=3, runner=subprocess.run, sleep=time.sl
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project-dir", default="dbt")
+    parser.add_argument("--select", help="dbt selector; default is the full build")
     args = parser.parse_args()
-    raise SystemExit(build(args.project_dir))
+    raise SystemExit(build(args.project_dir, select=args.select))

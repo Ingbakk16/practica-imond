@@ -2,141 +2,6 @@
   "source_snapshot_id": "692772a1275065af15ab97c5ee7a0e511ed33732a8ecf77e01785f5e1a7f6778",
   "contexts": [
     {
-      "context_id": "43d77e5c79ab8ccd",
-      "panorama": "El máximo de ventas fue en dic 2024: ARS 28,4 M. El pico de actividad web coincide en ese mes.",
-      "mercados_cierre": "Sep 2025 cerró -13,4% frente a ago 2025. Su ticket fue ARS 34.182.",
-      "mercados_foco": "Buenos Aires concentra el 37,3% de las ventas: ARS 142,7 M. Es el principal mercado por facturación.",
-      "productos": "Sport B Bottle lidera 12 de 21 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 6,9 M.",
-      "nps_perfil": "Promotores: 46,3%; detractores: 16,3%. El saldo es 30,0 puntos, sobre 3.083 respuestas.",
-      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 37,6 a 27,1 (-10,6 puntos). El último mes reúne 133 respuestas."
-    },
-    {
-      "context_id": "984e24ce5bf8a181",
-      "panorama": "El máximo de ventas fue en dic 2024: ARS 11,8 M. El pico de actividad web coincide en ese mes.",
-      "mercados_cierre": "Sep 2025 cerró -14,0% frente a ago 2025. Su ticket fue ARS 32.916.",
-      "mercados_foco": "Buenos Aires registra ARS 142,7 M y 4.098 pedidos vendidos.",
-      "productos": "Sport B Bottle lidera 14 de 21 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 2,5 M.",
-      "nps_perfil": "Promotores: 46,3%; detractores: 16,3%. El saldo es 30,0 puntos, sobre 3.083 respuestas.",
-      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 37,6 a 27,1 (-10,6 puntos). El último mes reúne 133 respuestas."
-    },
-    {
-      "context_id": "4239a0114c36d6bc",
-      "panorama": "El máximo de ventas fue en dic 2024: ARS 6,3 M. El pico de actividad web coincide en ese mes.",
-      "mercados_cierre": "Sep 2025 cerró +7,0% frente a ago 2025. Su ticket fue ARS 35.858.",
-      "mercados_foco": "Córdoba registra ARS 89,5 M y 2.601 pedidos vendidos.",
-      "productos": "Sport B Bottle lidera 13 de 21 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 2,0 M.",
-      "nps_perfil": "Promotores: 46,3%; detractores: 16,3%. El saldo es 30,0 puntos, sobre 3.083 respuestas.",
-      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 37,6 a 27,1 (-10,6 puntos). El último mes reúne 133 respuestas."
-    },
-    {
-      "context_id": "8cc993e63ec52daa",
-      "panorama": "El máximo de ventas fue en dic 2024: ARS 5,8 M. El pico de actividad web coincide en ese mes.",
-      "mercados_cierre": "Sep 2025 cerró -25,7% frente a ago 2025. Su ticket fue ARS 33.278.",
-      "mercados_foco": "Santa Fe registra ARS 87,5 M y 2.518 pedidos vendidos.",
-      "productos": "Sport B Bottle lidera 12 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 1,4 M.",
-      "nps_perfil": "Promotores: 46,3%; detractores: 16,3%. El saldo es 30,0 puntos, sobre 3.083 respuestas.",
-      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 37,6 a 27,1 (-10,6 puntos). El último mes reúne 133 respuestas."
-    },
-    {
-      "context_id": "0bb1c701825b97f7",
-      "panorama": "El máximo de ventas fue en dic 2024: ARS 4,6 M. El pico de actividad web coincide en ese mes.",
-      "mercados_cierre": "Sep 2025 cerró -22,2% frente a ago 2025. Su ticket fue ARS 35.237.",
-      "mercados_foco": "Mendoza registra ARS 62,6 M y 1.781 pedidos vendidos.",
-      "productos": "Sport B Bottle lidera 13 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 1,2 M.",
-      "nps_perfil": "Promotores: 46,3%; detractores: 16,3%. El saldo es 30,0 puntos, sobre 3.083 respuestas.",
-      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 37,6 a 27,1 (-10,6 puntos). El último mes reúne 133 respuestas."
-    },
-    {
-      "context_id": "5412d21e40c3c311",
-      "panorama": "El máximo de ventas fue en dic 2024: ARS 17,7 M. El pico de actividad web coincide en ese mes.",
-      "mercados_cierre": "Sep 2025 cerró -6,6% frente a ago 2025. Su ticket fue ARS 35.012.",
-      "mercados_foco": "Buenos Aires concentra el 41,4% de las ventas: ARS 94,0 M. Es el principal mercado por facturación.",
-      "productos": "Classic A Bottle lidera 11 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 4,7 M.",
-      "nps_perfil": "Promotores: 42,9%; detractores: 18,9%. El saldo es 24,0 puntos, sobre 1.991 respuestas.",
-      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 27,3 a 25,0 (-2,3 puntos). El último mes reúne 104 respuestas."
-    },
-    {
-      "context_id": "589c1e6d81dc3ef7",
-      "panorama": "El máximo de ventas fue en dic 2024: ARS 8,2 M. El pico de actividad web coincide en ese mes.",
-      "mercados_cierre": "Sep 2025 cerró -10,0% frente a ago 2025. Su ticket fue ARS 32.876.",
-      "mercados_foco": "Buenos Aires registra ARS 94,0 M y 2.711 pedidos vendidos.",
-      "productos": "Classic A Bottle lidera 11 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 1,7 M.",
-      "nps_perfil": "Promotores: 42,9%; detractores: 18,9%. El saldo es 24,0 puntos, sobre 1.991 respuestas.",
-      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 27,3 a 25,0 (-2,3 puntos). El último mes reúne 104 respuestas."
-    },
-    {
-      "context_id": "1a8fc6446173bda1",
-      "panorama": "El máximo de ventas fue en dic 2024: ARS 3,3 M. El pico de actividad web coincide en ese mes.",
-      "mercados_cierre": "Sep 2025 cerró +11,3% frente a ago 2025. Su ticket fue ARS 36.651.",
-      "mercados_foco": "Córdoba registra ARS 49,3 M y 1.409 pedidos vendidos.",
-      "productos": "Classic A Bottle lidera 11 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 1,4 M.",
-      "nps_perfil": "Promotores: 42,9%; detractores: 18,9%. El saldo es 24,0 puntos, sobre 1.991 respuestas.",
-      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 27,3 a 25,0 (-2,3 puntos). El último mes reúne 104 respuestas."
-    },
-    {
-      "context_id": "f29fce21a2e215c0",
-      "panorama": "El máximo de ventas fue en dic 2024: ARS 3,8 M. El pico de actividad web coincide en ese mes.",
-      "mercados_cierre": "Sep 2025 cerró -13,5% frente a ago 2025. Su ticket fue ARS 35.262.",
-      "mercados_foco": "Santa Fe registra ARS 51,2 M y 1.441 pedidos vendidos.",
-      "productos": "Sport B Bottle lidera 11 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 0,9 M.",
-      "nps_perfil": "Promotores: 42,9%; detractores: 18,9%. El saldo es 24,0 puntos, sobre 1.991 respuestas.",
-      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 27,3 a 25,0 (-2,3 puntos). El último mes reúne 104 respuestas."
-    },
-    {
-      "context_id": "0c6753284a63ab05",
-      "panorama": "El máximo de ventas fue en dic 2024: ARS 2,4 M. El pico de actividad web coincide en ese mes.",
-      "mercados_cierre": "Sep 2025 cerró -14,2% frente a ago 2025. Su ticket fue ARS 37.527.",
-      "mercados_foco": "Mendoza registra ARS 32,4 M y 897 pedidos vendidos.",
-      "productos": "Sport B Bottle lidera 11 de 21 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 0,7 M.",
-      "nps_perfil": "Promotores: 42,9%; detractores: 18,9%. El saldo es 24,0 puntos, sobre 1.991 respuestas.",
-      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 27,3 a 25,0 (-2,3 puntos). El último mes reúne 104 respuestas."
-    },
-    {
-      "context_id": "857c08979e1971f9",
-      "panorama": "El máximo de ventas fue en dic 2024: ARS 10,7 M. El pico de actividad web coincide en ese mes.",
-      "mercados_cierre": "Sep 2025 cerró -25,2% frente a ago 2025. Su ticket fue ARS 32.531.",
-      "mercados_foco": "Buenos Aires concentra el 31,3% de las ventas: ARS 48,7 M. Es el principal mercado por facturación.",
-      "productos": "Sport B Bottle lidera 12 de 21 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 2,6 M.",
-      "nps_perfil": "Promotores: 52,6%; detractores: 11,6%. El saldo es 40,9 puntos, sobre 1.092 respuestas.",
-      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 48,8 a 34,5 (-14,3 puntos). El último mes reúne 29 respuestas."
-    },
-    {
-      "context_id": "15fd793964a6905e",
-      "panorama": "El máximo de ventas fue en dic 2024: ARS 3,6 M. El pico de actividad web coincide en ese mes.",
-      "mercados_cierre": "Sep 2025 cerró -23,3% frente a ago 2025. Su ticket fue ARS 33.028.",
-      "mercados_foco": "Buenos Aires registra ARS 48,7 M y 1.387 pedidos vendidos.",
-      "productos": "Sport B Bottle lidera 14 de 21 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 0,8 M.",
-      "nps_perfil": "Promotores: 52,6%; detractores: 11,6%. El saldo es 40,9 puntos, sobre 1.092 respuestas.",
-      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 48,8 a 34,5 (-14,3 puntos). El último mes reúne 29 respuestas."
-    },
-    {
-      "context_id": "41027948aa7699a0",
-      "panorama": "El máximo de ventas fue en dic 2024: ARS 2,9 M. El pico de actividad web coincide en ese mes.",
-      "mercados_cierre": "Sep 2025 cerró -0,3% frente a ago 2025. Su ticket fue ARS 34.424.",
-      "mercados_foco": "Córdoba registra ARS 40,2 M y 1.192 pedidos vendidos.",
-      "productos": "Sport B Bottle lidera 13 de 21 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 0,9 M.",
-      "nps_perfil": "Promotores: 52,6%; detractores: 11,6%. El saldo es 40,9 puntos, sobre 1.092 respuestas.",
-      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 48,8 a 34,5 (-14,3 puntos). El último mes reúne 29 respuestas."
-    },
-    {
-      "context_id": "6fdef8376236eb5f",
-      "panorama": "El máximo de ventas fue en abr 2024: ARS 2,3 M. El pico de actividad web fue en dic 2024.",
-      "mercados_cierre": "Sep 2025 cerró -43,5% frente a ago 2025. Su ticket fue ARS 29.545.",
-      "mercados_foco": "Santa Fe registra ARS 36,3 M y 1.077 pedidos vendidos.",
-      "productos": "Sport B Bottle lidera 11 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 0,4 M.",
-      "nps_perfil": "Promotores: 52,6%; detractores: 11,6%. El saldo es 40,9 puntos, sobre 1.092 respuestas.",
-      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 48,8 a 34,5 (-14,3 puntos). El último mes reúne 29 respuestas."
-    },
-    {
-      "context_id": "b5a8899bc877c32a",
-      "panorama": "El máximo de ventas fue en dic 2024: ARS 2,2 M. El pico de actividad web coincide en ese mes.",
-      "mercados_cierre": "Sep 2025 cerró -31,8% frente a ago 2025. Su ticket fue ARS 32.246.",
-      "mercados_foco": "Mendoza registra ARS 30,2 M y 884 pedidos vendidos.",
-      "productos": "Sport B Bottle lidera 13 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 0,5 M.",
-      "nps_perfil": "Promotores: 52,6%; detractores: 11,6%. El saldo es 40,9 puntos, sobre 1.092 respuestas.",
-      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 48,8 a 34,5 (-14,3 puntos). El último mes reúne 29 respuestas."
-    },
-    {
       "context_id": "c5a765e075b7ac60",
       "panorama": "El máximo de ventas fue en dic 2024: ARS 28,4 M. El pico de actividad web coincide en ese mes.",
       "mercados_cierre": "Dic 2024 cerró +51,7% frente a nov 2024. Su ticket fue ARS 36.240.",
@@ -272,139 +137,139 @@
       "nps_cambio": "De ene 2024 a dic 2024, el NPS pasó de 48,8 a 48,7 (-0,1 puntos). El último mes reúne 78 respuestas."
     },
     {
-      "context_id": "35cfca6baf4378e7",
-      "panorama": "El máximo de ventas fue en feb 2025: ARS 21,7 M. El pico de actividad web fue en may 2025.",
+      "context_id": "43d77e5c79ab8ccd",
+      "panorama": "El máximo de ventas fue en dic 2024: ARS 28,4 M. El pico de actividad web coincide en ese mes.",
       "mercados_cierre": "Sep 2025 cerró -13,4% frente a ago 2025. Su ticket fue ARS 34.182.",
-      "mercados_foco": "Buenos Aires concentra el 37,2% de las ventas: ARS 63,4 M. Es el principal mercado por facturación.",
-      "productos": "Sport B Bottle lidera 5 de 9 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 6,9 M.",
-      "nps_perfil": "Promotores: 48,3%; detractores: 14,4%. El saldo es 33,9 puntos, sobre 1.424 respuestas.",
-      "nps_cambio": "De ene 2025 a sep 2025, el NPS pasó de 31,9 a 27,1 (-4,9 puntos). El último mes reúne 133 respuestas."
+      "mercados_foco": "Buenos Aires concentra el 37,3% de las ventas: ARS 142,7 M. Es el principal mercado por facturación.",
+      "productos": "Sport B Bottle lidera 12 de 21 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 6,9 M.",
+      "nps_perfil": "Promotores: 46,3%; detractores: 16,3%. El saldo es 30,0 puntos, sobre 3.083 respuestas.",
+      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 37,6 a 27,1 (-10,6 puntos). El último mes reúne 133 respuestas."
     },
     {
-      "context_id": "8d9e48221afd11fb",
-      "panorama": "El máximo de ventas fue en jun 2025: ARS 8,4 M. El pico de actividad web fue en may 2025.",
+      "context_id": "984e24ce5bf8a181",
+      "panorama": "El máximo de ventas fue en dic 2024: ARS 11,8 M. El pico de actividad web coincide en ese mes.",
       "mercados_cierre": "Sep 2025 cerró -14,0% frente a ago 2025. Su ticket fue ARS 32.916.",
-      "mercados_foco": "Buenos Aires registra ARS 63,4 M y 1.845 pedidos vendidos.",
-      "productos": "Sport B Bottle lidera 7 de 9 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 2,5 M.",
-      "nps_perfil": "Promotores: 48,3%; detractores: 14,4%. El saldo es 33,9 puntos, sobre 1.424 respuestas.",
-      "nps_cambio": "De ene 2025 a sep 2025, el NPS pasó de 31,9 a 27,1 (-4,9 puntos). El último mes reúne 133 respuestas."
+      "mercados_foco": "Buenos Aires registra ARS 142,7 M y 4.098 pedidos vendidos.",
+      "productos": "Sport B Bottle lidera 14 de 21 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 2,5 M.",
+      "nps_perfil": "Promotores: 46,3%; detractores: 16,3%. El saldo es 30,0 puntos, sobre 3.083 respuestas.",
+      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 37,6 a 27,1 (-10,6 puntos). El último mes reúne 133 respuestas."
     },
     {
-      "context_id": "34d7a8f4f50a9abb",
-      "panorama": "El máximo de ventas fue en feb 2025: ARS 5,2 M. El pico de actividad web fue en may 2025.",
+      "context_id": "4239a0114c36d6bc",
+      "panorama": "El máximo de ventas fue en dic 2024: ARS 6,3 M. El pico de actividad web coincide en ese mes.",
       "mercados_cierre": "Sep 2025 cerró +7,0% frente a ago 2025. Su ticket fue ARS 35.858.",
-      "mercados_foco": "Córdoba registra ARS 39,7 M y 1.155 pedidos vendidos.",
-      "productos": "Sport B Bottle lidera 6 de 9 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 2,0 M.",
-      "nps_perfil": "Promotores: 48,3%; detractores: 14,4%. El saldo es 33,9 puntos, sobre 1.424 respuestas.",
-      "nps_cambio": "De ene 2025 a sep 2025, el NPS pasó de 31,9 a 27,1 (-4,9 puntos). El último mes reúne 133 respuestas."
+      "mercados_foco": "Córdoba registra ARS 89,5 M y 2.601 pedidos vendidos.",
+      "productos": "Sport B Bottle lidera 13 de 21 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 2,0 M.",
+      "nps_perfil": "Promotores: 46,3%; detractores: 16,3%. El saldo es 30,0 puntos, sobre 3.083 respuestas.",
+      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 37,6 a 27,1 (-10,6 puntos). El último mes reúne 133 respuestas."
     },
     {
-      "context_id": "eb92fe42645b4251",
-      "panorama": "El máximo de ventas fue en may 2025: ARS 5,0 M. El pico de actividad web coincide en ese mes.",
+      "context_id": "8cc993e63ec52daa",
+      "panorama": "El máximo de ventas fue en dic 2024: ARS 5,8 M. El pico de actividad web coincide en ese mes.",
       "mercados_cierre": "Sep 2025 cerró -25,7% frente a ago 2025. Su ticket fue ARS 33.278.",
-      "mercados_foco": "Santa Fe registra ARS 38,7 M y 1.099 pedidos vendidos.",
-      "productos": "Sport B Bottle lidera 5 de 9 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 1,4 M.",
-      "nps_perfil": "Promotores: 48,3%; detractores: 14,4%. El saldo es 33,9 puntos, sobre 1.424 respuestas.",
-      "nps_cambio": "De ene 2025 a sep 2025, el NPS pasó de 31,9 a 27,1 (-4,9 puntos). El último mes reúne 133 respuestas."
+      "mercados_foco": "Santa Fe registra ARS 87,5 M y 2.518 pedidos vendidos.",
+      "productos": "Sport B Bottle lidera 12 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 1,4 M.",
+      "nps_perfil": "Promotores: 46,3%; detractores: 16,3%. El saldo es 30,0 puntos, sobre 3.083 respuestas.",
+      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 37,6 a 27,1 (-10,6 puntos). El último mes reúne 133 respuestas."
     },
     {
-      "context_id": "64411059169db9f5",
-      "panorama": "El máximo de ventas fue en mar 2025: ARS 3,8 M. El pico de actividad web fue en may 2025.",
+      "context_id": "0bb1c701825b97f7",
+      "panorama": "El máximo de ventas fue en dic 2024: ARS 4,6 M. El pico de actividad web coincide en ese mes.",
       "mercados_cierre": "Sep 2025 cerró -22,2% frente a ago 2025. Su ticket fue ARS 35.237.",
-      "mercados_foco": "Mendoza registra ARS 28,7 M y 807 pedidos vendidos.",
-      "productos": "Classic A Bottle lidera 5 de 9 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 1,2 M.",
-      "nps_perfil": "Promotores: 48,3%; detractores: 14,4%. El saldo es 33,9 puntos, sobre 1.424 respuestas.",
-      "nps_cambio": "De ene 2025 a sep 2025, el NPS pasó de 31,9 a 27,1 (-4,9 puntos). El último mes reúne 133 respuestas."
+      "mercados_foco": "Mendoza registra ARS 62,6 M y 1.781 pedidos vendidos.",
+      "productos": "Sport B Bottle lidera 13 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 1,2 M.",
+      "nps_perfil": "Promotores: 46,3%; detractores: 16,3%. El saldo es 30,0 puntos, sobre 3.083 respuestas.",
+      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 37,6 a 27,1 (-10,6 puntos). El último mes reúne 133 respuestas."
     },
     {
-      "context_id": "5877409be6e45867",
-      "panorama": "El máximo de ventas fue en jun 2025: ARS 13,1 M. El pico de actividad web fue en may 2025.",
+      "context_id": "5412d21e40c3c311",
+      "panorama": "El máximo de ventas fue en dic 2024: ARS 17,7 M. El pico de actividad web coincide en ese mes.",
       "mercados_cierre": "Sep 2025 cerró -6,6% frente a ago 2025. Su ticket fue ARS 35.012.",
-      "mercados_foco": "Buenos Aires concentra el 40,7% de las ventas: ARS 42,8 M. Es el principal mercado por facturación.",
-      "productos": "Classic A Bottle lidera 5 de 9 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 4,7 M.",
-      "nps_perfil": "Promotores: 46,0%; detractores: 16,1%. El saldo es 29,9 puntos, sobre 963 respuestas.",
-      "nps_cambio": "De ene 2025 a sep 2025, el NPS pasó de 27,9 a 25,0 (-2,9 puntos). El último mes reúne 104 respuestas."
+      "mercados_foco": "Buenos Aires concentra el 41,4% de las ventas: ARS 94,0 M. Es el principal mercado por facturación.",
+      "productos": "Classic A Bottle lidera 11 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 4,7 M.",
+      "nps_perfil": "Promotores: 42,9%; detractores: 18,9%. El saldo es 24,0 puntos, sobre 1.991 respuestas.",
+      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 27,3 a 25,0 (-2,3 puntos). El último mes reúne 104 respuestas."
     },
     {
-      "context_id": "eb7fa6ec965bf483",
-      "panorama": "El máximo de ventas fue en jun 2025: ARS 5,7 M. El pico de actividad web fue en may 2025.",
+      "context_id": "589c1e6d81dc3ef7",
+      "panorama": "El máximo de ventas fue en dic 2024: ARS 8,2 M. El pico de actividad web coincide en ese mes.",
       "mercados_cierre": "Sep 2025 cerró -10,0% frente a ago 2025. Su ticket fue ARS 32.876.",
-      "mercados_foco": "Buenos Aires registra ARS 42,8 M y 1.261 pedidos vendidos.",
-      "productos": "Classic A Bottle lidera 5 de 9 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 1,7 M.",
-      "nps_perfil": "Promotores: 46,0%; detractores: 16,1%. El saldo es 29,9 puntos, sobre 963 respuestas.",
-      "nps_cambio": "De ene 2025 a sep 2025, el NPS pasó de 27,9 a 25,0 (-2,9 puntos). El último mes reúne 104 respuestas."
+      "mercados_foco": "Buenos Aires registra ARS 94,0 M y 2.711 pedidos vendidos.",
+      "productos": "Classic A Bottle lidera 11 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 1,7 M.",
+      "nps_perfil": "Promotores: 42,9%; detractores: 18,9%. El saldo es 24,0 puntos, sobre 1.991 respuestas.",
+      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 27,3 a 25,0 (-2,3 puntos). El último mes reúne 104 respuestas."
     },
     {
-      "context_id": "08c560e5537bc4fb",
-      "panorama": "El máximo de ventas fue en sep 2025: ARS 3,1 M. El pico de actividad web fue en may 2025.",
+      "context_id": "1a8fc6446173bda1",
+      "panorama": "El máximo de ventas fue en dic 2024: ARS 3,3 M. El pico de actividad web coincide en ese mes.",
       "mercados_cierre": "Sep 2025 cerró +11,3% frente a ago 2025. Su ticket fue ARS 36.651.",
-      "mercados_foco": "Córdoba registra ARS 22,8 M y 640 pedidos vendidos.",
-      "productos": "Classic A Bottle lidera 5 de 9 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 1,4 M.",
-      "nps_perfil": "Promotores: 46,0%; detractores: 16,1%. El saldo es 29,9 puntos, sobre 963 respuestas.",
-      "nps_cambio": "De ene 2025 a sep 2025, el NPS pasó de 27,9 a 25,0 (-2,9 puntos). El último mes reúne 104 respuestas."
+      "mercados_foco": "Córdoba registra ARS 49,3 M y 1.409 pedidos vendidos.",
+      "productos": "Classic A Bottle lidera 11 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 1,4 M.",
+      "nps_perfil": "Promotores: 42,9%; detractores: 18,9%. El saldo es 24,0 puntos, sobre 1.991 respuestas.",
+      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 27,3 a 25,0 (-2,3 puntos). El último mes reúne 104 respuestas."
     },
     {
-      "context_id": "5ab0ef4d4b8b8f02",
-      "panorama": "El máximo de ventas fue en may 2025: ARS 2,9 M. El pico de actividad web coincide en ese mes.",
+      "context_id": "f29fce21a2e215c0",
+      "panorama": "El máximo de ventas fue en dic 2024: ARS 3,8 M. El pico de actividad web coincide en ese mes.",
       "mercados_cierre": "Sep 2025 cerró -13,5% frente a ago 2025. Su ticket fue ARS 35.262.",
-      "mercados_foco": "Santa Fe registra ARS 23,5 M y 641 pedidos vendidos.",
-      "productos": "Sport B Bottle lidera 6 de 9 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 0,9 M.",
-      "nps_perfil": "Promotores: 46,0%; detractores: 16,1%. El saldo es 29,9 puntos, sobre 963 respuestas.",
-      "nps_cambio": "De ene 2025 a sep 2025, el NPS pasó de 27,9 a 25,0 (-2,9 puntos). El último mes reúne 104 respuestas."
+      "mercados_foco": "Santa Fe registra ARS 51,2 M y 1.441 pedidos vendidos.",
+      "productos": "Sport B Bottle lidera 11 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 0,9 M.",
+      "nps_perfil": "Promotores: 42,9%; detractores: 18,9%. El saldo es 24,0 puntos, sobre 1.991 respuestas.",
+      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 27,3 a 25,0 (-2,3 puntos). El último mes reúne 104 respuestas."
     },
     {
-      "context_id": "40313e92c1de4a4d",
-      "panorama": "El máximo de ventas fue en jun 2025: ARS 2,3 M. El pico de actividad web fue en may 2025.",
+      "context_id": "0c6753284a63ab05",
+      "panorama": "El máximo de ventas fue en dic 2024: ARS 2,4 M. El pico de actividad web coincide en ese mes.",
       "mercados_cierre": "Sep 2025 cerró -14,2% frente a ago 2025. Su ticket fue ARS 37.527.",
-      "mercados_foco": "Mendoza registra ARS 16,1 M y 441 pedidos vendidos.",
-      "productos": "Sport B Bottle lidera 5 de 9 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 0,7 M.",
-      "nps_perfil": "Promotores: 46,0%; detractores: 16,1%. El saldo es 29,9 puntos, sobre 963 respuestas.",
-      "nps_cambio": "De ene 2025 a sep 2025, el NPS pasó de 27,9 a 25,0 (-2,9 puntos). El último mes reúne 104 respuestas."
+      "mercados_foco": "Mendoza registra ARS 32,4 M y 897 pedidos vendidos.",
+      "productos": "Sport B Bottle lidera 11 de 21 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 0,7 M.",
+      "nps_perfil": "Promotores: 42,9%; detractores: 18,9%. El saldo es 24,0 puntos, sobre 1.991 respuestas.",
+      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 27,3 a 25,0 (-2,3 puntos). El último mes reúne 104 respuestas."
     },
     {
-      "context_id": "4aa629c48a378e01",
-      "panorama": "El máximo de ventas fue en ene 2025: ARS 9,1 M. El pico de actividad web fue en may 2025.",
+      "context_id": "857c08979e1971f9",
+      "panorama": "El máximo de ventas fue en dic 2024: ARS 10,7 M. El pico de actividad web coincide en ese mes.",
       "mercados_cierre": "Sep 2025 cerró -25,2% frente a ago 2025. Su ticket fue ARS 32.531.",
-      "mercados_foco": "Buenos Aires concentra el 31,6% de las ventas: ARS 20,6 M. Es el principal mercado por facturación.",
-      "productos": "Sport B Bottle lidera 6 de 9 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 2,6 M.",
-      "nps_perfil": "Promotores: 53,1%; detractores: 10,8%. El saldo es 42,3 puntos, sobre 461 respuestas.",
-      "nps_cambio": "De ene 2025 a sep 2025, el NPS pasó de 41,8 a 34,5 (-7,3 puntos). El último mes reúne 29 respuestas."
+      "mercados_foco": "Buenos Aires concentra el 31,3% de las ventas: ARS 48,7 M. Es el principal mercado por facturación.",
+      "productos": "Sport B Bottle lidera 12 de 21 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 2,6 M.",
+      "nps_perfil": "Promotores: 52,6%; detractores: 11,6%. El saldo es 40,9 puntos, sobre 1.092 respuestas.",
+      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 48,8 a 34,5 (-14,3 puntos). El último mes reúne 29 respuestas."
     },
     {
-      "context_id": "eee104c2f27e776d",
-      "panorama": "El máximo de ventas fue en feb 2025: ARS 3,0 M. El pico de actividad web fue en may 2025.",
+      "context_id": "15fd793964a6905e",
+      "panorama": "El máximo de ventas fue en dic 2024: ARS 3,6 M. El pico de actividad web coincide en ese mes.",
       "mercados_cierre": "Sep 2025 cerró -23,3% frente a ago 2025. Su ticket fue ARS 33.028.",
-      "mercados_foco": "Buenos Aires registra ARS 20,6 M y 584 pedidos vendidos.",
-      "productos": "Sport B Bottle lidera 7 de 9 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 0,8 M.",
-      "nps_perfil": "Promotores: 53,1%; detractores: 10,8%. El saldo es 42,3 puntos, sobre 461 respuestas.",
-      "nps_cambio": "De ene 2025 a sep 2025, el NPS pasó de 41,8 a 34,5 (-7,3 puntos). El último mes reúne 29 respuestas."
+      "mercados_foco": "Buenos Aires registra ARS 48,7 M y 1.387 pedidos vendidos.",
+      "productos": "Sport B Bottle lidera 14 de 21 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 0,8 M.",
+      "nps_perfil": "Promotores: 52,6%; detractores: 11,6%. El saldo es 40,9 puntos, sobre 1.092 respuestas.",
+      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 48,8 a 34,5 (-14,3 puntos). El último mes reúne 29 respuestas."
     },
     {
-      "context_id": "5e77c489e228bd47",
-      "panorama": "El máximo de ventas fue en feb 2025: ARS 2,4 M. El pico de actividad web fue en may 2025.",
+      "context_id": "41027948aa7699a0",
+      "panorama": "El máximo de ventas fue en dic 2024: ARS 2,9 M. El pico de actividad web coincide en ese mes.",
       "mercados_cierre": "Sep 2025 cerró -0,3% frente a ago 2025. Su ticket fue ARS 34.424.",
-      "mercados_foco": "Córdoba registra ARS 16,9 M y 515 pedidos vendidos.",
-      "productos": "Sport B Bottle lidera 6 de 9 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 0,9 M.",
-      "nps_perfil": "Promotores: 53,1%; detractores: 10,8%. El saldo es 42,3 puntos, sobre 461 respuestas.",
-      "nps_cambio": "De ene 2025 a sep 2025, el NPS pasó de 41,8 a 34,5 (-7,3 puntos). El último mes reúne 29 respuestas."
+      "mercados_foco": "Córdoba registra ARS 40,2 M y 1.192 pedidos vendidos.",
+      "productos": "Sport B Bottle lidera 13 de 21 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 0,9 M.",
+      "nps_perfil": "Promotores: 52,6%; detractores: 11,6%. El saldo es 40,9 puntos, sobre 1.092 respuestas.",
+      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 48,8 a 34,5 (-14,3 puntos). El último mes reúne 29 respuestas."
     },
     {
-      "context_id": "c676ff22e7baa840",
-      "panorama": "El máximo de ventas fue en ene 2025: ARS 2,3 M. El pico de actividad web fue en may 2025.",
+      "context_id": "6fdef8376236eb5f",
+      "panorama": "El máximo de ventas fue en abr 2024: ARS 2,3 M. El pico de actividad web fue en dic 2024.",
       "mercados_cierre": "Sep 2025 cerró -43,5% frente a ago 2025. Su ticket fue ARS 29.545.",
-      "mercados_foco": "Santa Fe registra ARS 15,2 M y 458 pedidos vendidos.",
-      "productos": "Classic A Bottle lidera 6 de 9 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 0,4 M.",
-      "nps_perfil": "Promotores: 53,1%; detractores: 10,8%. El saldo es 42,3 puntos, sobre 461 respuestas.",
-      "nps_cambio": "De ene 2025 a sep 2025, el NPS pasó de 41,8 a 34,5 (-7,3 puntos). El último mes reúne 29 respuestas."
+      "mercados_foco": "Santa Fe registra ARS 36,3 M y 1.077 pedidos vendidos.",
+      "productos": "Sport B Bottle lidera 11 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 0,4 M.",
+      "nps_perfil": "Promotores: 52,6%; detractores: 11,6%. El saldo es 40,9 puntos, sobre 1.092 respuestas.",
+      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 48,8 a 34,5 (-14,3 puntos). El último mes reúne 29 respuestas."
     },
     {
-      "context_id": "c0f824ad30c766b6",
-      "panorama": "El máximo de ventas fue en mar 2025: ARS 1,7 M. El pico de actividad web fue en may 2025.",
+      "context_id": "b5a8899bc877c32a",
+      "panorama": "El máximo de ventas fue en dic 2024: ARS 2,2 M. El pico de actividad web coincide en ese mes.",
       "mercados_cierre": "Sep 2025 cerró -31,8% frente a ago 2025. Su ticket fue ARS 32.246.",
-      "mercados_foco": "Mendoza registra ARS 12,6 M y 366 pedidos vendidos.",
-      "productos": "Sport B Bottle lidera 5 de 9 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 0,5 M.",
-      "nps_perfil": "Promotores: 53,1%; detractores: 10,8%. El saldo es 42,3 puntos, sobre 461 respuestas.",
-      "nps_cambio": "De ene 2025 a sep 2025, el NPS pasó de 41,8 a 34,5 (-7,3 puntos). El último mes reúne 29 respuestas."
+      "mercados_foco": "Mendoza registra ARS 30,2 M y 884 pedidos vendidos.",
+      "productos": "Sport B Bottle lidera 13 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 0,5 M.",
+      "nps_perfil": "Promotores: 52,6%; detractores: 11,6%. El saldo es 40,9 puntos, sobre 1.092 respuestas.",
+      "nps_cambio": "De ene 2024 a sep 2025, el NPS pasó de 48,8 a 34,5 (-14,3 puntos). El último mes reúne 29 respuestas."
     }
   ]
 }

@@ -66,7 +66,14 @@ table kpi_sales
 		sourceColumn: clientes_compradores
 		formatString: #,##0
 
-	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	/// Solo meses: completa, parcial o sin datos (KPI NULL, no cero).
+	column cobertura
+		dataType: string
+		lineageTag: 6faa08c2-230a-58b4-aece-c3f188b98586
+		summarizeBy: none
+		sourceColumn: cobertura
+
+	/// Lectura autorizada: una fila (y un contexto); no calcula KPIs. Conserva NULL.
 	measure 'Mostrar ventas ARS' =
 			IF (
 			    HASONEVALUE ( kpi_contexts[context_id] )
@@ -78,7 +85,7 @@ table kpi_sales
 		displayFolder: Lectura de resultados SQL
 		lineageTag: bcd7f456-fec5-598d-840d-619caef88687
 
-	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	/// Lectura autorizada: una fila (y un contexto); no calcula KPIs. Conserva NULL.
 	measure 'Mostrar ticket ARS' =
 			IF (
 			    HASONEVALUE ( kpi_contexts[context_id] )
@@ -90,7 +97,7 @@ table kpi_sales
 		displayFolder: Lectura de resultados SQL
 		lineageTag: 83e0d7ce-ae59-5dbd-81ce-b646c502fa5a
 
-	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	/// Lectura autorizada: una fila (y un contexto); no calcula KPIs. Conserva NULL.
 	measure 'Mostrar pedidos' =
 			IF (
 			    HASONEVALUE ( kpi_contexts[context_id] )
@@ -102,7 +109,7 @@ table kpi_sales
 		displayFolder: Lectura de resultados SQL
 		lineageTag: 270a5af4-66d4-5bf3-b97c-444373d8781a
 
-	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	/// Lectura autorizada: una fila (y un contexto); no calcula KPIs. Conserva NULL.
 	measure 'Mostrar compradores' =
 			IF (
 			    HASONEVALUE ( kpi_contexts[context_id] )
@@ -122,8 +129,8 @@ table kpi_sales
 				    Project = Source{[Name = BigQueryProject]}[Data],
 				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
 				    Rows = Dataset{[Name = "kpi_sales", Kind = "Table"]}[Data],
-				    Selected = Table.SelectColumns(Rows, {"context_id", "level", "month_start", "province", "pedidos", "ventas_ars", "ticket_promedio_ars", "clientes_compradores"}),
-				    Typed = Table.TransformColumnTypes(Selected, {{"context_id", type text}, {"level", type text}, {"month_start", type date}, {"province", type text}, {"pedidos", Int64.Type}, {"ventas_ars", Currency.Type}, {"ticket_promedio_ars", type number}, {"clientes_compradores", Int64.Type}})
+				    Selected = Table.SelectColumns(Rows, {"context_id", "level", "month_start", "province", "pedidos", "ventas_ars", "ticket_promedio_ars", "clientes_compradores", "cobertura"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"context_id", type text}, {"level", type text}, {"month_start", type date}, {"province", type text}, {"pedidos", Int64.Type}, {"ventas_ars", Currency.Type}, {"ticket_promedio_ars", type number}, {"clientes_compradores", Int64.Type}, {"cobertura", type text}})
 				in
 				    Typed
 

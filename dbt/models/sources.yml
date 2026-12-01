@@ -29,3 +29,5 @@ sources:
     schema: ecobottle_ops
     tables:
       - name: daily_batches
+      - name: daily_validations
+        description: "Lotes conciliados: batch_id y huella validados después de dbt y ambas conciliaciones."

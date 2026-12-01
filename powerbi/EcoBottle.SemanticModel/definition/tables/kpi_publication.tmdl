@@ -1,0 +1,118 @@
+/// Una fila: hasta qué fecha llegan los datos publicados. Sin relaciones.
+table kpi_publication
+	lineageTag: 1af2cb2d-b202-562d-bf9a-508bb4366f48
+
+	/// Última fecha incluida: histórico y lotes diarios validados.
+	column datos_hasta
+		dataType: dateTime
+		lineageTag: e84f6809-6016-5c53-be73-641398f99e71
+		summarizeBy: none
+		sourceColumn: datos_hasta
+		formatString: yyyy-MM-dd
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Última fecha con encuestas NPS (los lotes no traen NPS).
+	column datos_nps_hasta
+		dataType: dateTime
+		lineageTag: b34c238e-dfb7-5f35-bbae-9432f354748e
+		summarizeBy: none
+		sourceColumn: datos_nps_hasta
+		formatString: yyyy-MM-dd
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Lotes diarios incluidos en esta publicación.
+	column lotes_validados
+		dataType: int64
+		lineageTag: 8928b233-3baf-5f2f-bf1b-1c548f480b25
+		summarizeBy: none
+		sourceColumn: lotes_validados
+		formatString: #,##0
+
+	/// Primer lote diario incluido.
+	column primer_lote
+		dataType: dateTime
+		lineageTag: 8eb2d70c-12e5-5821-a26a-6b5e9b5dbc88
+		summarizeBy: none
+		sourceColumn: primer_lote
+		formatString: yyyy-MM-dd
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Último lote diario incluido.
+	column ultimo_lote
+		dataType: dateTime
+		lineageTag: 3f097b72-6d0c-57b4-b7b6-dbb97a5ad9b6
+		summarizeBy: none
+		sourceColumn: ultimo_lote
+		formatString: yyyy-MM-dd
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Huella de los lotes incluidos y sus fingerprints.
+	column huella_lotes
+		dataType: string
+		lineageTag: 885a1a83-908d-5640-83ee-3f06d41e7b5b
+		summarizeBy: none
+		sourceColumn: huella_lotes
+
+	/// Identificador de la publicación atómica en ecobottle_bi.
+	column publication_id
+		dataType: string
+		lineageTag: e53b0c5e-f6d5-55da-9277-cda82050c369
+		summarizeBy: none
+		sourceColumn: publication_id
+
+	/// Momento de la publicación.
+	column published_at
+		dataType: dateTime
+		lineageTag: 7e5fbf38-5493-5382-9672-c151bcf4883f
+		summarizeBy: none
+		sourceColumn: published_at
+		formatString: yyyy-MM-dd HH:mm:ss
+
+	/// Texto precalculado: datos validados hasta y fecha de publicación.
+	column etiqueta
+		dataType: string
+		lineageTag: 0d97421d-360c-520c-94d7-1ce54a45350f
+		summarizeBy: none
+		sourceColumn: etiqueta
+
+	/// Texto precalculado: última fecha con encuestas NPS.
+	column etiqueta_nps
+		dataType: string
+		lineageTag: d881d5f2-f8e5-53fd-944b-187a36b40d1f
+		summarizeBy: none
+		sourceColumn: etiqueta_nps
+
+	/// Lectura autorizada: una fila (y un contexto); no calcula KPIs. Conserva NULL.
+	measure 'Mostrar fecha de datos' =
+			IF (
+			    COUNTROWS ( kpi_publication ) = 1,
+			    SELECTEDVALUE ( kpi_publication[etiqueta] ),
+			    BLANK ()
+			)
+		displayFolder: Lectura de resultados SQL
+		lineageTag: 3b16b2b2-8ec1-5fe4-aabf-af245842d841
+
+	/// Lectura autorizada: una fila (y un contexto); no calcula KPIs. Conserva NULL.
+	measure 'Mostrar fecha NPS' =
+			IF (
+			    COUNTROWS ( kpi_publication ) = 1,
+			    SELECTEDVALUE ( kpi_publication[etiqueta_nps] ),
+			    BLANK ()
+			)
+		displayFolder: Lectura de resultados SQL
+		lineageTag: 20ad92ec-cb78-5043-ae4e-975ee879c4f7
+
+	partition kpi_publication = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
+				    Rows = Dataset{[Name = "kpi_publication", Kind = "Table"]}[Data],
+				    Selected = Table.SelectColumns(Rows, {"datos_hasta", "datos_nps_hasta", "lotes_validados", "primer_lote", "ultimo_lote", "huella_lotes", "publication_id", "published_at", "etiqueta", "etiqueta_nps"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"datos_hasta", type date}, {"datos_nps_hasta", type date}, {"lotes_validados", Int64.Type}, {"primer_lote", type date}, {"ultimo_lote", type date}, {"huella_lotes", type text}, {"publication_id", type text}, {"published_at", type datetime}, {"etiqueta", type text}, {"etiqueta_nps", type text}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

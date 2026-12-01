@@ -4,7 +4,9 @@ Proyecto de análisis comercial con datos sintéticos de ventas, actividad web y
 
 **Estado actual:** warehouse local en DuckDB y extensión cloud en BigQuery/dbt existentes.
 El dashboard es **Power BI**, publicado en Power BI Service desde BigQuery y
-validado contra los resultados calculados en código.
+validado contra los resultados calculados en código. «Histórico» acumula el corte
+original (2024-01-01..2025-09-30) y los lotes diarios validados; 2024, 2025 y 2026
+se pueden ver por separado.
 
 [Abrir el informe público](https://app.powerbi.com/view?r=eyJrIjoiODllOWFkMTktZWYzMC00OGU0LWFkM2EtYjczM2Q4ZTg3NmRhIiwidCI6IjNlMDUxM2Q2LTY4ZmEtNDE2ZS04ZGUxLTZjNWNkYzMxOWZmYSIsImMiOjR9)
 Las correcciones y sus criterios de aceptación se siguen en `PLAN_CORRECCIONES.md`,

@@ -11,6 +11,7 @@ WHITE = "#FFFFFF"
 MINT = "#E6F1EB"
 GOLD = "#C58B35"
 PAGE_ORDER = ["panorama", "mercados", "productos", "experiencia"]
+VISIBLE_PERIODS = ["2024", "2025", "2026", "Histórico"]  # «Corte original» queda fuera
 TITLES = {
     "panorama": ("01 · Resumen", "¿Cuánto vendemos y cuántos usuarios están activos?"),
     "mercados": ("02 · Provincias", "¿Qué provincias generan más ventas?"),
@@ -151,6 +152,24 @@ def selector(page, field, title, x, table="kpi_contexts", default=None, single=T
     return item
 
 
+def data_label(page, measure):
+    """Fecha de los datos publicados: texto precalculado en BigQuery, solo se lee."""
+    item = styled(page + "_pie", "card", "", (900, 18, 508, 38), {
+        "Values": [b.reader_projection("kpi_publication", measure)],
+    })
+    containers = item["visual"]["visualContainerObjects"]
+    containers["title"] = [{"properties": {"show": b.literal(False)}}]
+    containers["border"] = [{"properties": {"show": b.literal(False)}}]
+    containers["background"][0]["properties"]["color"] = solid(PAPER)
+    containers["padding"] = [{"properties": {key: b.literal(0) for key in ("left", "right", "top", "bottom")}}]
+    containers["visualHeader"] = [{"properties": {"show": b.literal(False)}}]
+    item["visual"]["objects"] = {
+        "labels": [{"properties": {"fontSize": b.literal(11), "color": solid(MUTED)}}],
+        "categoryLabels": [{"properties": {"show": b.literal(False)}}],
+    }
+    return item
+
+
 def display_format(fmt):
     """Native visual units scale values; commas in custom formats did not."""
     if fmt == b.MILLIONS:
@@ -181,14 +200,19 @@ def card(page, suffix, table, measure, title, x, fmt=None, y=242, width=326, lev
 def chart(page, suffix, table, measure, category, title, box, level="month", kind="lineChart", fmt=None):
     value_format, units = display_format(fmt)
     measures = measure if isinstance(measure, list) else [measure]
+    monthly = category == "month_start"
     item = styled(page + "_" + suffix, kind, title, box, {
-        "Category": [b.projection(table, category)],
+        "Category": [b.projection(table, category, "MMM yyyy" if monthly else None)],
         "Y": [{
             **b.reader_projection(table, name, value_format),
             "displayName": name.removeprefix("Mostrar ").capitalize(),
         } for name in measures],
     })
     add_filter(item, table, "level", level)
+    # Meses sin datos (KPI NULL): mostrarlos igual, para que el eje cubra todo el
+    # período y el hueco se vea en vez de unir puntos o cortar la serie.
+    if monthly:
+        item["visual"]["query"]["queryState"]["Category"]["showAll"] = True
     item["visual"]["query"]["sortDefinition"] = {
         "sort": [{"field": b.column(table, category), "direction": "Ascending"}],
         "isDefaultSort": False,
@@ -207,6 +231,14 @@ def chart(page, suffix, table, measure, category, title, box, level="month", kin
         }}],
         "legend": [{"properties": {"show": b.literal(len(measures) > 1)}}],
     }
+    if monthly and kind == "lineChart":
+        # Un eje continuo de fechas acota el rango a los puntos con valor (el NPS
+        # terminaba en sep 2025). Categórico: cada mes del período es una categoría
+        # y los meses sin datos quedan como hueco al final o en el medio.
+        axis = item["visual"]["objects"]["categoryAxis"][0]["properties"]
+        axis["axisType"] = b.literal("Categorical")
+        # Marcadores: un mes aislado con datos (nov 2026) se ve como punto.
+        item["visual"]["objects"]["lineStyles"] = [{"properties": {"showMarker": b.literal(True)}}]
     return item
 
 
@@ -237,7 +269,7 @@ def common(page):
     items = [
         text(page + "_marca", "EcoBottle AR   /   " + chapter, (32, 18, 820, 38), 15, GREEN),
         text(page + "_titulo", title, (32, 64, 1376, 68), 28, INK),
-        text(page + "_pie", "Datos sintéticos   ·   Ene 2024 – sep 2025", (980, 18, 428, 38), 12),
+        data_label(page, "Mostrar fecha NPS" if page == "experiencia" else "Mostrar fecha de datos"),
     ]
     for field, label, default, x, width in [
         ("periodo", "Período", "Histórico", 32, 464),
@@ -245,6 +277,8 @@ def common(page):
         ("provincia", "Provincia" if page != "experiencia" else "Provincia · no aplica al NPS", "Todas", 904, 504),
     ]:
         items.append(selector(page, field, label, x, default=default, width=width))
+    periods = next(i for i in items if i["name"] == page + "_filtro_periodo")
+    periods["filterConfig"] = filters("kpi_contexts", "periodo", VISIBLE_PERIODS, page + "_periodos_visibles")
     return items
 
 
@@ -257,11 +291,11 @@ def panorama():
         card(page, "activos", "kpi_sessions", "Mostrar activos", "Usuarios activos", 732, '0.00," K"'),
         card(page, "nps", "kpi_nps", "Mostrar NPS", "NPS", 1082, "0.0"),
         chart(page, "ventas_mes", "kpi_sales", "Mostrar ventas ARS", "month_start",
-              "Ventas mensuales", (32, 378, 676, 490), fmt=b.MILLIONS),
+              "Ventas mensuales", (32, 378, 1376, 240), fmt=b.MILLIONS),
         chart(page, "activos_mes", "kpi_sessions", "Mostrar activos", "month_start",
-              "Usuarios activos por mes · todos los canales", (732, 378, 676, 354), fmt='0.0," K"'),
-        card(page, "identificados", "kpi_sessions", "Mostrar identificados", "Usuarios identificados", 732, y=756, height=112),
-        card(page, "anonimas", "kpi_sessions", "Mostrar anonimas", "Sesiones anónimas", 1082, y=756, height=112),
+              "Usuarios activos por mes · todos los canales", (32, 628, 1028, 240), fmt='0.0," K"'),
+        card(page, "identificados", "kpi_sessions", "Mostrar identificados", "Usuarios identificados", 1076, y=628, width=332, height=112),
+        card(page, "anonimas", "kpi_sessions", "Mostrar anonimas", "Sesiones anónimas", 1076, y=756, width=332, height=112),
     ]
     return items
 
@@ -275,10 +309,10 @@ def mercados():
         card(page, "compradores", "kpi_sales", "Mostrar compradores", "Compradores", 732),
         card(page, "ticket", "kpi_sales", "Mostrar ticket ARS", "Ticket promedio", 1082, b.THOUSANDS),
         chart(page, "provincias", "kpi_sales", "Mostrar ventas ARS", "province",
-              "Ventas por provincia de envío", (32, 378, 676, 490),
+              "Ventas por provincia de envío", (32, 378, 1376, 240),
               level="province", kind="clusteredBarChart", fmt=b.MILLIONS),
         chart(page, "ticket_mes", "kpi_sales", "Mostrar ticket ARS", "month_start",
-              "Ticket promedio por mes", (732, 378, 676, 490), fmt=b.THOUSANDS),
+              "Ticket promedio por mes", (32, 628, 1376, 240), fmt=b.THOUSANDS),
     ]
     return items
 
@@ -293,14 +327,14 @@ def productos():
         card(page, "unidades", "kpi_products", "Mostrar unidades",
              "Unidades vendidas", 1082, level="product"),
         chart(page, "producto_mes", "kpi_products", "Mostrar ventas producto ARS", "month_start",
-               "Ventas mensuales del producto", (32, 378, 676, 490),
+               "Ventas mensuales del producto", (32, 378, 1376, 240),
               level="month_product", fmt=b.MILLIONS),
         table(page, "ranking", [
             ("kpi_ranking", "month_start", "Mes", "MMM yyyy"),
              ("kpi_ranking", "posicion", "Puesto", "#,##0"),
             ("kpi_ranking", "producto", "Producto", None),
              ("kpi_ranking", "ventas_producto_ars", "Ventas", b.ARS),
-         ], "Ranking mensual · todos los productos", (732, 378, 676, 490)),
+         ], "Ranking mensual · todos los productos", (32, 628, 1376, 240)),
     ]
     next(i for i in items if i["name"] == page + "_filtro_name")["position"].update(y=242, height=112)
     ranking = next(i for i in items if i["name"] == page + "_ranking")
@@ -331,10 +365,10 @@ def experiencia():
         card(page, "promotores", "kpi_nps", "Mostrar promotores", "Promotores", 732),
         card(page, "detractores", "kpi_nps", "Mostrar detractores", "Detractores", 1082),
         chart(page, "nps_mes", "kpi_nps", "Mostrar NPS", "month_start",
-               "NPS mensual · puntos", (32, 378, 676, 490), fmt="0.0"),
+               "NPS mensual · puntos", (32, 378, 1376, 240), fmt="0.0"),
         chart(page, "respuestas_mes", "kpi_nps",
               ["Mostrar promotores", "Mostrar pasivos", "Mostrar detractores"], "month_start",
-               "Respuestas mensuales por categoría NPS", (732, 378, 676, 490),
+               "Respuestas mensuales por categoría NPS", (32, 628, 1376, 240),
                kind="columnChart"),
     ]
     trend = next(i for i in items if i["name"] == page + "_nps_mes")

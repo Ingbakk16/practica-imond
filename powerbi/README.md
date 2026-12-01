@@ -6,8 +6,9 @@ las pruebas de esquema: se basa en las capturas del informe publicado.
 
 **[Enlace público del informe](https://app.powerbi.com/view?r=eyJrIjoiODllOWFkMTktZWYzMC00OGU0LWFkM2EtYjczM2Q4ZTg3NmRhIiwidCI6IjNlMDUxM2Q2LTY4ZmEtNDE2ZS04ZGUxLTZjNWNkYzMxOWZmYSIsImMiOjR9)** («Publicar en la web»: acceso anónimo; los
 datos son sintéticos, incluidos los clientes con correos `@example.net`).
-No hay actualización programada: los datos son los de la última actualización
-manual en Service.
+Los datos llegan hasta la última fecha de lotes diarios **validados y publicados**
+en BigQuery; el pie de cada página la muestra. Power BI la ve recién después de
+actualizar el modelo en Service (ver [Datos diarios](#datos-diarios-y-actualización)).
 
 ## Historia y navegación
 
@@ -32,8 +33,9 @@ remotas, visuales de terceros ni dependencias de red para dibujar los gráficos.
    `EcoBottle.Report` y `EcoBottle.SemanticModel` se referencian en forma relativa.
    Desde Windows con WSL se abre por `\\wsl.localhost\Ubuntu\<ruta del repo>\powerbi`,
    o copiando la carpeta entera a Windows.
-2. **Actualizar** con una identidad de Google con lectura en `ecobottle_analytics`
-   y permiso para ejecutar consultas en el proyecto. Las 18 tablas son Import.
+2. **Actualizar** con una identidad de Google con lectura en `ecobottle_bi` y
+   `ecobottle_analytics` (las vistas leen esta última) y permiso para ejecutar
+   consultas en el proyecto. Las 19 tablas son Import.
 3. **Publicar** en un área de trabajo de Power BI Service. Service requiere una
    cuenta laboral o educativa (no admite cuentas personales como Gmail).
 4. En Service, configuración del modelo semántico → **Credenciales del origen de
@@ -46,40 +48,59 @@ remotas, visuales de terceros ni dependencias de red para dibujar los gráficos.
 
 ## Aceptación visual
 
-Se valida el informe renderizado en Service con estos valores, calculados por
-`kpi_*` y verificados en BigQuery por `cloud/verify_kpis.py`. Las capturas se
-guardan en [`evidencias/`](evidencias/). En pantalla, con configuración en español,
-ventas se ven como `ARS 382.41 mill.`, ticket `ARS 34.77 mil`, usuarios `73.83 mil`
-y NPS `30.0` (índice −100 a 100); el separador decimal depende de la configuración
-regional.
+Se valida el informe renderizado en Service contra la publicación de BigQuery que
+importó. Las cifras de «Histórico», «2025» y «2026» **crecen con cada lote
+validado**; las de «2024» (y las del «Corte original», que no se ofrece en el
+selector) no cambian. Valores de la publicación `5136fe0d` (datos validados hasta
+09/11/2026), obtenidos con `cloud/kpi_snapshot.py snapshot`:
 
 | Contexto (período · canal · provincia) | Ventas | Pedidos | Compradores | Ticket | Activos | NPS |
 |---|---:|---:|---:|---:|---:|---:|
-| Histórico · Todos · Todas | 382,41 M | 10.998 | 3.194 | 34,77 K | 73,83 K | 30,0 |
-| 2024 · Todos · Todas | 211,78 M | 6.092 | 2.061 | 34,76 K | 41,03 K | 26,6 |
-| 2025 (ene–sep) · Todos · Todas | 170,63 M | 4.906 | 2.264 | 34,78 K | 33,94 K | 33,9 |
-| Histórico · ONLINE · Todas | 227,01 M | 6.458 | 2.297 | 35,15 K | 73,83 K | 24,0 |
-| Histórico · Todos · BA | 142,70 M | 4.098 | 1.237 | 34,82 K | 73,83 K | 30,0 |
-| 2024 · OFFLINE · MZA | 17,58 M | 518 | 196 | 33,94 K | 41,03 K | 39,9 |
+| Histórico · Todos · Todas | 460,84 M | 12.598 | 4.794 | 36,58 K | 74,13 K | 30,0 |
+| Histórico · ONLINE · Todas | 241,74 M | 6.758 | 2.597 | 35,77 K | 74,13 K | 24,0 |
+| Histórico · Todos · BA | 162,22 M | 4.498 | 1.637 | 36,06 K | 74,13 K | 30,0 |
+| 2024 · Todos · Todas (fijo) | 211,78 M | 6.092 | 2.061 | 34,76 K | 41,03 K | 26,6 |
+| 2024 · OFFLINE · MZA (fijo) | 17,58 M | 518 | 196 | 33,94 K | 41,03 K | 39,9 |
+| 2025 · Todos · Todas | 204,93 M | 5.606 | 2.964 | 36,55 K | 34,04 K | 33,9 |
+| 2026 · Todos · Todas | 44,13 M | 900 | 900 | 49,04 K | 0,20 K | vacío |
 
-Comprobaciones por página:
+En pantalla, con configuración en español, ventas se ven como `ARS 460.84 mill.`,
+ticket `ARS 36.58 mil` y usuarios `74.13 mil`; el separador decimal depende de la
+configuración regional.
 
-- **01 · Resumen:** las seis filas anteriores; series mensuales con 21 meses en
-  el histórico. Activos no cambia con canal ni provincia.
-- **02 · Provincias:** histórico por provincia: BA 142,70 M, CBA 89,54 M,
-  SF 87,55 M, MZA 62,63 M.
-- **03 · Productos:** histórico de `Classic A Bottle`: 147,17 M y 12.498 unidades;
-  líneas totales 309,89 M y 23.545 unidades. Ranking de enero de 2024: 1.º
-  Sport B Bottle 7,71 M, 2.º Classic A Bottle 5,24 M; el producto elegido se
-  destaca sin quitar competidores.
-- **04 · Satisfacción:** histórico 3.083 respuestas, 1.428 promotores, 503
-  detractores; NPS no cambia con provincia.
-- **Sin datos:** ningún contexto del catálogo carece de ventas o respuestas.
-  Ticket y NPS vacíos se comprueban en `cloud/tests/test_kpi_models.py`
-  (contexto vacío: ticket NULL, no cero) y con `validacion.dax` en Desktop
-  (sin contexto o sin filas, las medidas devuelven BLANK).
+Comprobaciones:
 
-### Resultado en Power BI Service (30/11/2026)
+- **Cobertura:** entre oct 2025 y oct 2026 la serie de «Histórico» muestra un hueco
+  (meses `sin datos`), no ceros; oct 2025 (1–7) y nov 2026 son meses `parcial`. Las
+  series mensuales usan «Mostrar elementos sin datos» (`showAll`): el eje llega al
+  último mes del período aunque ese mes no tenga valor, como el NPS de 2026.
+- **NPS:** los lotes diarios no traen encuestas: «Histórico» conserva 30,0 y
+  3.083 respuestas; «2026» queda vacío. La página 04 indica la fecha de las encuestas.
+- **2025:** 4.906 pedidos de ene–sep del corte original + 700 de los lotes de octubre.
+- **Pie de página:** «Datos validados hasta 09/11/2026 · publicados …».
+- **Selector:** 2024, 2025, 2026 e Histórico; «Corte original» no aparece.
+
+### Resultado en Power BI Service (01/12/2026, paso 6.1)
+
+Modelo publicado desde `ecobottle_bi` (publicación `5136fe0d`); actualización desde
+Service completada en 14 s y actualización programada diaria activa tras el
+reemplazo. El enlace público muestra la misma versión.
+
+| Comprobación | Resultado | Evidencia |
+|---|---|---|
+| Tarjetas de 2024, 2025, 2026 e Histórico | Coinciden con la tabla de arriba; 2026 con NPS «(En blanco)», no cero | `service-14`, `service-15` |
+| Selector y pie | 2024 · 2025 · 2026 · Histórico, sin «Corte original»; «Datos validados hasta 09/11/2026» | `service-14` |
+| Series del Histórico | 35 meses sin desplazamiento; hueco oct 2025–oct 2026; nov 2026 visible como punto | `service-14`, `service-17`, `service-18` |
+| Serie de 2026 | ene–oct vacíos, nov 2026 con datos | `service-15` |
+| NPS | Eje hasta nov 2026, sin valores después de sep 2025; pie «Encuestas NPS hasta 30/09/2025» | `service-16` |
+| Ranking | nov 2026 y oct 2025 encabezan el ranking; destaque del producto elegido | `service-18` |
+
+Advertencia de lectura: los meses `parcial` comparan pocos días con meses completos.
+Oct 2025 tiene 7 días de lotes y la actividad web cae casi a cero (los lotes solo
+generan sesiones los domingos); nov 2026 suma 44,13 M en 9 días porque los lotes
+generan 100 pedidos diarios. No son tendencias del negocio.
+
+### Resultado en Power BI Service (30/11/2026, antes del paso 6.1)
 
 Informe `EcoBottle` publicado en el área de trabajo **EcoBottle AR**; credenciales
 OAuth2 de Google BigQuery configuradas y actualización a petición **completada**
@@ -106,17 +127,19 @@ generador (`build_project.py --check`).
 ## Fuente y correspondencia con la consigna
 
 **Fuente acordada: BigQuery, modo Import**, proyecto `marketing-513302`,
-dataset `ecobottle_analytics`, ubicación US. Parámetros `BigQueryProject` y
-`BigQueryDataset` en Administrar parámetros.
+dataset `ecobottle_bi`, ubicación US. Parámetros `BigQueryProject` y
+`BigQueryDataset` en Administrar parámetros. `ecobottle_bi` es la publicación
+atómica del pipeline: las tablas `kpi_*` y `kpi_publication` se reemplazan juntas en
+una transacción, y las dimensiones y hechos son vistas sobre `ecobottle_analytics`.
 
 Hay dos capas, ambas funcionales:
 
 - **Warehouse estrella:** las doce tablas `dim_*`/`fact_*`, seis dimensiones y
   seis hechos, con las 108 columnas del [diccionario](../DICCIONARIO_DATOS.md).
   El detalle se conserva en el modelo para inspección técnica, fuera del informe comercial.
-- **Resultados SQL precalculados:** seis tablas `kpi_*` para los 45 contextos
-  acordados; permiten mostrar distintos, cocientes y ranking sin recalcularlos
-  en Power BI.
+- **Resultados SQL precalculados:** seis tablas `kpi_*` para los 75 contextos
+  del catálogo (60 visibles) y `kpi_publication` con la fecha de los datos;
+  permiten mostrar distintos, cocientes y ranking sin recalcularlos en Power BI.
 
 El DER de `assets/DER.png` describe las trece tablas **de origen**, no el esquema
 estrella ni esta capa de presentación. El modelo Power BI conserva las
@@ -128,10 +151,10 @@ Se mantiene la adaptación acordada a BigQuery; importar el equivalente cloud de
 warehouse no convierte esa fuente en una lectura de los CSV locales. No afirmar
 cumplimiento literal de ese punto ni cambiarlo silenciosamente.
 
-El detalle de hechos y el calendario se acotan en Power Query al histórico
-01/01/2024–30/09/2025, por su fecha de negocio. No se cambian importes ni reglas.
-Las dimensiones provienen del estado cloud vigente y pueden conservar miembros
-sin actividad histórica: por ejemplo, más clientes que el snapshot local.
+Las vistas de hechos solo exponen los días publicados (histórico más lotes
+validados) y el calendario llega hasta la fecha publicada; Power Query ya no filtra
+fechas. Las dimensiones provienen del estado cloud vigente y pueden conservar
+miembros sin actividad publicada, por ejemplo clientes de un lote aún no validado.
 
 ## Relaciones y fechas
 
@@ -190,12 +213,33 @@ calculan métricas. Estas medidas quedan en el modelo por compatibilidad; ningun
   evita presentar totales precalculados como un filtro nuevo no soportado.
 
 No se ofrecen fechas libres ni multiselección de canales/provincias en los
-resúmenes: requieren nuevos resultados SQL. El filtro de período ofrece Histórico,
-2024 y 2025 ene–sep; los meses se observan en las series.
+resúmenes: requieren nuevos resultados SQL. El filtro de período ofrece 2024,
+2025, 2026 e Histórico (acumulado hasta la última fecha validada); los meses se
+observan en las series.
+
+## Datos diarios y actualización
+
+- **Qué entra:** un lote diario entra a los KPI recién cuando está cargado
+  (`complete`) y conciliado (`daily_validations` con la misma huella). Un lote
+  fallido o reprocesado con otra huella no cambia ninguna cifra.
+- **Cuándo cambia BigQuery:** el workflow reconstruye la capa KPI después de validar,
+  la verifica y la publica en `ecobottle_bi` en una sola transacción; si algo falla,
+  queda la publicación anterior.
+- **Cuándo cambia el informe:** el modo Import guarda una copia. Hace falta
+  **actualizar el modelo semántico en Service**; lo recomendado es una actualización
+  programada diaria después del pipeline (el cron corre 06:17 UTC; programar
+  ~09:00 UTC / 06:00 ART; **configurada el 01/12/2026: diaria 09:00 UTC, aviso de
+  error al propietario**, [captura](evidencias/service-13-actualizacion-programada.jpg)).
+  Requiere credenciales OAuth2 de Google vigentes en el
+  modelo y licencia Pro (o capacidad) después de la prueba. El enlace público puede
+  tardar alrededor de una hora más en mostrar la actualización.
+- **Qué fecha se muestra:** el pie lee `kpi_publication[etiqueta]`, un texto
+  precalculado en BigQuery. Service muestra además, en su encabezado, cuándo se
+  actualizó el modelo.
 
 ## Rendimiento y actualización
 
-Las 18 particiones son Import. Interactuar con los filtros no consulta BigQuery;
+Las 19 particiones son Import. Interactuar con los filtros no consulta BigQuery;
 las pruebas del motor registraron cero consultas DirectQuery. La lectura de
 miles de valores de presentación tardó 24–40 ms en las consultas de prueba;
 **esto no mide el tiempo de apertura ni de renderizado completo del informe**.

@@ -122,9 +122,8 @@ table fact_sales_order_item
 				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
 				    Project = Source{[Name = BigQueryProject]}[Data],
 				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
-				    Rows = Dataset{[Name = "fact_sales_order_item", Kind = "Table"]}[Data],
-				    Historical = Table.SelectRows(Rows, each [date_key] >= 20240101 and [date_key] <= 20250930),
-				    Selected = Table.SelectColumns(Historical, {"order_item_id", "order_id", "date_key", "channel_key", "customer_key", "store_key", "province_key", "product_key", "es_venta", "quantity", "unit_price", "discount_amount", "line_total", "venta_neta"}),
+				    Rows = Dataset{[Name = "fact_sales_order_item", Kind = "View"]}[Data],
+				    Selected = Table.SelectColumns(Rows, {"order_item_id", "order_id", "date_key", "channel_key", "customer_key", "store_key", "province_key", "product_key", "es_venta", "quantity", "unit_price", "discount_amount", "line_total", "venta_neta"}),
 				    Typed = Table.TransformColumnTypes(Selected, {{"order_item_id", Int64.Type}, {"order_id", Int64.Type}, {"date_key", Int64.Type}, {"channel_key", Int64.Type}, {"customer_key", Int64.Type}, {"store_key", Int64.Type}, {"province_key", Int64.Type}, {"product_key", Int64.Type}, {"es_venta", type logical}, {"quantity", Int64.Type}, {"unit_price", Currency.Type}, {"discount_amount", Currency.Type}, {"line_total", Currency.Type}, {"venta_neta", Currency.Type}})
 				in
 				    Typed

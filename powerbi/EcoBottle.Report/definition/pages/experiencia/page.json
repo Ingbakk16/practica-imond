@@ -7,6 +7,61 @@
   "height": 900,
   "visualInteractions": [
     {
+      "source": "experiencia_pie",
+      "target": "experiencia_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_pie",
+      "target": "experiencia_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_pie",
+      "target": "experiencia_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_pie",
+      "target": "experiencia_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_pie",
+      "target": "experiencia_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_pie",
+      "target": "experiencia_nps",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_pie",
+      "target": "experiencia_respuestas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_pie",
+      "target": "experiencia_promotores",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_pie",
+      "target": "experiencia_detractores",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_pie",
+      "target": "experiencia_nps_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_pie",
+      "target": "experiencia_respuestas_mes",
+      "type": "NoFilter"
+    },
+    {
       "source": "experiencia_nps",
       "target": "experiencia_marca",
       "type": "NoFilter"

@@ -7,6 +7,61 @@
   "height": 900,
   "visualInteractions": [
     {
+      "source": "mercados_pie",
+      "target": "mercados_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_pie",
+      "target": "mercados_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_pie",
+      "target": "mercados_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_pie",
+      "target": "mercados_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_pie",
+      "target": "mercados_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_pie",
+      "target": "mercados_ventas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_pie",
+      "target": "mercados_pedidos",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_pie",
+      "target": "mercados_compradores",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_pie",
+      "target": "mercados_ticket",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_pie",
+      "target": "mercados_provincias",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_pie",
+      "target": "mercados_ticket_mes",
+      "type": "NoFilter"
+    },
+    {
       "source": "mercados_ventas",
       "target": "mercados_marca",
       "type": "NoFilter"

@@ -9,31 +9,51 @@ from __future__ import annotations
 import argparse
 import csv
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 import json
 from pathlib import Path
 
 import duckdb
 
 from calculate_metrics import (
-    CONTRACT_VERSION, FAMILIES, FILTER_SCOPE, ROOT, Context, calculate, load_exports,
-    prepare_output, snapshot, write_family,
+    CONTRACT_VERSION, FAMILIES, FILTER_SCOPE, HISTORICAL_END, ROOT, Context, calculate,
+    context_hash, load_exports, prepare_output, snapshot, write_family,
 )
 
-ALLOWED_KEYS = {"label", "periodo", "start", "end", "channels", "provinces", "products", "top_n"}
+ALLOWED_KEYS = {"label", "periodo", "start", "end", "channels", "provinces", "products", "top_n",
+                "visible"}
+OPEN_END = "latest"
 LIST_SEPARATOR = "|"
 SEED_PATH = ROOT / "dbt" / "seeds" / "kpi_context_catalog.csv"
 
 
 @dataclass(frozen=True)
 class CatalogEntry:
+    """`context` está resuelto: su fin efectivo no supera la última fecha con datos."""
     order: int
     label: str
     periodo: str
     context: Context
+    end_declared: date | None  # None: hasta la última fecha validada («latest»)
+    visible: bool = True
 
 
-def load_catalog(path: Path):
+def resolve(start, end_declared, data_until, **filters):
+    """Devuelve el contexto con fin efectivo = mín(fin declarado, última fecha con datos).
+
+    La identidad sale de la definición declarada, así que no cambia con cada lote.
+    """
+    if end_declared is not None:
+        catalog_id = Context(start, end_declared, **filters).context_id
+    else:
+        catalog_id = context_hash({**Context(start, start, **filters).definition(),
+                                   "end_date": OPEN_END})
+    end = min(end_declared or data_until, data_until)
+    end = max(end, start - timedelta(days=1))  # rango vacío si aún no hay datos del período
+    return Context(start, end, **filters, catalog_id=catalog_id, allow_empty=True)
+
+
+def load_catalog(path: Path, data_until: date = HISTORICAL_END):
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as error:
@@ -61,19 +81,26 @@ def load_catalog(path: Path):
         for key in ("channels", "provinces", "products"):
             if not isinstance(entry.get(key, []), list):
                 raise ValueError(f"Contexto {label!r}: {key} debe ser una lista.")
+        visible = entry.get("visible", True)
+        if not isinstance(visible, bool):
+            raise ValueError(f"Contexto {label!r}: visible debe ser true o false.")
         try:
-            context = Context(
-                date.fromisoformat(entry["start"]), date.fromisoformat(entry["end"]),
-                tuple(entry.get("channels", [])), tuple(entry.get("provinces", [])),
-                tuple(int(p) for p in entry.get("products", [])), int(entry.get("top_n", 5)),
-            )
+            start = date.fromisoformat(entry["start"])
+            end_declared = None if entry["end"] == OPEN_END else date.fromisoformat(entry["end"])
+            filters = {
+                "channels": tuple(entry.get("channels", [])),
+                "provinces": tuple(entry.get("provinces", [])),
+                "products": tuple(int(p) for p in entry.get("products", [])),
+                "top_n": int(entry.get("top_n", 5)),
+            }
+            context = resolve(start, end_declared, data_until, **filters)
         except (KeyError, TypeError) as error:
             raise ValueError(f"Contexto {label!r}: start/end/top_n inválidos ({error}).") from error
         if context.context_id in ids:
             raise ValueError(f"{label!r} repite los parámetros de {ids[context.context_id]!r}.")
         labels.add(label)
         ids[context.context_id] = label
-        catalog.append(CatalogEntry(position, label, periodo, context))
+        catalog.append(CatalogEntry(position, label, periodo, context, end_declared, visible))
     return catalog
 
 
@@ -85,11 +112,13 @@ def context_row(entry: CatalogEntry):
         "periodo": entry.periodo,
         "canal": LIST_SEPARATOR.join(context.channels) or "Todos",
         "provincia": LIST_SEPARATOR.join(context.provinces) or "Todas",
-        "start_date": context.start_date, "end_date": context.end_date,
+        "start_date": context.start_date,
+        "end_date": entry.end_declared or "",  # vacío: hasta la última fecha validada
         "channels": LIST_SEPARATOR.join(context.channels),
         "provinces": LIST_SEPARATOR.join(context.provinces),
         "products": LIST_SEPARATOR.join(str(p) for p in context.products),
         "top_n": context.top_n,
+        "visible": str(entry.visible).lower(),
     }
 
 

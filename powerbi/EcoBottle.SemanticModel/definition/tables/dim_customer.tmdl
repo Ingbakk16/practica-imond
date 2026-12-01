@@ -63,7 +63,7 @@ table dim_customer
 				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
 				    Project = Source{[Name = BigQueryProject]}[Data],
 				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
-				    Rows = Dataset{[Name = "dim_customer", Kind = "Table"]}[Data],
+				    Rows = Dataset{[Name = "dim_customer", Kind = "View"]}[Data],
 				    Selected = Table.SelectColumns(Rows, {"customer_key", "customer_id", "email", "first_name", "last_name", "status", "created_at"}),
 				    Typed = Table.TransformColumnTypes(Selected, {{"customer_key", Int64.Type}, {"customer_id", Int64.Type}, {"email", type text}, {"first_name", type text}, {"last_name", type text}, {"status", type text}, {"created_at", type datetime}})
 				in

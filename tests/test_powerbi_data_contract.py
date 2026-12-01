@@ -28,8 +28,10 @@ class PowerBIDataContractTests(unittest.TestCase):
         for entry in self.catalog:
             row = context_row(entry)
             selections[row["periodo"], row["canal"], row["provincia"]].append(row["context_id"])
-            self.assertTrue({c[0] for c in TABLES["kpi_contexts"]}.issubset(row))
-        self.assertEqual(len(selections), 45)
+            # end_declarado/datos_hasta y el fin efectivo los resuelve dbt contra los lotes validados.
+            computed = {"end_declarado", "datos_hasta"}
+            self.assertTrue({c[0] for c in TABLES["kpi_contexts"]} - computed <= set(row))
+        self.assertEqual(len(selections), len(self.catalog))
         self.assertTrue(all(len(ids) == 1 for ids in selections.values()))
 
     def test_model_columns_match_results_without_inventing_metrics(self):
@@ -80,8 +82,11 @@ class PowerBIDataContractTests(unittest.TestCase):
         _, snapshot_id = snapshot(ROOT / "dw")
         self.assertEqual(b.STORIES["source_snapshot_id"], snapshot_id)
         stories = {row["context_id"]: row for row in b.STORIES["contexts"]}
-        self.assertEqual(set(stories), set(self.results))
-        for context_id, results in self.results.items():
+        # Solo los contextos que los lotes no cambian (Corte original y 2024) tienen relato.
+        fixed = {e.context.context_id for e in self.catalog if e.periodo in ("Corte original", "2024")}
+        self.assertEqual(set(stories), fixed)
+        for context_id in fixed:
+            results = self.results[context_id]
             expected = notes_for(results)
             actual = {key: value for key, value in stories[context_id].items() if key != "context_id"}
             self.assertEqual(actual, expected)

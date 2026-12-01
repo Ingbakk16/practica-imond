@@ -73,9 +73,8 @@ table fact_web_session
 				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
 				    Project = Source{[Name = BigQueryProject]}[Data],
 				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
-				    Rows = Dataset{[Name = "fact_web_session", Kind = "Table"]}[Data],
-				    Historical = Table.SelectRows(Rows, each [date_key] >= 20240101 and [date_key] <= 20250930),
-				    Selected = Table.SelectColumns(Historical, {"session_id", "date_key", "customer_key", "started_at", "ended_at", "source", "device", "duration_seconds"}),
+				    Rows = Dataset{[Name = "fact_web_session", Kind = "View"]}[Data],
+				    Selected = Table.SelectColumns(Rows, {"session_id", "date_key", "customer_key", "started_at", "ended_at", "source", "device", "duration_seconds"}),
 				    Typed = Table.TransformColumnTypes(Selected, {{"session_id", Int64.Type}, {"date_key", Int64.Type}, {"customer_key", Int64.Type}, {"started_at", type datetime}, {"ended_at", type datetime}, {"source", type text}, {"device", type text}, {"duration_seconds", Int64.Type}})
 				in
 				    Typed

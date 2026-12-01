@@ -41,7 +41,7 @@ table dim_channel
 				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
 				    Project = Source{[Name = BigQueryProject]}[Data],
 				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
-				    Rows = Dataset{[Name = "dim_channel", Kind = "Table"]}[Data],
+				    Rows = Dataset{[Name = "dim_channel", Kind = "View"]}[Data],
 				    Selected = Table.SelectColumns(Rows, {"channel_key", "channel_id", "code", "name"}),
 				    Typed = Table.TransformColumnTypes(Selected, {{"channel_key", Int64.Type}, {"channel_id", Int64.Type}, {"code", type text}, {"name", type text}})
 				in

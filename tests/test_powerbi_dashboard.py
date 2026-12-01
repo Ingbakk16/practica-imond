@@ -43,6 +43,18 @@ class DashboardTests(unittest.TestCase):
             self.assertLessEqual(box["x"] + box["width"], 1440)
             self.assertLessEqual(box["y"] + box["height"], 900)
 
+    def test_visuals_do_not_overlap(self):
+        pages = {}
+        for path, visual in self.visuals:
+            pages.setdefault(path.split("/pages/")[1].split("/")[0], []).append(visual)
+        for page, visuals in pages.items():
+            for i, first in enumerate(visuals):
+                for second in visuals[i + 1:]:
+                    a, c = first["position"], second["position"]
+                    overlap = (a["x"] < c["x"] + c["width"] and c["x"] < a["x"] + a["width"]
+                               and a["y"] < c["y"] + c["height"] and c["y"] < a["y"] + a["height"])
+                    self.assertFalse(overlap, f"{page}: {first['name']} / {second['name']}")
+
     def test_textboxes_do_not_inherit_chart_padding(self):
         for path, visual in self.visuals:
             if visual["visual"]["visualType"] != "textbox":
@@ -104,11 +116,32 @@ class DashboardTests(unittest.TestCase):
                     with self.subTest(path=path, field=field):
                         self.assertIn(field["Property"], names)
 
+    def test_monthly_series_keep_months_without_data(self):
+        series = [item for _, item in self.visuals if item["name"].endswith("_mes")]
+        self.assertEqual(len(series), 6)
+        for item in series:
+            self.assertTrue(item["visual"]["query"]["queryState"]["Category"].get("showAll"), item["name"])
+            if item["visual"]["visualType"] == "lineChart":
+                axis = item["visual"]["objects"]["categoryAxis"][0]["properties"]
+                self.assertEqual(axis.get("axisType"), b.literal("Categorical"), item["name"])
+                # Power BI no baja de ~20 px por mes: 35 meses necesitan ≥ 1000 px.
+                self.assertGreaterEqual(item["position"]["width"], 1000, item["name"])
+                markers = item["visual"]["objects"]["lineStyles"][0]["properties"]["showMarker"]
+                self.assertEqual(markers, b.literal(True), item["name"])
+                projection = item["visual"]["query"]["queryState"]["Category"]["projections"][0]
+                self.assertEqual(projection.get("format"), "MMM yyyy", item["name"])
+        provinces = next(item for _, item in self.visuals if item["name"] == "mercados_provincias")
+        self.assertNotIn("showAll", provinces["visual"]["query"]["queryState"]["Category"])
+
     def test_native_kpi_charts_are_measures_at_one_level(self):
         for path, item in self.visuals:
             if item["visual"]["visualType"] not in {"card", "lineChart", "clusteredBarChart", "columnChart"}:
                 continue
             role = "Values" if item["visual"]["visualType"] == "card" else "Y"
+            projections = item["visual"]["query"]["queryState"][role]["projections"]
+            if all(p["field"]["Measure"]["Expression"]["SourceRef"]["Entity"] == "kpi_publication"
+                   for p in projections if "Measure" in p["field"]):
+                continue  # fecha de los datos: una sola fila, sin niveles
             self.assertTrue(all(
                 "Measure" in projection["field"]
                 for projection in item["visual"]["query"]["queryState"][role]["projections"]

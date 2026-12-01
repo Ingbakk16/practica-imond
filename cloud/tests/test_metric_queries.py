@@ -31,7 +31,7 @@ def execute_bigquery(con, sql, context):
 
 
 def compare_metrics(test, con, context):
-    expected = calculate(con, context)
+    expected = calculate(con, context, coverage=False)
     queries = metric_queries("demo-project")
     result = {}
     for family in FAMILIES:

@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "cloud"))
 sys.path.insert(0, str(ROOT))
 from calculate_metrics import load_exports
 from export_catalog import SEED_PATH
-from test_kpi_models import build
+from test_kpi_models import build, create_ops
 from verify_kpis import HISTORICAL, ROW_COUNTS, acceptance_sql, verify
 
 
@@ -27,11 +27,11 @@ class VerifyKpiTests(unittest.TestCase):
     def setUpClass(cls):
         cls.con = duckdb.connect(":memory:")
         load_exports(cls.con, ROOT / "dw")
+        # Un lote validado sin pedidos: avanza datos_hasta y los períodos abiertos sin cambiar cifras.
+        create_ops(cls.con)
+        cls.con.execute("INSERT INTO daily_batches VALUES ('2026-11-03', 'fingerprint', '{}', 'complete')")
+        cls.con.execute("INSERT INTO daily_validations VALUES ('2026-11-03', 'fingerprint', CURRENT_TIMESTAMP)")
         build(cls.con, SEED_PATH)
-        cls.con.execute("""CREATE TABLE daily_batches AS
-            SELECT '2026-11-03' batch_id, 'fingerprint' fingerprint, 'complete' status""")
-        cls.con.execute("""CREATE TABLE daily_validations AS
-            SELECT '2026-11-03' batch_id, 'fingerprint' fingerprint, CURRENT_TIMESTAMP validated_at""")
 
     @classmethod
     def tearDownClass(cls):
@@ -43,9 +43,9 @@ class VerifyKpiTests(unittest.TestCase):
     def tearDown(self):
         self.con.execute("ROLLBACK")
 
-    def failures(self, expected=None):
-        sql = acceptance_sql("demo-project", expected is not None)
-        sql = re.sub(r'`demo-project\.ecobottle_(?:analytics|ops)\.([a-z_]+)`', r'"\1"', sql)
+    def failures(self, expected=None, dataset="ecobottle_analytics"):
+        sql = acceptance_sql("demo-project", expected is not None, dataset)
+        sql = re.sub(r'`demo-project\.ecobottle_(?:analytics|bi|ops)\.([a-z_]+)`', r'"\1"', sql)
         if expected:
             sql = sql.replace("@expected_date", f"DATE '{expected}'")
         return {row[0] for row in self.con.execute(transpile(sql, read="bigquery", write="duckdb")[0]).fetchall()}
@@ -61,7 +61,38 @@ class VerifyKpiTests(unittest.TestCase):
     def test_tampered_amount_and_nps_fail(self):
         self.con.execute(f"UPDATE kpi_sales SET ventas_ars = ventas_ars + 1 WHERE context_id = '{HISTORICAL}' AND level = 'total'")
         self.con.execute(f"UPDATE kpi_nps SET nps = nps + 1 WHERE context_id = '{HISTORICAL}' AND level = 'total'")
-        self.assertEqual(self.failures(), {"historical_sales", "historical_nps"})
+        # El corte original es la base del Histórico: alterarlo rompe también el incremento.
+        self.assertEqual(self.failures(), {"historical_sales", "historical_nps",
+                                           "historico_equals_original_plus_batches"})
+
+    def label_context(self, periodo):
+        return self.con.execute("""SELECT context_id FROM kpi_contexts WHERE periodo = ?
+            AND canal = 'Todos' AND provincia = 'Todas'""", [periodo]).fetchone()[0]
+
+    def test_growing_periods_must_equal_validated_batches(self):
+        for periodo, control in (("Histórico", "historico_equals_original_plus_batches"),
+                                 ("2025", "year_2025_equals_jan_sep_plus_batches"),
+                                 ("2026", "year_2026_equals_its_batches")):
+            with self.subTest(periodo=periodo):
+                context_id = self.label_context(periodo)
+                self.con.execute(f"UPDATE kpi_sales SET pedidos = pedidos + 1 WHERE context_id = '{context_id}' AND level = 'total'")
+                self.assertEqual(self.failures(), {control})
+                self.con.execute(f"UPDATE kpi_sales SET pedidos = pedidos - 1 WHERE context_id = '{context_id}' AND level = 'total'")
+
+    def test_nps_cannot_grow_with_daily_batches(self):
+        context_id = self.label_context("Histórico")
+        self.con.execute(f"UPDATE kpi_nps SET respuestas = respuestas + 5 WHERE context_id = '{context_id}' AND level = 'total'")
+        self.assertEqual(self.failures(), {"daily_batches_add_no_nps"})
+
+    def test_publication_and_contexts_share_one_cutoff(self):
+        self.con.execute("UPDATE kpi_contexts SET datos_hasta = DATE '2026-11-02' WHERE orden = 1")
+        self.assertEqual(self.failures(), {"publication_consistency"})
+
+    def test_published_dataset_is_checked_with_the_same_controls(self):
+        sql = acceptance_sql("demo-project", dataset="ecobottle_bi")
+        self.assertIn("ecobottle_bi.kpi_publication", sql)
+        self.assertNotIn("ecobottle_analytics", sql)
+        self.assertEqual(self.failures(dataset="ecobottle_bi"), set())
 
     def test_duplicated_or_missing_rows_fail(self):
         self.con.execute(f"INSERT INTO kpi_sessions SELECT * FROM kpi_sessions WHERE context_id = '{HISTORICAL}' AND level = 'total'")
@@ -89,12 +120,20 @@ class VerifyKpiTests(unittest.TestCase):
     def test_workflow_verifies_after_reconciliation_and_source_preservation(self):
         steps = yaml.safe_load((ROOT / ".github/workflows/bigquery.yml").read_text())["jobs"]["historical"]["steps"]
         names = [step["name"] for step in steps]
-        index = names.index("Verify Power BI KPI tables")
-        self.assertGreater(index, names.index("Rebuild and reconcile after daily load"))
-        self.assertGreater(index, names.index("Verify source preservation"))
-        self.assertIn("success()", steps[index]["if"])
-        self.assertIn("verify_kpis.py", steps[index]["run"])
-        self.assertIn("--expected-date", steps[index]["run"])
+        order = ["Rebuild and reconcile after daily load", "Verify source preservation",
+                 "Rebuild KPI layer with validated batches", "Verify Power BI KPI tables",
+                 "Publish KPI tables for Power BI", "Verify published KPI tables"]
+        positions = [names.index(name) for name in order]
+        self.assertEqual(positions, sorted(positions), "validar → reconstruir KPI → verificar → publicar")
+        for name in order[2:]:
+            self.assertIn("success()", steps[names.index(name)]["if"])
+        self.assertIn("kpi_covered_days+", steps[positions[2]]["run"])
+        candidate, published = steps[positions[3]]["run"], steps[positions[5]]["run"]
+        self.assertIn("verify_kpis.py", candidate)
+        self.assertIn("--expected-date", candidate)
+        self.assertIn("--dataset ecobottle_bi", published)
+        self.assertIn("--expected-date", published)
+        self.assertIn("publish_kpis.py", steps[positions[4]]["run"])
         self.assertFalse(any("looker" in name.lower() for name in names))
 
 

@@ -59,7 +59,14 @@ table kpi_products
 		sourceColumn: unidades_vendidas
 		formatString: #,##0
 
-	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	/// Solo meses: completa, parcial o sin datos (KPI NULL, no cero).
+	column cobertura
+		dataType: string
+		lineageTag: 7ba65e8e-d11f-57a7-8b4b-7eca46d23e26
+		summarizeBy: none
+		sourceColumn: cobertura
+
+	/// Lectura autorizada: una fila (y un contexto); no calcula KPIs. Conserva NULL.
 	measure 'Mostrar ventas producto ARS' =
 			IF (
 			    HASONEVALUE ( kpi_contexts[context_id] )
@@ -71,7 +78,7 @@ table kpi_products
 		displayFolder: Lectura de resultados SQL
 		lineageTag: 7b96aea9-36eb-59aa-89b9-72555c7ab22b
 
-	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	/// Lectura autorizada: una fila (y un contexto); no calcula KPIs. Conserva NULL.
 	measure 'Mostrar unidades' =
 			IF (
 			    HASONEVALUE ( kpi_contexts[context_id] )
@@ -91,8 +98,8 @@ table kpi_products
 				    Project = Source{[Name = BigQueryProject]}[Data],
 				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
 				    Rows = Dataset{[Name = "kpi_products", Kind = "Table"]}[Data],
-				    Selected = Table.SelectColumns(Rows, {"context_id", "level", "month_start", "product_id", "producto", "ventas_producto_ars", "unidades_vendidas"}),
-				    Typed = Table.TransformColumnTypes(Selected, {{"context_id", type text}, {"level", type text}, {"month_start", type date}, {"product_id", Int64.Type}, {"producto", type text}, {"ventas_producto_ars", Currency.Type}, {"unidades_vendidas", Int64.Type}})
+				    Selected = Table.SelectColumns(Rows, {"context_id", "level", "month_start", "product_id", "producto", "ventas_producto_ars", "unidades_vendidas", "cobertura"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"context_id", type text}, {"level", type text}, {"month_start", type date}, {"product_id", Int64.Type}, {"producto", type text}, {"ventas_producto_ars", Currency.Type}, {"unidades_vendidas", Int64.Type}, {"cobertura", type text}})
 				in
 				    Typed
 
