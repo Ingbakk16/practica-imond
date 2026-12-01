@@ -67,7 +67,14 @@ table kpi_nps
 		sourceColumn: nps
 		formatString: 0.0
 
-	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	/// Solo meses: completa, parcial o sin datos (KPI NULL, no cero).
+	column cobertura
+		dataType: string
+		lineageTag: 16b2f276-ea09-5cbe-a48c-4ab29e25b03d
+		summarizeBy: none
+		sourceColumn: cobertura
+
+	/// Lectura autorizada: una fila (y un contexto); no calcula KPIs. Conserva NULL.
 	measure 'Mostrar NPS' =
 			IF (
 			    HASONEVALUE ( kpi_contexts[context_id] )
@@ -79,7 +86,7 @@ table kpi_nps
 		displayFolder: Lectura de resultados SQL
 		lineageTag: 14879b56-cd46-5adc-852c-3a5ada5367c2
 
-	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	/// Lectura autorizada: una fila (y un contexto); no calcula KPIs. Conserva NULL.
 	measure 'Mostrar respuestas' =
 			IF (
 			    HASONEVALUE ( kpi_contexts[context_id] )
@@ -91,7 +98,7 @@ table kpi_nps
 		displayFolder: Lectura de resultados SQL
 		lineageTag: abad5942-6174-5ee7-97e9-b47899504ddb
 
-	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	/// Lectura autorizada: una fila (y un contexto); no calcula KPIs. Conserva NULL.
 	measure 'Mostrar promotores' =
 			IF (
 			    HASONEVALUE ( kpi_contexts[context_id] )
@@ -103,7 +110,7 @@ table kpi_nps
 		displayFolder: Lectura de resultados SQL
 		lineageTag: f3eb989d-bf23-54b7-8e46-6284898e1184
 
-	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	/// Lectura autorizada: una fila (y un contexto); no calcula KPIs. Conserva NULL.
 	measure 'Mostrar pasivos' =
 			IF (
 			    HASONEVALUE ( kpi_contexts[context_id] )
@@ -115,7 +122,7 @@ table kpi_nps
 		displayFolder: Lectura de resultados SQL
 		lineageTag: 7e367ba6-6aab-526a-ab3f-ea41e10dda05
 
-	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	/// Lectura autorizada: una fila (y un contexto); no calcula KPIs. Conserva NULL.
 	measure 'Mostrar detractores' =
 			IF (
 			    HASONEVALUE ( kpi_contexts[context_id] )
@@ -135,8 +142,8 @@ table kpi_nps
 				    Project = Source{[Name = BigQueryProject]}[Data],
 				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
 				    Rows = Dataset{[Name = "kpi_nps", Kind = "Table"]}[Data],
-				    Selected = Table.SelectColumns(Rows, {"context_id", "level", "month_start", "respuestas", "promotores", "pasivos", "detractores", "nps"}),
-				    Typed = Table.TransformColumnTypes(Selected, {{"context_id", type text}, {"level", type text}, {"month_start", type date}, {"respuestas", Int64.Type}, {"promotores", Int64.Type}, {"pasivos", Int64.Type}, {"detractores", Int64.Type}, {"nps", type number}})
+				    Selected = Table.SelectColumns(Rows, {"context_id", "level", "month_start", "respuestas", "promotores", "pasivos", "detractores", "nps", "cobertura"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"context_id", type text}, {"level", type text}, {"month_start", type date}, {"respuestas", Int64.Type}, {"promotores", Int64.Type}, {"pasivos", Int64.Type}, {"detractores", Int64.Type}, {"nps", type number}, {"cobertura", type text}})
 				in
 				    Typed
 

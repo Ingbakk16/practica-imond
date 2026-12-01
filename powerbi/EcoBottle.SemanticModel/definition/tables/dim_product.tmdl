@@ -70,7 +70,7 @@ table dim_product
 				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
 				    Project = Source{[Name = BigQueryProject]}[Data],
 				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
-				    Rows = Dataset{[Name = "dim_product", Kind = "Table"]}[Data],
+				    Rows = Dataset{[Name = "dim_product", Kind = "View"]}[Data],
 				    Selected = Table.SelectColumns(Rows, {"product_key", "product_id", "sku", "name", "category", "family", "list_price", "status"}),
 				    Typed = Table.TransformColumnTypes(Selected, {{"product_key", Int64.Type}, {"product_id", Int64.Type}, {"sku", type text}, {"name", type text}, {"category", type text}, {"family", type text}, {"list_price", Currency.Type}, {"status", type text}})
 				in

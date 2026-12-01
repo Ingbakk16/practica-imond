@@ -41,7 +41,7 @@ table dim_province
 				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
 				    Project = Source{[Name = BigQueryProject]}[Data],
 				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
-				    Rows = Dataset{[Name = "dim_province", Kind = "Table"]}[Data],
+				    Rows = Dataset{[Name = "dim_province", Kind = "View"]}[Data],
 				    Selected = Table.SelectColumns(Rows, {"province_key", "province_id", "code", "name"}),
 				    Typed = Table.TransformColumnTypes(Selected, {{"province_key", Int64.Type}, {"province_id", Int64.Type}, {"code", type text}, {"name", type text}})
 				in

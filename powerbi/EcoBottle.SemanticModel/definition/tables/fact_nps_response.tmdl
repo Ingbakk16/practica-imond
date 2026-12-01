@@ -67,9 +67,8 @@ table fact_nps_response
 				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
 				    Project = Source{[Name = BigQueryProject]}[Data],
 				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
-				    Rows = Dataset{[Name = "fact_nps_response", Kind = "Table"]}[Data],
-				    Historical = Table.SelectRows(Rows, each [date_key] >= 20240101 and [date_key] <= 20250930),
-				    Selected = Table.SelectColumns(Historical, {"nps_id", "date_key", "channel_key", "customer_key", "responded_at", "score", "comment"}),
+				    Rows = Dataset{[Name = "fact_nps_response", Kind = "View"]}[Data],
+				    Selected = Table.SelectColumns(Rows, {"nps_id", "date_key", "channel_key", "customer_key", "responded_at", "score", "comment"}),
 				    Typed = Table.TransformColumnTypes(Selected, {{"nps_id", Int64.Type}, {"date_key", Int64.Type}, {"channel_key", Int64.Type}, {"customer_key", Int64.Type}, {"responded_at", type datetime}, {"score", Int64.Type}, {"comment", type text}})
 				in
 				    Typed

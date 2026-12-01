@@ -27,12 +27,15 @@ TABLES = {
         ("context_id", "string", "Clave única del contexto precalculado."),
         ("orden", "int64", "Orden del catálogo; no es una métrica."),
         ("label", "string", "Descripción completa de la selección admitida."),
-        ("periodo", "string", "Histórico, 2024 o 2025 (ene–sep)."),
+        ("periodo", "string", "Histórico (acumulado), 2024, 2025, 2026 o Corte original (oculto)."),
         ("canal", "string", "Todos, ONLINE u OFFLINE; selección única."),
         ("provincia", "string", "Todas o código de provincia; selección única."),
         ("start_date", "dateTime", "Inicio inclusivo del contexto."),
-        ("end_date", "dateTime", "Fin inclusivo del contexto."),
+        ("end_date", "dateTime", "Fin efectivo: el declarado recortado a la última fecha publicada."),
+        ("end_declarado", "dateTime", "Fin declarado en el catálogo; vacío = hasta la última fecha validada."),
+        ("datos_hasta", "dateTime", "Última fecha con datos publicados (histórico + lotes validados)."),
         ("top_n", "int64", "Máximo de puestos calculado en SQL, no editable en BI."),
+        ("visible", "boolean", "false: referencia interna (Corte original), fuera de los selectores."),
     ],
     "kpi_sales": [
         ("context_id", "string", "Contexto de fecha, canal y provincia."),
@@ -43,6 +46,7 @@ TABLES = {
         ("ventas_ars", "decimal", "Ventas de pedidos en ARS, con IVA y envío."),
         ("ticket_promedio_ars", "double", "Ventas/pedidos calculado en SQL; NULL sin pedidos."),
         ("clientes_compradores", "int64", "Clientes conocidos distintos del conjunto completo."),
+        ("cobertura", "string", "Solo meses: completa, parcial o sin datos (KPI NULL, no cero)."),
     ],
     "kpi_sessions": [
         ("context_id", "string", "Contexto; canal/provincia no alteran sesiones."),
@@ -54,6 +58,7 @@ TABLES = {
         ("usuarios_activos", "int64", "Consigna: identificados distintos + sesiones anónimas; no personas únicas."),
         ("sesiones_con_duracion", "int64", "Sesiones con duración conocida; incluye cero."),
         ("duracion_media_segundos", "double", "Media SQL en segundos; NULL sin duración conocida."),
+        ("cobertura", "string", "Solo meses: completa, parcial o sin datos (KPI NULL, no cero)."),
     ],
     "kpi_nps": [
         ("context_id", "string", "Contexto; aplica fecha/canal, no provincia/producto."),
@@ -64,6 +69,7 @@ TABLES = {
         ("pasivos", "int64", "Respuestas con score 7–8."),
         ("detractores", "int64", "Respuestas con score 0–6."),
         ("nps", "double", "Índice SQL de −100 a 100, no porcentaje; NULL sin respuestas."),
+        ("cobertura", "string", "Solo meses: completa, parcial o sin datos (KPI NULL, no cero)."),
     ],
     "kpi_products": [
         ("context_id", "string", "Contexto de fecha, canal y provincia."),
@@ -73,6 +79,7 @@ TABLES = {
         ("producto", "string", "Nombre del producto; identificar junto con product_id."),
         ("ventas_producto_ars", "decimal", "Ventas de líneas en ARS, sin IVA ni envío."),
         ("unidades_vendidas", "int64", "Unidades de líneas vendidas calculadas en SQL."),
+        ("cobertura", "string", "Solo meses: completa, parcial o sin datos (KPI NULL, no cero)."),
     ],
     "kpi_ranking": [
         ("context_id", "string", "Contexto; producto destaca sin quitar competidores."),
@@ -83,14 +90,29 @@ TABLES = {
         ("posicion", "int64", "ROW_NUMBER SQL por mes; no recalcular ni sumar."),
         ("destacado", "boolean", "Destacado SQL; el catálogo actual no selecciona producto."),
     ],
+    "kpi_publication": [
+        ("datos_hasta", "dateTime", "Última fecha incluida: histórico y lotes diarios validados."),
+        ("datos_nps_hasta", "dateTime", "Última fecha con encuestas NPS (los lotes no traen NPS)."),
+        ("lotes_validados", "int64", "Lotes diarios incluidos en esta publicación."),
+        ("primer_lote", "dateTime", "Primer lote diario incluido."),
+        ("ultimo_lote", "dateTime", "Último lote diario incluido."),
+        ("huella_lotes", "string", "Huella de los lotes incluidos y sus fingerprints."),
+        ("publication_id", "string", "Identificador de la publicación atómica en ecobottle_bi."),
+        ("published_at", "dateTime", "Momento de la publicación."),
+        ("etiqueta", "string", "Texto precalculado: datos validados hasta y fecha de publicación."),
+        ("etiqueta_nps", "string", "Texto precalculado: última fecha con encuestas NPS."),
+    ],
 }
+DATE_ONLY = {"date_value", "month_start", "start_date", "end_date", "end_declarado", "datos_hasta",
+             "datos_nps_hasta", "primer_lote", "ultimo_lote"}
 DESCRIPTIONS = {
-    "kpi_contexts": "Dimensión de 45 contextos precalculados. Una selección por período/canal/provincia.",
+    "kpi_contexts": "Dimensión de 75 contextos precalculados (60 visibles). Una selección por período/canal/provincia.",
     "kpi_sales": "Resultados SQL de pedidos. Nunca agregar entre contextos, niveles ni distintos.",
     "kpi_sessions": "Actividad por fecha de inicio. Canal/provincia/producto no aplican.",
     "kpi_nps": "Satisfacción por fecha de respuesta y canal. Provincia/producto no aplican.",
     "kpi_products": "Resultados SQL de líneas vendidas, sin IVA ni envío.",
     "kpi_ranking": "Top N mensual SQL. Conservar posiciones, competidores y año/mes.",
+    "kpi_publication": "Una fila: hasta qué fecha llegan los datos publicados. Sin relaciones.",
 }
 READERS = {
     "kpi_contexts": {
@@ -118,6 +140,10 @@ READERS = {
     "kpi_products": {
         "Mostrar ventas producto ARS": "ventas_producto_ars",
         "Mostrar unidades": "unidades_vendidas",
+    },
+    "kpi_publication": {
+        "Mostrar fecha de datos": "etiqueta",
+        "Mostrar fecha NPS": "etiqueta_nps",
     },
 }
 STORY_READERS = {
@@ -147,6 +173,14 @@ RETURN
 
 def reader_expression(table, field):
     """Read one stored value; never derive a KPI or combine rows/contexts."""
+    if table == "kpi_publication":  # una sola fila, sin contexto
+        return (
+            "IF (\n"
+            f"    COUNTROWS ( {table} ) = 1,\n"
+            f"    SELECTEDVALUE ( {table}[{field}] ),\n"
+            "    BLANK ()\n"
+            ")"
+        )
     return (
         "IF (\n"
         "    HASONEVALUE ( kpi_contexts[context_id] )\n"
@@ -301,7 +335,7 @@ def table_tmdl(name):
         if name == "dim_date" and field == "date_value":
             lines.append("\t\tisUnique")
         if kind == "dateTime":
-            date_only = field in {"date_value", "month_start", "start_date", "end_date"}
+            date_only = field in DATE_ONLY
             lines.append("\t\tformatString: " + ("yyyy-MM-dd" if date_only else "yyyy-MM-dd HH:mm:ss"))
             if date_only:
                 lines.append("\t\tannotation UnderlyingDateTimeDataType = Date")
@@ -315,10 +349,10 @@ def table_tmdl(name):
     for measure_name, field in READERS.get(name, {}).items():
         fmt = (
             ARS if field.endswith("_ars")
-            else ("0.0" if field == "nps" else (None if field == "label" else "#,##0"))
+            else ("0.0" if field == "nps" else (None if field in {"label", "etiqueta", "etiqueta_nps"} else "#,##0"))
         )
         lines += [
-            "\t/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.",
+            "\t/// Lectura autorizada: una fila (y un contexto); no calcula KPIs. Conserva NULL.",
             f"\tmeasure '{measure_name}' =",
             *["\t\t\t" + line for line in reader_expression(name, field).splitlines()],
             *([] if fmt is None else ['\t\tformatString: "' + fmt.replace('"', '""') + '"']),
@@ -349,28 +383,19 @@ def table_tmdl(name):
         "decimal": "Currency.Type", "double": "type number", "boolean": "type logical",
     }
     types = ", ".join(
-        '{"' + c[0] + '", ' + ("type datetime" if c[1] == "dateTime" and c[0] not in {
-            "date_value", "month_start", "start_date", "end_date",
-        } else mtypes[c[1]]) + "}" for c in fields_definition
+        '{"' + c[0] + '", ' + ("type datetime" if c[1] == "dateTime" and c[0] not in DATE_ONLY
+                               else mtypes[c[1]]) + "}" for c in fields_definition
     )
-    date_key = None
-    if name.startswith("fact_"):
-        date_key = "order_date_key" if name in {"fact_payment", "fact_shipment"} else "date_key"
-    elif name == "dim_date":
-        date_key = "date_key"
-    historical_filter = (
-        f"\t\t\t\t    Historical = Table.SelectRows(Rows, each [{date_key}] >= 20240101 and [{date_key}] <= 20250930),"
-        if date_key else None
-    )
+    kind = "View" if name in WAREHOUSE_TABLES else "Table"  # dimensiones/hechos: vistas de ecobottle_bi
     lines += [
         f"\tpartition {name} = m", "\t\tmode: import", "\t\tsource =",
         "\t\t\t\tlet",
         "\t\t\t\t    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),",
         "\t\t\t\t    Project = Source{[Name = BigQueryProject]}[Data],",
         '\t\t\t\t    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],',
-        f'\t\t\t\t    Rows = Dataset{{[Name = "{name}", Kind = "Table"]}}[Data],',
-        *([historical_filter] if historical_filter else []),
-        f"\t\t\t\t    Selected = Table.SelectColumns({'Historical' if date_key else 'Rows'}, {{{fields}}}),",
+        f'\t\t\t\t    Rows = Dataset{{[Name = "{name}", Kind = "{kind}"]}}[Data],',
+        # Las vistas de ecobottle_bi ya filtran hechos y calendario a los días publicados.
+        f"\t\t\t\t    Selected = Table.SelectColumns(Rows, {{{fields}}}),",
         f"\t\t\t\t    Typed = Table.TransformColumnTypes(Selected, {{{types}}})",
         "\t\t\t\tin", "\t\t\t\t    Typed", "",
         "\tannotation PBI_ResultType = Table", "",
@@ -407,7 +432,7 @@ def project_files():
             'expression BigQueryProject = "marketing-513302" meta '
             '[IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]\n'
             "\tannotation PBI_ResultType = Text\n\n"
-            'expression BigQueryDataset = "ecobottle_analytics" meta '
+            'expression BigQueryDataset = "ecobottle_bi" meta '
             '[IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]\n'
             "\tannotation PBI_ResultType = Text\n"
         ),
@@ -415,7 +440,7 @@ def project_files():
     relations = []
     for name in ALL_TABLES:
         files[f"{MODEL}/definition/tables/{name}.tmdl"] = table_tmdl(name)
-        if name in TABLES and name != "kpi_contexts":
+        if name in TABLES and name not in {"kpi_contexts", "kpi_publication"}:
             relations += [
                 f"relationship {lineage('relationship/' + name)}",
                 f"\tfromColumn: {name}.context_id", "\tfromCardinality: many",

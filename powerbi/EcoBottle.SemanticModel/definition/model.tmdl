@@ -12,6 +12,7 @@ ref table kpi_sessions
 ref table kpi_nps
 ref table kpi_products
 ref table kpi_ranking
+ref table kpi_publication
 ref table dim_channel
 ref table dim_customer
 ref table dim_date

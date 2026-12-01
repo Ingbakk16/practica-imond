@@ -109,6 +109,10 @@ class DashboardTests(unittest.TestCase):
             if item["visual"]["visualType"] not in {"card", "lineChart", "clusteredBarChart", "columnChart"}:
                 continue
             role = "Values" if item["visual"]["visualType"] == "card" else "Y"
+            projections = item["visual"]["query"]["queryState"][role]["projections"]
+            if all(p["field"]["Measure"]["Expression"]["SourceRef"]["Entity"] == "kpi_publication"
+                   for p in projections if "Measure" in p["field"]):
+                continue  # fecha de los datos: una sola fila, sin niveles
             self.assertTrue(all(
                 "Measure" in projection["field"]
                 for projection in item["visual"]["query"]["queryState"][role]["projections"]

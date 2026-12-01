@@ -75,7 +75,14 @@ table kpi_sessions
 		sourceColumn: duracion_media_segundos
 		formatString: 0.0
 
-	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	/// Solo meses: completa, parcial o sin datos (KPI NULL, no cero).
+	column cobertura
+		dataType: string
+		lineageTag: 2c68acba-0c5b-51d0-acb2-d5ef0e0f7cd2
+		summarizeBy: none
+		sourceColumn: cobertura
+
+	/// Lectura autorizada: una fila (y un contexto); no calcula KPIs. Conserva NULL.
 	measure 'Mostrar activos' =
 			IF (
 			    HASONEVALUE ( kpi_contexts[context_id] )
@@ -87,7 +94,7 @@ table kpi_sessions
 		displayFolder: Lectura de resultados SQL
 		lineageTag: 2cce70d7-d2d2-57f4-9022-2c6d23dd53d3
 
-	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	/// Lectura autorizada: una fila (y un contexto); no calcula KPIs. Conserva NULL.
 	measure 'Mostrar identificados' =
 			IF (
 			    HASONEVALUE ( kpi_contexts[context_id] )
@@ -99,7 +106,7 @@ table kpi_sessions
 		displayFolder: Lectura de resultados SQL
 		lineageTag: 4ec7d90c-b35a-51ca-b476-719aeb89955e
 
-	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	/// Lectura autorizada: una fila (y un contexto); no calcula KPIs. Conserva NULL.
 	measure 'Mostrar anonimas' =
 			IF (
 			    HASONEVALUE ( kpi_contexts[context_id] )
@@ -111,7 +118,7 @@ table kpi_sessions
 		displayFolder: Lectura de resultados SQL
 		lineageTag: 61935b42-6330-50dc-acc3-7c6aad547660
 
-	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	/// Lectura autorizada: una fila (y un contexto); no calcula KPIs. Conserva NULL.
 	measure 'Mostrar sesiones' =
 			IF (
 			    HASONEVALUE ( kpi_contexts[context_id] )
@@ -131,8 +138,8 @@ table kpi_sessions
 				    Project = Source{[Name = BigQueryProject]}[Data],
 				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
 				    Rows = Dataset{[Name = "kpi_sessions", Kind = "Table"]}[Data],
-				    Selected = Table.SelectColumns(Rows, {"context_id", "level", "month_start", "sesiones", "sesiones_anonimas", "usuarios_identificados_activos", "usuarios_activos", "sesiones_con_duracion", "duracion_media_segundos"}),
-				    Typed = Table.TransformColumnTypes(Selected, {{"context_id", type text}, {"level", type text}, {"month_start", type date}, {"sesiones", Int64.Type}, {"sesiones_anonimas", Int64.Type}, {"usuarios_identificados_activos", Int64.Type}, {"usuarios_activos", Int64.Type}, {"sesiones_con_duracion", Int64.Type}, {"duracion_media_segundos", type number}})
+				    Selected = Table.SelectColumns(Rows, {"context_id", "level", "month_start", "sesiones", "sesiones_anonimas", "usuarios_identificados_activos", "usuarios_activos", "sesiones_con_duracion", "duracion_media_segundos", "cobertura"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"context_id", type text}, {"level", type text}, {"month_start", type date}, {"sesiones", Int64.Type}, {"sesiones_anonimas", Int64.Type}, {"usuarios_identificados_activos", Int64.Type}, {"usuarios_activos", Int64.Type}, {"sesiones_con_duracion", Int64.Type}, {"duracion_media_segundos", type number}, {"cobertura", type text}})
 				in
 				    Typed
 

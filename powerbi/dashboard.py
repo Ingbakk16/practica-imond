@@ -11,6 +11,7 @@ WHITE = "#FFFFFF"
 MINT = "#E6F1EB"
 GOLD = "#C58B35"
 PAGE_ORDER = ["panorama", "mercados", "productos", "experiencia"]
+VISIBLE_PERIODS = ["2024", "2025", "2026", "Histórico"]  # «Corte original» queda fuera
 TITLES = {
     "panorama": ("01 · Resumen", "¿Cuánto vendemos y cuántos usuarios están activos?"),
     "mercados": ("02 · Provincias", "¿Qué provincias generan más ventas?"),
@@ -151,6 +152,24 @@ def selector(page, field, title, x, table="kpi_contexts", default=None, single=T
     return item
 
 
+def data_label(page, measure):
+    """Fecha de los datos publicados: texto precalculado en BigQuery, solo se lee."""
+    item = styled(page + "_pie", "card", "", (900, 18, 508, 38), {
+        "Values": [b.reader_projection("kpi_publication", measure)],
+    })
+    containers = item["visual"]["visualContainerObjects"]
+    containers["title"] = [{"properties": {"show": b.literal(False)}}]
+    containers["border"] = [{"properties": {"show": b.literal(False)}}]
+    containers["background"][0]["properties"]["color"] = solid(PAPER)
+    containers["padding"] = [{"properties": {key: b.literal(0) for key in ("left", "right", "top", "bottom")}}]
+    containers["visualHeader"] = [{"properties": {"show": b.literal(False)}}]
+    item["visual"]["objects"] = {
+        "labels": [{"properties": {"fontSize": b.literal(11), "color": solid(MUTED)}}],
+        "categoryLabels": [{"properties": {"show": b.literal(False)}}],
+    }
+    return item
+
+
 def display_format(fmt):
     """Native visual units scale values; commas in custom formats did not."""
     if fmt == b.MILLIONS:
@@ -237,7 +256,7 @@ def common(page):
     items = [
         text(page + "_marca", "EcoBottle AR   /   " + chapter, (32, 18, 820, 38), 15, GREEN),
         text(page + "_titulo", title, (32, 64, 1376, 68), 28, INK),
-        text(page + "_pie", "Datos sintéticos   ·   Ene 2024 – sep 2025", (980, 18, 428, 38), 12),
+        data_label(page, "Mostrar fecha NPS" if page == "experiencia" else "Mostrar fecha de datos"),
     ]
     for field, label, default, x, width in [
         ("periodo", "Período", "Histórico", 32, 464),
@@ -245,6 +264,8 @@ def common(page):
         ("provincia", "Provincia" if page != "experiencia" else "Provincia · no aplica al NPS", "Todas", 904, 504),
     ]:
         items.append(selector(page, field, label, x, default=default, width=width))
+    periods = next(i for i in items if i["name"] == page + "_filtro_periodo")
+    periods["filterConfig"] = filters("kpi_contexts", "periodo", VISIBLE_PERIODS, page + "_periodos_visibles")
     return items
 
 
