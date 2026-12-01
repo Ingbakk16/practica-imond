@@ -10,7 +10,7 @@ Realizar estos pasos con una cuenta administradora propia, en Google Cloud Conso
 
 1. Elegir el proyecto y confirmar en **Billing → My projects** que está vinculado al Free Trial. Registrar la fecha de vencimiento del crédito; USD 300 de prueba no es una franquicia permanente.
 2. Usar BigQuery **on-demand**, sin reservas. Crear un presupuesto pequeño con alertas y configurar una cuota diaria de consultas acorde a la demo. Las alertas no detienen el gasto; el límite de bytes por consulta tampoco limita almacenamiento ni el total mensual.
-3. Elegir una ubicación (por defecto `US`) y usarla en los tres datasets y en GitHub. No cambiar la ubicación después de cargar tablas.
+3. Elegir una ubicación (por defecto `US`) y usarla en los cuatro datasets y en GitHub. No cambiar la ubicación después de cargar tablas.
 
 En Cloud Shell, reemplazar el valor del proyecto:
 
@@ -25,6 +25,7 @@ gcloud services enable bigquery.googleapis.com iam.googleapis.com iamcredentials
 bq --location="$BQ_LOCATION" mk --dataset "$PROJECT_ID:ecobottle_raw"
 bq --location="$BQ_LOCATION" mk --dataset "$PROJECT_ID:ecobottle_analytics"
 bq --location="$BQ_LOCATION" mk --dataset "$PROJECT_ID:ecobottle_ops"
+bq --location="$BQ_LOCATION" mk --dataset "$PROJECT_ID:ecobottle_bi"     # publicación para Power BI
 
 gcloud iam service-accounts create ecobottle-actions --display-name="EcoBottle GitHub Actions"
 export SERVICE_ACCOUNT="ecobottle-actions@$PROJECT_ID.iam.gserviceaccount.com"
@@ -33,7 +34,7 @@ gcloud projects add-iam-policy-binding "$PROJECT_ID" \
   --member="serviceAccount:$SERVICE_ACCOUNT" --role="roles/bigquery.jobUser"
 ```
 
-En **BigQuery → cada dataset → Sharing / Permissions**, agregar esa cuenta de servicio con **BigQuery Data Editor** (`roles/bigquery.dataEditor`) en **cada uno de los tres datasets**, no en todo el proyecto. Necesita crear vistas/tablas y leer/escribir las fuentes y el marcador de carga. No otorgar Owner ni BigQuery Admin a la cuenta del workflow.
+En **BigQuery → cada dataset → Sharing / Permissions**, agregar esa cuenta de servicio con **BigQuery Data Editor** (`roles/bigquery.dataEditor`) en **cada uno de los cuatro datasets**, no en todo el proyecto. Necesita crear vistas/tablas y leer/escribir las fuentes y el marcador de carga. No otorgar Owner ni BigQuery Admin a la cuenta del workflow.
 
 ## 2. Autenticación de GitHub sin clave privada
 
@@ -159,16 +160,48 @@ Las pruebas de paridad son offline; la aceptación real sigue pendiente.
 
 ## Tablas `kpi_*` para Power BI
 
-`dbt build` también carga el seed `kpi_context_catalog` (45 contextos,
-generado desde `metrics/contextos.json`) y materializa en `ecobottle_analytics`
-`kpi_contexts`, `kpi_sales`, `kpi_sessions`, `kpi_nps`, `kpi_products` y
-`kpi_ranking`, con sus pruebas. No requiere datasets ni permisos nuevos.
-Power BI importa esas tablas; ver el contrato de consumo en
+`dbt build` carga el seed `kpi_context_catalog` (75 contextos, generado desde
+`metrics/contextos.json`) y materializa en `ecobottle_analytics` los días
+publicables (`kpi_covered_days`), `kpi_contexts`, `kpi_months`, las cinco familias
+`kpi_*` y `kpi_publication`, con sus pruebas. Ver el contrato en
 [METRICAS.md](../METRICAS.md#catálogo-de-contextos-y-tablas-kpi_-en-bigquery).
-La paridad con el cálculo local es offline (`cloud/tests/test_kpi_models.py`).
-El `dbt build` real de estos modelos se validó en BigQuery el 29/11/2026
-(ver [METRICAS.md](../METRICAS.md#validación)) y `cloud/verify_kpis.py` lo
-comprueba en cada run del workflow.
+
+Un lote diario **solo entra a los KPI cuando está validado**: `complete` en
+`daily_batches` y la misma huella en `daily_validations`. El orden del workflow es:
+
+1. cargar los lotes y reconstruir dbt completo (los hechos incluyen el lote cargado,
+   que `reconcile_daily.py` necesita; los KPI todavía no);
+2. conciliar el histórico y cada lote, y marcarlo validado;
+3. **reconstruir solo la capa KPI** (`build_dbt.py --select "kpi_context_catalog+ kpi_covered_days+"`),
+   ahora con los lotes recién validados;
+4. `verify_kpis.py` sobre `ecobottle_analytics` (control previo);
+5. `publish_kpis.py`: copia las siete tablas a **`ecobottle_bi` en una sola
+   transacción** y refresca las vistas de dimensiones y hechos filtradas por los
+   días publicados. Si cualquier paso anterior o la transacción falla, Power BI
+   sigue viendo la publicación anterior completa;
+6. `verify_kpis.py --dataset ecobottle_bi` sobre lo publicado.
+
+`verify_kpis.py` conserva las referencias exactas del «Corte original» y de 2024, y
+controla que «Histórico» = corte original + lotes, «2025» = ene–sep original +
+lotes de 2025 y «2026» = sus lotes; que los lotes no sumen NPS; y que todas las
+tablas compartan `datos_hasta`. `publish_kpis.py` además rechaza publicar una capa
+KPI construida antes de la última validación.
+
+Para medir el efecto de un lote, `cloud/kpi_snapshot.py` guarda los totales
+publicados por contexto, calcula el efecto esperado desde los CSV del lote y compara
+(`snapshot`, `expected`, `compare`; ver su ayuda).
+
+**Evidencia real (01/12/2026, Cloud Shell, mismos pasos que el workflow):** creado
+`ecobottle_bi` con Data Editor para la cuenta del workflow. Publicación base
+`a8defcbf` con los 15 lotes existentes (datos hasta 08/11/2026). Lote
+2026-11-09 (semilla 42, 100 pedidos, todos de tienda): dbt `PASS=212` y capa KPI
+`PASS=33`, conciliado y publicado como `5136fe0d`; `kpi_snapshot.py compare` dio
+**ACCEPTED** en los 75 contextos: «Histórico» y «2026» +100 pedidos y
++ARS 4.719.000,00 (BA +16 y +ARS 646.140,00; ONLINE sin cambios), «2024»,
+«2025» y «Corte original» idénticos, ticket recalculado y NPS sin cambios (2026
+vacío). Reproceso con la misma fecha y semilla: la carga no escribió filas y la
+comparación dio **ACCEPTED** sin diferencias. Evidencia en `~/evidence-61/` de
+Cloud Shell.
 
 ## Ranking mensual parametrizado (sin publicación)
 

@@ -145,14 +145,26 @@ calculadas por dbt. Power BI no calcula KPIs: solo selecciona un contexto,
 visualiza y formatea.
 
 `metrics/contextos.json` es la **única fuente editable** del catálogo:
-3 períodos (histórico, 2024, 2025 ene–sep) × canal (todos, `ONLINE`, `OFFLINE`)
-× provincia (todas, `BA`, `CBA`, `SF`, `MZA`) = **45 contextos**. Enero 2024 y
-cualquier mes se leen del nivel `month` del período que los contiene.
+5 períodos × canal (todos, `ONLINE`, `OFFLINE`) × provincia (todas, `BA`, `CBA`,
+`SF`, `MZA`) = **75 contextos**, 60 visibles en Power BI. Enero 2024 y cualquier
+mes se leen del nivel `month` del período que los contiene.
+
+| Período | Rango declarado | Fin efectivo | Uso |
+|---|---|---|---|
+| Histórico | 2024-01-01 → `latest` | Última fecha validada | Acumulado: histórico original + lotes diarios |
+| 2024 | 2024-01-01 → 2024-12-31 | Igual al declarado | Fijo: los lotes empiezan en oct 2025 |
+| 2025 | 2025-01-01 → 2025-12-31 | Recortado a la última fecha validada | Ene–sep originales + lotes de 2025 |
+| 2026 | 2026-01-01 → 2026-12-31 | Recortado a la última fecha validada | Solo lotes diarios de 2026 |
+| Corte original (oculto) | 2024-01-01 → 2025-09-30 | Igual al declarado | Referencia del histórico original; ids del Histórico anterior |
+
+La identidad (`context_id`) sale de la definición declarada, así que no cambia al
+llegar lotes. Si un período todavía no tiene datos, su fin efectivo queda antes del
+inicio y el contexto está vacío (conteos cero, cocientes `NULL`).
 Producto no genera contextos: las ventas de líneas por producto están en el
 nivel `product`/`month_product` y el ranking conserva a todos los competidores.
 
-Cada entrada admite `label`, `periodo`, `start`, `end`, `channels`, `provinces`,
-`products` y `top_n`. Se rechazan claves desconocidas, labels repetidos, entradas
+Cada entrada admite `label`, `periodo`, `start`, `end` (fecha o `latest`),
+`channels`, `provinces`, `products`, `top_n` y `visible`. Se rechazan claves desconocidas, labels repetidos, entradas
 con los mismos parámetros normalizados y filtros inexistentes.
 
 ```bash
@@ -166,18 +178,30 @@ Al editar el JSON, regenerar el seed: `tests/test_catalog.py` falla si no coinci
 
 | Tabla | Grano | Niveles |
 |---|---|---|
-| `kpi_contexts` | Un contexto | `periodo`, `canal`, `provincia` (`Todos`/`Todas` o código), fechas, `top_n` |
+| `kpi_covered_days` | Un día publicable | Histórico 2024-01-01..2025-09-30 + lotes `complete` validados con la misma huella; `incluye_nps` solo en el histórico |
+| `kpi_contexts` | Un contexto | `periodo`, `canal`, `provincia`, fin efectivo/declarado, `datos_hasta`, `visible`, `top_n` |
+| `kpi_months` | Contexto × mes | `cobertura`: `completa`, `parcial` o `sin datos` |
 | `kpi_sales` | Contexto × nivel | `total`, `month`, `province` |
 | `kpi_sessions` | Contexto × nivel | `total`, `month` |
 | `kpi_nps` | Contexto × nivel | `total`, `month` |
 | `kpi_products` | Contexto × nivel | `total`, `month`, `product`, `month_product` |
 | `kpi_ranking` | Contexto × mes × posición | Top N ya calculado, con `destacado` |
+| `kpi_publication` | Una fila | `datos_hasta`, lotes incluidos y su huella |
+
+Solo cuentan los días publicables. Las filas mensuales informan `cobertura`; los
+meses del rango sin días publicables van con KPI `NULL`, nunca cero (en dw/ local
+no existen: el cálculo local los agrega para meses fuera del histórico). Los lotes
+diarios no traen encuestas, así que el NPS solo cubre el histórico.
 
 Las columnas y reglas son las de la versión local. Cada contexto tiene un único
 total por familia, incluso sin eventos (conteos cero y cocientes `NULL`).
 `dbt build` crea seed, modelos y pruebas: relaciones con `kpi_contexts` y
 `dbt/tests/kpi_contracts.sql` (un total por familia/contexto, niveles válidos y
-posiciones únicas ≤ top N). El cálculo se hace en la misma ejecución que los marts.
+posiciones únicas ≤ top N, fin efectivo ≤ `datos_hasta`, meses `sin datos` en
+`NULL`) y `dbt/tests/kpi_batch_increment.sql` («Histórico» − «Corte original» y
+«2026» = pedidos y ventas de los lotes validados). Power BI no lee estas tablas
+directamente: el workflow las publica en `ecobottle_bi` (ver
+[cloud/README.md](cloud/README.md#tablas-kpi_-para-power-bi)).
 
 ### Consumo en Power BI
 
@@ -196,6 +220,10 @@ posiciones únicas ≤ top N). El cálculo se hace en la misma ejecución que lo
   No se admiten varias provincias o canales a la vez: no son contextos del catálogo.
 
 ## KPIs parametrizados en BigQuery
+
+Estas consultas ad hoc no aplican la capa de cobertura (`cobertura`, meses sin
+datos ni días publicables): leen los hechos tal como están, incluidos lotes
+cargados sin validar. El informe no las usa.
 
 `metrics/sales_bigquery.sql`, `sessions_bigquery.sql`, `nps_bigquery.sql`,
 `products_bigquery.sql` y `ranking_bigquery.sql` calculan las mismas familias y
