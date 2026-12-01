@@ -80,6 +80,26 @@ Comprobaciones:
 - **Pie de página:** «Datos validados hasta 09/11/2026 · publicados …».
 - **Selector:** 2024, 2025, 2026 e Histórico; «Corte original» no aparece.
 
+### Resultado en Power BI Service (01/12/2026, paso 6.1)
+
+Modelo publicado desde `ecobottle_bi` (publicación `5136fe0d`); actualización desde
+Service completada en 14 s y actualización programada diaria activa tras el
+reemplazo. El enlace público muestra la misma versión.
+
+| Comprobación | Resultado | Evidencia |
+|---|---|---|
+| Tarjetas de 2024, 2025, 2026 e Histórico | Coinciden con la tabla de arriba; 2026 con NPS «(En blanco)», no cero | `service-14`, `service-15` |
+| Selector y pie | 2024 · 2025 · 2026 · Histórico, sin «Corte original»; «Datos validados hasta 09/11/2026» | `service-14` |
+| Series del Histórico | 35 meses sin desplazamiento; hueco oct 2025–oct 2026; nov 2026 visible como punto | `service-14`, `service-17`, `service-18` |
+| Serie de 2026 | ene–oct vacíos, nov 2026 con datos | `service-15` |
+| NPS | Eje hasta nov 2026, sin valores después de sep 2025; pie «Encuestas NPS hasta 30/09/2025» | `service-16` |
+| Ranking | nov 2026 y oct 2025 encabezan el ranking; destaque del producto elegido | `service-18` |
+
+Advertencia de lectura: los meses `parcial` comparan pocos días con meses completos.
+Oct 2025 tiene 7 días de lotes y la actividad web cae casi a cero (los lotes solo
+generan sesiones los domingos); nov 2026 suma 44,13 M en 9 días porque los lotes
+generan 100 pedidos diarios. No son tendencias del negocio.
+
 ### Resultado en Power BI Service (30/11/2026, antes del paso 6.1)
 
 Informe `EcoBottle` publicado en el área de trabajo **EcoBottle AR**; credenciales
