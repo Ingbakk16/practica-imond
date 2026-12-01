@@ -7,6 +7,7 @@ import unittest
 
 import duckdb
 
+from analysis.hallazgos import bar_chart, charts
 from calculate_metrics import FAMILIES, ROOT, Context, calculate, load_exports
 from export_catalog import SEED_PATH, export_catalog, load_catalog, write_seed
 
@@ -71,6 +72,29 @@ class CatalogTests(unittest.TestCase):
                         self.assertEqual(remote["snapshot_id"], self.snapshot_id)
                         self.assertEqual({k: remote[k] for k in local},
                                          {k: as_text(v) for k, v in local.items()})
+
+    def test_hallazgos_del_corte_original(self):
+        figures = charts(self.out)
+        for name, spec in figures.items():
+            asset = ROOT / "assets" / "hallazgos" / f"{name}.svg"
+            self.assertEqual(asset.read_text(encoding="utf-8"), bar_chart(*spec))
+
+        sales = self.rows("sales", self.by_label[ORIGINAL])
+        total = self.total("sales", ORIGINAL)
+        self.assertEqual((total["ventas_ars"], total["pedidos"]), ("382410636.00", "10998"))
+        months = {r["month_start"]: r for r in sales if r["level"] == "month"}
+        for metric in ("ventas_ars", "pedidos"):
+            self.assertEqual(max(months, key=lambda m: float(months[m][metric])), "2024-12-01")
+        for month, millions, orders in [("2024-11-01", 18.75, "572"), ("2024-12-01", 28.45, "785")]:
+            self.assertEqual(round(float(months[month]["ventas_ars"]) / 1e6, 2), millions)
+            self.assertEqual(months[month]["pedidos"], orders)
+
+        (_, channels, _), (_, wins, _) = figures["nps"], figures["productos"]
+        self.assertEqual([(label, f"{nps:.1f}") for label, nps in channels],
+                         [("ONLINE (n=1991)", "24.0"), ("OFFLINE (n=1092)", "40.9")])
+        self.assertEqual(f"{channels[1][1] - channels[0][1]:.1f}", "16.9")
+        self.assertEqual(wins, [("Sport B Bottle", 12), ("Classic A Bottle", 9)])
+        self.assertEqual(len(months), 21)
 
     def test_contexts_table_identifies_each_selection(self):
         contexts = read_csv(self.out / "contexts.csv")
