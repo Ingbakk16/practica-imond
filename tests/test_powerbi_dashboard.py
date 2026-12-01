@@ -43,6 +43,18 @@ class DashboardTests(unittest.TestCase):
             self.assertLessEqual(box["x"] + box["width"], 1440)
             self.assertLessEqual(box["y"] + box["height"], 900)
 
+    def test_visuals_do_not_overlap(self):
+        pages = {}
+        for path, visual in self.visuals:
+            pages.setdefault(path.split("/pages/")[1].split("/")[0], []).append(visual)
+        for page, visuals in pages.items():
+            for i, first in enumerate(visuals):
+                for second in visuals[i + 1:]:
+                    a, c = first["position"], second["position"]
+                    overlap = (a["x"] < c["x"] + c["width"] and c["x"] < a["x"] + a["width"]
+                               and a["y"] < c["y"] + c["height"] and c["y"] < a["y"] + a["height"])
+                    self.assertFalse(overlap, f"{page}: {first['name']} / {second['name']}")
+
     def test_textboxes_do_not_inherit_chart_padding(self):
         for path, visual in self.visuals:
             if visual["visual"]["visualType"] != "textbox":
@@ -112,7 +124,8 @@ class DashboardTests(unittest.TestCase):
             if item["visual"]["visualType"] == "lineChart":
                 axis = item["visual"]["objects"]["categoryAxis"][0]["properties"]
                 self.assertEqual(axis.get("axisType"), b.literal("Categorical"), item["name"])
-                self.assertEqual(axis.get("preferredCategoryWidth"), b.literal(8), item["name"])
+                # Power BI no baja de ~20 px por mes: 35 meses necesitan ≥ 1000 px.
+                self.assertGreaterEqual(item["position"]["width"], 1000, item["name"])
                 markers = item["visual"]["objects"]["lineStyles"][0]["properties"]["showMarker"]
                 self.assertEqual(markers, b.literal(True), item["name"])
                 projection = item["visual"]["query"]["queryState"]["Category"]["projections"][0]

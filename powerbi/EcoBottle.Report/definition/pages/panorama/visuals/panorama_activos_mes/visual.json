@@ -2,10 +2,10 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
   "name": "panorama_activos_mes",
   "position": {
-    "x": 732,
-    "y": 378,
-    "width": 676,
-    "height": 354,
+    "x": 32,
+    "y": 628,
+    "width": 1028,
+    "height": 240,
     "z": 11,
     "tabOrder": 11
   },
@@ -279,13 +279,6 @@
               "expr": {
                 "Literal": {
                   "Value": "'Categorical'"
-                }
-              }
-            },
-            "preferredCategoryWidth": {
-              "expr": {
-                "Literal": {
-                  "Value": "8D"
                 }
               }
             }

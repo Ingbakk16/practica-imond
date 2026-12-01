@@ -4,8 +4,8 @@
   "position": {
     "x": 32,
     "y": 378,
-    "width": 676,
-    "height": 490,
+    "width": 1376,
+    "height": 240,
     "z": 10,
     "tabOrder": 10
   },
@@ -279,13 +279,6 @@
               "expr": {
                 "Literal": {
                   "Value": "'Categorical'"
-                }
-              }
-            },
-            "preferredCategoryWidth": {
-              "expr": {
-                "Literal": {
-                  "Value": "8D"
                 }
               }
             }

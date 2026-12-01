@@ -2,10 +2,10 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
   "name": "experiencia_respuestas_mes",
   "position": {
-    "x": 732,
-    "y": 378,
-    "width": 676,
-    "height": 490,
+    "x": 32,
+    "y": 628,
+    "width": 1376,
+    "height": 240,
     "z": 11,
     "tabOrder": 11
   },

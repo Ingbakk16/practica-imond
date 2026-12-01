@@ -2,9 +2,9 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
   "name": "panorama_anonimas",
   "position": {
-    "x": 1082,
+    "x": 1076,
     "y": 756,
-    "width": 326,
+    "width": 332,
     "height": 112,
     "z": 13,
     "tabOrder": 13
