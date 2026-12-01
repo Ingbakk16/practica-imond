@@ -1,0 +1,456 @@
+/// Dimensión de 45 contextos precalculados. Una selección por período/canal/provincia.
+table kpi_contexts
+	lineageTag: ffb45217-31f2-5ec9-b34d-e52b006e69b8
+
+	/// Clave única del contexto precalculado.
+	column context_id
+		dataType: string
+		lineageTag: 9c7d90bc-42ae-57cf-b9f4-4e26c4dbbb75
+		summarizeBy: none
+		sourceColumn: context_id
+		isHidden
+		isKey
+
+	/// Orden del catálogo; no es una métrica.
+	column orden
+		dataType: int64
+		lineageTag: c51119c2-5b89-5929-8b28-81eefebcd7e2
+		summarizeBy: none
+		sourceColumn: orden
+		isHidden
+		formatString: #,##0
+
+	/// Descripción completa de la selección admitida.
+	column label
+		dataType: string
+		lineageTag: 75ecb1c0-64c0-509d-8060-3527c868d8b3
+		summarizeBy: none
+		sourceColumn: label
+
+	/// Histórico, 2024 o 2025 (ene–sep).
+	column periodo
+		dataType: string
+		lineageTag: 599f66dd-fc6b-5e75-a783-9dcf95f01f00
+		summarizeBy: none
+		sourceColumn: periodo
+
+	/// Todos, ONLINE u OFFLINE; selección única.
+	column canal
+		dataType: string
+		lineageTag: db191ad5-c84f-58b6-bdea-1b2d4130be33
+		summarizeBy: none
+		sourceColumn: canal
+
+	/// Todas o código de provincia; selección única.
+	column provincia
+		dataType: string
+		lineageTag: 6954b1c6-6214-59bf-9a1d-51730da61b90
+		summarizeBy: none
+		sourceColumn: provincia
+
+	/// Inicio inclusivo del contexto.
+	column start_date
+		dataType: dateTime
+		lineageTag: 1db54eea-b38f-52d7-9019-0771ce08d906
+		summarizeBy: none
+		sourceColumn: start_date
+		formatString: yyyy-MM-dd
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Fin inclusivo del contexto.
+	column end_date
+		dataType: dateTime
+		lineageTag: 51e7fae5-6d18-52e9-a38d-e660c525e939
+		summarizeBy: none
+		sourceColumn: end_date
+		formatString: yyyy-MM-dd
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Máximo de puestos calculado en SQL, no editable en BI.
+	column top_n
+		dataType: int64
+		lineageTag: 016e74b8-ba18-5f6f-92f3-53a38fd9fab3
+		summarizeBy: none
+		sourceColumn: top_n
+		isHidden
+		formatString: #,##0
+
+	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	measure 'Mostrar selección activa' =
+			IF (
+			    HASONEVALUE ( kpi_contexts[context_id] )
+			        && COUNTROWS ( kpi_contexts ) = 1,
+			    SELECTEDVALUE ( kpi_contexts[label] ),
+			    BLANK ()
+			)
+		displayFolder: Lectura de resultados SQL
+		lineageTag: f794e1a2-b1c6-55f2-8277-7b12d62d570e
+
+	/// Texto comercial precalculado en Python; solo selección por contexto, sin KPIs en DAX.
+	measure 'Relato panorama' =
+			IF (
+			    HASONEVALUE ( kpi_contexts[context_id] ) && COUNTROWS ( kpi_contexts ) = 1,
+			    SWITCH (
+			        SELECTEDVALUE ( kpi_contexts[context_id] ),
+			        "43d77e5c79ab8ccd", "El máximo de ventas fue en dic 2024: ARS 28,4 M. El pico de actividad web coincide en ese mes.",
+			        "984e24ce5bf8a181", "El máximo de ventas fue en dic 2024: ARS 11,8 M. El pico de actividad web coincide en ese mes.",
+			        "4239a0114c36d6bc", "El máximo de ventas fue en dic 2024: ARS 6,3 M. El pico de actividad web coincide en ese mes.",
+			        "8cc993e63ec52daa", "El máximo de ventas fue en dic 2024: ARS 5,8 M. El pico de actividad web coincide en ese mes.",
+			        "0bb1c701825b97f7", "El máximo de ventas fue en dic 2024: ARS 4,6 M. El pico de actividad web coincide en ese mes.",
+			        "5412d21e40c3c311", "El máximo de ventas fue en dic 2024: ARS 17,7 M. El pico de actividad web coincide en ese mes.",
+			        "589c1e6d81dc3ef7", "El máximo de ventas fue en dic 2024: ARS 8,2 M. El pico de actividad web coincide en ese mes.",
+			        "1a8fc6446173bda1", "El máximo de ventas fue en dic 2024: ARS 3,3 M. El pico de actividad web coincide en ese mes.",
+			        "f29fce21a2e215c0", "El máximo de ventas fue en dic 2024: ARS 3,8 M. El pico de actividad web coincide en ese mes.",
+			        "0c6753284a63ab05", "El máximo de ventas fue en dic 2024: ARS 2,4 M. El pico de actividad web coincide en ese mes.",
+			        "857c08979e1971f9", "El máximo de ventas fue en dic 2024: ARS 10,7 M. El pico de actividad web coincide en ese mes.",
+			        "15fd793964a6905e", "El máximo de ventas fue en dic 2024: ARS 3,6 M. El pico de actividad web coincide en ese mes.",
+			        "41027948aa7699a0", "El máximo de ventas fue en dic 2024: ARS 2,9 M. El pico de actividad web coincide en ese mes.",
+			        "6fdef8376236eb5f", "El máximo de ventas fue en abr 2024: ARS 2,3 M. El pico de actividad web fue en dic 2024.",
+			        "b5a8899bc877c32a", "El máximo de ventas fue en dic 2024: ARS 2,2 M. El pico de actividad web coincide en ese mes.",
+			        "c5a765e075b7ac60", "El máximo de ventas fue en dic 2024: ARS 28,4 M. El pico de actividad web coincide en ese mes.",
+			        "b2d5bfa2958b181c", "El máximo de ventas fue en dic 2024: ARS 11,8 M. El pico de actividad web coincide en ese mes.",
+			        "79ac41b90390ada7", "El máximo de ventas fue en dic 2024: ARS 6,3 M. El pico de actividad web coincide en ese mes.",
+			        "69f2920a8ca8222d", "El máximo de ventas fue en dic 2024: ARS 5,8 M. El pico de actividad web coincide en ese mes.",
+			        "ec13f644bdc817df", "El máximo de ventas fue en dic 2024: ARS 4,6 M. El pico de actividad web coincide en ese mes.",
+			        "06565fbb18673126", "El máximo de ventas fue en dic 2024: ARS 17,7 M. El pico de actividad web coincide en ese mes.",
+			        "834b14ba4387c90c", "El máximo de ventas fue en dic 2024: ARS 8,2 M. El pico de actividad web coincide en ese mes.",
+			        "ef541fc6e8544833", "El máximo de ventas fue en dic 2024: ARS 3,3 M. El pico de actividad web coincide en ese mes.",
+			        "647dd13ec1c01401", "El máximo de ventas fue en dic 2024: ARS 3,8 M. El pico de actividad web coincide en ese mes.",
+			        "5cf867739610ea06", "El máximo de ventas fue en dic 2024: ARS 2,4 M. El pico de actividad web coincide en ese mes.",
+			        "fc20b035a75ded4c", "El máximo de ventas fue en dic 2024: ARS 10,7 M. El pico de actividad web coincide en ese mes.",
+			        "b62f48ce748ed208", "El máximo de ventas fue en dic 2024: ARS 3,6 M. El pico de actividad web coincide en ese mes.",
+			        "3ca701bc960eb070", "El máximo de ventas fue en dic 2024: ARS 2,9 M. El pico de actividad web coincide en ese mes.",
+			        "77ee1c5ba08ba9b8", "El máximo de ventas fue en abr 2024: ARS 2,3 M. El pico de actividad web fue en dic 2024.",
+			        "f9dcbfc0ce2ee5de", "El máximo de ventas fue en dic 2024: ARS 2,2 M. El pico de actividad web coincide en ese mes.",
+			        "35cfca6baf4378e7", "El máximo de ventas fue en feb 2025: ARS 21,7 M. El pico de actividad web fue en may 2025.",
+			        "8d9e48221afd11fb", "El máximo de ventas fue en jun 2025: ARS 8,4 M. El pico de actividad web fue en may 2025.",
+			        "34d7a8f4f50a9abb", "El máximo de ventas fue en feb 2025: ARS 5,2 M. El pico de actividad web fue en may 2025.",
+			        "eb92fe42645b4251", "El máximo de ventas fue en may 2025: ARS 5,0 M. El pico de actividad web coincide en ese mes.",
+			        "64411059169db9f5", "El máximo de ventas fue en mar 2025: ARS 3,8 M. El pico de actividad web fue en may 2025.",
+			        "5877409be6e45867", "El máximo de ventas fue en jun 2025: ARS 13,1 M. El pico de actividad web fue en may 2025.",
+			        "eb7fa6ec965bf483", "El máximo de ventas fue en jun 2025: ARS 5,7 M. El pico de actividad web fue en may 2025.",
+			        "08c560e5537bc4fb", "El máximo de ventas fue en sep 2025: ARS 3,1 M. El pico de actividad web fue en may 2025.",
+			        "5ab0ef4d4b8b8f02", "El máximo de ventas fue en may 2025: ARS 2,9 M. El pico de actividad web coincide en ese mes.",
+			        "40313e92c1de4a4d", "El máximo de ventas fue en jun 2025: ARS 2,3 M. El pico de actividad web fue en may 2025.",
+			        "4aa629c48a378e01", "El máximo de ventas fue en ene 2025: ARS 9,1 M. El pico de actividad web fue en may 2025.",
+			        "eee104c2f27e776d", "El máximo de ventas fue en feb 2025: ARS 3,0 M. El pico de actividad web fue en may 2025.",
+			        "5e77c489e228bd47", "El máximo de ventas fue en feb 2025: ARS 2,4 M. El pico de actividad web fue en may 2025.",
+			        "c676ff22e7baa840", "El máximo de ventas fue en ene 2025: ARS 2,3 M. El pico de actividad web fue en may 2025.",
+			        "c0f824ad30c766b6", "El máximo de ventas fue en mar 2025: ARS 1,7 M. El pico de actividad web fue en may 2025.",
+			        BLANK ()
+			    ),
+			    BLANK ()
+			)
+		isHidden
+		displayFolder: Presentacion
+		lineageTag: afeed015-1663-56fb-bd75-6ffebc62ba93
+
+	/// Texto comercial precalculado en Python; solo selección por contexto, sin KPIs en DAX.
+	measure 'Relato concentracion' =
+			IF (
+			    HASONEVALUE ( kpi_contexts[context_id] ) && COUNTROWS ( kpi_contexts ) = 1,
+			    SWITCH (
+			        SELECTEDVALUE ( kpi_contexts[context_id] ),
+			        "43d77e5c79ab8ccd", "Buenos Aires concentra el 37,3% de las ventas: ARS 142,7 M. Es el principal mercado por facturación.",
+			        "984e24ce5bf8a181", "Buenos Aires registra ARS 142,7 M y 4.098 pedidos vendidos.",
+			        "4239a0114c36d6bc", "Córdoba registra ARS 89,5 M y 2.601 pedidos vendidos.",
+			        "8cc993e63ec52daa", "Santa Fe registra ARS 87,5 M y 2.518 pedidos vendidos.",
+			        "0bb1c701825b97f7", "Mendoza registra ARS 62,6 M y 1.781 pedidos vendidos.",
+			        "5412d21e40c3c311", "Buenos Aires concentra el 41,4% de las ventas: ARS 94,0 M. Es el principal mercado por facturación.",
+			        "589c1e6d81dc3ef7", "Buenos Aires registra ARS 94,0 M y 2.711 pedidos vendidos.",
+			        "1a8fc6446173bda1", "Córdoba registra ARS 49,3 M y 1.409 pedidos vendidos.",
+			        "f29fce21a2e215c0", "Santa Fe registra ARS 51,2 M y 1.441 pedidos vendidos.",
+			        "0c6753284a63ab05", "Mendoza registra ARS 32,4 M y 897 pedidos vendidos.",
+			        "857c08979e1971f9", "Buenos Aires concentra el 31,3% de las ventas: ARS 48,7 M. Es el principal mercado por facturación.",
+			        "15fd793964a6905e", "Buenos Aires registra ARS 48,7 M y 1.387 pedidos vendidos.",
+			        "41027948aa7699a0", "Córdoba registra ARS 40,2 M y 1.192 pedidos vendidos.",
+			        "6fdef8376236eb5f", "Santa Fe registra ARS 36,3 M y 1.077 pedidos vendidos.",
+			        "b5a8899bc877c32a", "Mendoza registra ARS 30,2 M y 884 pedidos vendidos.",
+			        "c5a765e075b7ac60", "Buenos Aires concentra el 37,4% de las ventas: ARS 79,3 M. Es el principal mercado por facturación.",
+			        "b2d5bfa2958b181c", "Buenos Aires registra ARS 79,3 M y 2.253 pedidos vendidos.",
+			        "79ac41b90390ada7", "Córdoba registra ARS 49,8 M y 1.446 pedidos vendidos.",
+			        "69f2920a8ca8222d", "Santa Fe registra ARS 48,8 M y 1.419 pedidos vendidos.",
+			        "ec13f644bdc817df", "Mendoza registra ARS 33,9 M y 974 pedidos vendidos.",
+			        "06565fbb18673126", "Buenos Aires concentra el 42,0% de las ventas: ARS 51,2 M. Es el principal mercado por facturación.",
+			        "834b14ba4387c90c", "Buenos Aires registra ARS 51,2 M y 1.450 pedidos vendidos.",
+			        "ef541fc6e8544833", "Córdoba registra ARS 26,5 M y 769 pedidos vendidos.",
+			        "647dd13ec1c01401", "Santa Fe registra ARS 27,7 M y 800 pedidos vendidos.",
+			        "5cf867739610ea06", "Mendoza registra ARS 16,3 M y 456 pedidos vendidos.",
+			        "fc20b035a75ded4c", "Buenos Aires concentra el 31,2% de las ventas: ARS 28,1 M. Es el principal mercado por facturación.",
+			        "b62f48ce748ed208", "Buenos Aires registra ARS 28,1 M y 803 pedidos vendidos.",
+			        "3ca701bc960eb070", "Córdoba registra ARS 23,3 M y 677 pedidos vendidos.",
+			        "77ee1c5ba08ba9b8", "Santa Fe registra ARS 21,1 M y 619 pedidos vendidos.",
+			        "f9dcbfc0ce2ee5de", "Mendoza registra ARS 17,6 M y 518 pedidos vendidos.",
+			        "35cfca6baf4378e7", "Buenos Aires concentra el 37,2% de las ventas: ARS 63,4 M. Es el principal mercado por facturación.",
+			        "8d9e48221afd11fb", "Buenos Aires registra ARS 63,4 M y 1.845 pedidos vendidos.",
+			        "34d7a8f4f50a9abb", "Córdoba registra ARS 39,7 M y 1.155 pedidos vendidos.",
+			        "eb92fe42645b4251", "Santa Fe registra ARS 38,7 M y 1.099 pedidos vendidos.",
+			        "64411059169db9f5", "Mendoza registra ARS 28,7 M y 807 pedidos vendidos.",
+			        "5877409be6e45867", "Buenos Aires concentra el 40,7% de las ventas: ARS 42,8 M. Es el principal mercado por facturación.",
+			        "eb7fa6ec965bf483", "Buenos Aires registra ARS 42,8 M y 1.261 pedidos vendidos.",
+			        "08c560e5537bc4fb", "Córdoba registra ARS 22,8 M y 640 pedidos vendidos.",
+			        "5ab0ef4d4b8b8f02", "Santa Fe registra ARS 23,5 M y 641 pedidos vendidos.",
+			        "40313e92c1de4a4d", "Mendoza registra ARS 16,1 M y 441 pedidos vendidos.",
+			        "4aa629c48a378e01", "Buenos Aires concentra el 31,6% de las ventas: ARS 20,6 M. Es el principal mercado por facturación.",
+			        "eee104c2f27e776d", "Buenos Aires registra ARS 20,6 M y 584 pedidos vendidos.",
+			        "5e77c489e228bd47", "Córdoba registra ARS 16,9 M y 515 pedidos vendidos.",
+			        "c676ff22e7baa840", "Santa Fe registra ARS 15,2 M y 458 pedidos vendidos.",
+			        "c0f824ad30c766b6", "Mendoza registra ARS 12,6 M y 366 pedidos vendidos.",
+			        BLANK ()
+			    ),
+			    BLANK ()
+			)
+		isHidden
+		displayFolder: Presentacion
+		lineageTag: 37dcd931-5d0f-51a5-8e9d-5871facb92c7
+
+	/// Texto comercial precalculado en Python; solo selección por contexto, sin KPIs en DAX.
+	measure 'Relato cierre' =
+			IF (
+			    HASONEVALUE ( kpi_contexts[context_id] ) && COUNTROWS ( kpi_contexts ) = 1,
+			    SWITCH (
+			        SELECTEDVALUE ( kpi_contexts[context_id] ),
+			        "43d77e5c79ab8ccd", "Sep 2025 cerró -13,4% frente a ago 2025. Su ticket fue ARS 34.182.",
+			        "984e24ce5bf8a181", "Sep 2025 cerró -14,0% frente a ago 2025. Su ticket fue ARS 32.916.",
+			        "4239a0114c36d6bc", "Sep 2025 cerró +7,0% frente a ago 2025. Su ticket fue ARS 35.858.",
+			        "8cc993e63ec52daa", "Sep 2025 cerró -25,7% frente a ago 2025. Su ticket fue ARS 33.278.",
+			        "0bb1c701825b97f7", "Sep 2025 cerró -22,2% frente a ago 2025. Su ticket fue ARS 35.237.",
+			        "5412d21e40c3c311", "Sep 2025 cerró -6,6% frente a ago 2025. Su ticket fue ARS 35.012.",
+			        "589c1e6d81dc3ef7", "Sep 2025 cerró -10,0% frente a ago 2025. Su ticket fue ARS 32.876.",
+			        "1a8fc6446173bda1", "Sep 2025 cerró +11,3% frente a ago 2025. Su ticket fue ARS 36.651.",
+			        "f29fce21a2e215c0", "Sep 2025 cerró -13,5% frente a ago 2025. Su ticket fue ARS 35.262.",
+			        "0c6753284a63ab05", "Sep 2025 cerró -14,2% frente a ago 2025. Su ticket fue ARS 37.527.",
+			        "857c08979e1971f9", "Sep 2025 cerró -25,2% frente a ago 2025. Su ticket fue ARS 32.531.",
+			        "15fd793964a6905e", "Sep 2025 cerró -23,3% frente a ago 2025. Su ticket fue ARS 33.028.",
+			        "41027948aa7699a0", "Sep 2025 cerró -0,3% frente a ago 2025. Su ticket fue ARS 34.424.",
+			        "6fdef8376236eb5f", "Sep 2025 cerró -43,5% frente a ago 2025. Su ticket fue ARS 29.545.",
+			        "b5a8899bc877c32a", "Sep 2025 cerró -31,8% frente a ago 2025. Su ticket fue ARS 32.246.",
+			        "c5a765e075b7ac60", "Dic 2024 cerró +51,7% frente a nov 2024. Su ticket fue ARS 36.240.",
+			        "b2d5bfa2958b181c", "Dic 2024 cerró +67,1% frente a nov 2024. Su ticket fue ARS 37.324.",
+			        "79ac41b90390ada7", "Dic 2024 cerró +38,1% frente a nov 2024. Su ticket fue ARS 34.190.",
+			        "69f2920a8ca8222d", "Dic 2024 cerró +43,2% frente a nov 2024. Su ticket fue ARS 36.826.",
+			        "ec13f644bdc817df", "Dic 2024 cerró +48,0% frente a nov 2024. Su ticket fue ARS 35.781.",
+			        "06565fbb18673126", "Dic 2024 cerró +48,8% frente a nov 2024. Su ticket fue ARS 37.516.",
+			        "834b14ba4387c90c", "Dic 2024 cerró +61,3% frente a nov 2024. Su ticket fue ARS 38.605.",
+			        "ef541fc6e8544833", "Dic 2024 cerró +20,4% frente a nov 2024. Su ticket fue ARS 37.609.",
+			        "647dd13ec1c01401", "Dic 2024 cerró +63,5% frente a nov 2024. Su ticket fue ARS 36.294.",
+			        "5cf867739610ea06", "Dic 2024 cerró +38,4% frente a nov 2024. Su ticket fue ARS 35.866.",
+			        "fc20b035a75ded4c", "Dic 2024 cerró +56,9% frente a nov 2024. Su ticket fue ARS 34.306.",
+			        "b62f48ce748ed208", "Dic 2024 cerró +81,9% frente a nov 2024. Su ticket fue ARS 34.712.",
+			        "3ca701bc960eb070", "Dic 2024 cerró +66,1% frente a nov 2024. Su ticket fue ARS 30.954.",
+			        "77ee1c5ba08ba9b8", "Dic 2024 cerró +16,1% frente a nov 2024. Su ticket fue ARS 37.869.",
+			        "f9dcbfc0ce2ee5de", "Dic 2024 cerró +60,4% frente a nov 2024. Su ticket fue ARS 35.687.",
+			        "35cfca6baf4378e7", "Sep 2025 cerró -13,4% frente a ago 2025. Su ticket fue ARS 34.182.",
+			        "8d9e48221afd11fb", "Sep 2025 cerró -14,0% frente a ago 2025. Su ticket fue ARS 32.916.",
+			        "34d7a8f4f50a9abb", "Sep 2025 cerró +7,0% frente a ago 2025. Su ticket fue ARS 35.858.",
+			        "eb92fe42645b4251", "Sep 2025 cerró -25,7% frente a ago 2025. Su ticket fue ARS 33.278.",
+			        "64411059169db9f5", "Sep 2025 cerró -22,2% frente a ago 2025. Su ticket fue ARS 35.237.",
+			        "5877409be6e45867", "Sep 2025 cerró -6,6% frente a ago 2025. Su ticket fue ARS 35.012.",
+			        "eb7fa6ec965bf483", "Sep 2025 cerró -10,0% frente a ago 2025. Su ticket fue ARS 32.876.",
+			        "08c560e5537bc4fb", "Sep 2025 cerró +11,3% frente a ago 2025. Su ticket fue ARS 36.651.",
+			        "5ab0ef4d4b8b8f02", "Sep 2025 cerró -13,5% frente a ago 2025. Su ticket fue ARS 35.262.",
+			        "40313e92c1de4a4d", "Sep 2025 cerró -14,2% frente a ago 2025. Su ticket fue ARS 37.527.",
+			        "4aa629c48a378e01", "Sep 2025 cerró -25,2% frente a ago 2025. Su ticket fue ARS 32.531.",
+			        "eee104c2f27e776d", "Sep 2025 cerró -23,3% frente a ago 2025. Su ticket fue ARS 33.028.",
+			        "5e77c489e228bd47", "Sep 2025 cerró -0,3% frente a ago 2025. Su ticket fue ARS 34.424.",
+			        "c676ff22e7baa840", "Sep 2025 cerró -43,5% frente a ago 2025. Su ticket fue ARS 29.545.",
+			        "c0f824ad30c766b6", "Sep 2025 cerró -31,8% frente a ago 2025. Su ticket fue ARS 32.246.",
+			        BLANK ()
+			    ),
+			    BLANK ()
+			)
+		isHidden
+		displayFolder: Presentacion
+		lineageTag: eeae1158-bf71-54f3-a66c-a6758b324193
+
+	/// Texto comercial precalculado en Python; solo selección por contexto, sin KPIs en DAX.
+	measure 'Relato productos' =
+			IF (
+			    HASONEVALUE ( kpi_contexts[context_id] ) && COUNTROWS ( kpi_contexts ) = 1,
+			    SWITCH (
+			        SELECTEDVALUE ( kpi_contexts[context_id] ),
+			        "43d77e5c79ab8ccd", "Sport B Bottle lidera 12 de 21 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 6,9 M.",
+			        "984e24ce5bf8a181", "Sport B Bottle lidera 14 de 21 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 2,5 M.",
+			        "4239a0114c36d6bc", "Sport B Bottle lidera 13 de 21 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 2,0 M.",
+			        "8cc993e63ec52daa", "Sport B Bottle lidera 12 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 1,4 M.",
+			        "0bb1c701825b97f7", "Sport B Bottle lidera 13 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 1,2 M.",
+			        "5412d21e40c3c311", "Classic A Bottle lidera 11 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 4,7 M.",
+			        "589c1e6d81dc3ef7", "Classic A Bottle lidera 11 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 1,7 M.",
+			        "1a8fc6446173bda1", "Classic A Bottle lidera 11 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 1,4 M.",
+			        "f29fce21a2e215c0", "Sport B Bottle lidera 11 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 0,9 M.",
+			        "0c6753284a63ab05", "Sport B Bottle lidera 11 de 21 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 0,7 M.",
+			        "857c08979e1971f9", "Sport B Bottle lidera 12 de 21 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 2,6 M.",
+			        "15fd793964a6905e", "Sport B Bottle lidera 14 de 21 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 0,8 M.",
+			        "41027948aa7699a0", "Sport B Bottle lidera 13 de 21 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 0,9 M.",
+			        "6fdef8376236eb5f", "Sport B Bottle lidera 11 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 0,4 M.",
+			        "b5a8899bc877c32a", "Sport B Bottle lidera 13 de 21 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 0,5 M.",
+			        "c5a765e075b7ac60", "Sport B Bottle lidera 7 de 12 meses con ventas. En dic 2024 ganó Sport B Bottle: ARS 13,9 M.",
+			        "b2d5bfa2958b181c", "Sport B Bottle lidera 7 de 12 meses con ventas. En dic 2024 ganó Sport B Bottle: ARS 5,7 M.",
+			        "79ac41b90390ada7", "Sport B Bottle lidera 7 de 12 meses con ventas. En dic 2024 ganó Sport B Bottle: ARS 3,0 M.",
+			        "69f2920a8ca8222d", "Sport B Bottle lidera 7 de 12 meses con ventas. En dic 2024 ganó Sport B Bottle: ARS 2,8 M.",
+			        "ec13f644bdc817df", "Sport B Bottle lidera 9 de 12 meses con ventas. En dic 2024 ganó Sport B Bottle: ARS 2,3 M.",
+			        "06565fbb18673126", "Classic A Bottle lidera 6 de 12 meses con ventas. En dic 2024 ganó Sport B Bottle: ARS 8,4 M.",
+			        "834b14ba4387c90c", "Classic A Bottle lidera 6 de 12 meses con ventas. En dic 2024 ganó Sport B Bottle: ARS 3,9 M.",
+			        "ef541fc6e8544833", "Classic A Bottle lidera 6 de 12 meses con ventas. En dic 2024 ganó Sport B Bottle: ARS 1,7 M.",
+			        "647dd13ec1c01401", "Classic A Bottle lidera 7 de 12 meses con ventas. En dic 2024 ganó Sport B Bottle: ARS 1,7 M.",
+			        "5cf867739610ea06", "Classic A Bottle lidera 6 de 12 meses con ventas. En dic 2024 ganó Sport B Bottle: ARS 1,2 M.",
+			        "fc20b035a75ded4c", "Classic A Bottle lidera 6 de 12 meses con ventas. En dic 2024 ganó Sport B Bottle: ARS 5,4 M.",
+			        "b62f48ce748ed208", "Sport B Bottle lidera 7 de 12 meses con ventas. En dic 2024 ganó Sport B Bottle: ARS 1,9 M.",
+			        "3ca701bc960eb070", "Sport B Bottle lidera 7 de 12 meses con ventas. En dic 2024 ganó Sport B Bottle: ARS 1,4 M.",
+			        "77ee1c5ba08ba9b8", "Sport B Bottle lidera 8 de 12 meses con ventas. En dic 2024 ganó Sport B Bottle: ARS 1,1 M.",
+			        "f9dcbfc0ce2ee5de", "Sport B Bottle lidera 8 de 12 meses con ventas. En dic 2024 ganó Sport B Bottle: ARS 1,1 M.",
+			        "35cfca6baf4378e7", "Sport B Bottle lidera 5 de 9 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 6,9 M.",
+			        "8d9e48221afd11fb", "Sport B Bottle lidera 7 de 9 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 2,5 M.",
+			        "34d7a8f4f50a9abb", "Sport B Bottle lidera 6 de 9 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 2,0 M.",
+			        "eb92fe42645b4251", "Sport B Bottle lidera 5 de 9 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 1,4 M.",
+			        "64411059169db9f5", "Classic A Bottle lidera 5 de 9 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 1,2 M.",
+			        "5877409be6e45867", "Classic A Bottle lidera 5 de 9 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 4,7 M.",
+			        "eb7fa6ec965bf483", "Classic A Bottle lidera 5 de 9 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 1,7 M.",
+			        "08c560e5537bc4fb", "Classic A Bottle lidera 5 de 9 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 1,4 M.",
+			        "5ab0ef4d4b8b8f02", "Sport B Bottle lidera 6 de 9 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 0,9 M.",
+			        "40313e92c1de4a4d", "Sport B Bottle lidera 5 de 9 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 0,7 M.",
+			        "4aa629c48a378e01", "Sport B Bottle lidera 6 de 9 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 2,6 M.",
+			        "eee104c2f27e776d", "Sport B Bottle lidera 7 de 9 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 0,8 M.",
+			        "5e77c489e228bd47", "Sport B Bottle lidera 6 de 9 meses con ventas. En sep 2025 ganó Sport B Bottle: ARS 0,9 M.",
+			        "c676ff22e7baa840", "Classic A Bottle lidera 6 de 9 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 0,4 M.",
+			        "c0f824ad30c766b6", "Sport B Bottle lidera 5 de 9 meses con ventas. En sep 2025 ganó Classic A Bottle: ARS 0,5 M.",
+			        BLANK ()
+			    ),
+			    BLANK ()
+			)
+		isHidden
+		displayFolder: Presentacion
+		lineageTag: baa2d0e8-b363-56f8-9311-429db6de5250
+
+	/// Texto comercial precalculado en Python; solo selección por contexto, sin KPIs en DAX.
+	measure 'Relato satisfaccion' =
+			IF (
+			    HASONEVALUE ( kpi_contexts[context_id] ) && COUNTROWS ( kpi_contexts ) = 1,
+			    SWITCH (
+			        SELECTEDVALUE ( kpi_contexts[context_id] ),
+			        "43d77e5c79ab8ccd", "Promotores: 46,3%; detractores: 16,3%. El saldo es 30,0 puntos, sobre 3.083 respuestas.",
+			        "984e24ce5bf8a181", "Promotores: 46,3%; detractores: 16,3%. El saldo es 30,0 puntos, sobre 3.083 respuestas.",
+			        "4239a0114c36d6bc", "Promotores: 46,3%; detractores: 16,3%. El saldo es 30,0 puntos, sobre 3.083 respuestas.",
+			        "8cc993e63ec52daa", "Promotores: 46,3%; detractores: 16,3%. El saldo es 30,0 puntos, sobre 3.083 respuestas.",
+			        "0bb1c701825b97f7", "Promotores: 46,3%; detractores: 16,3%. El saldo es 30,0 puntos, sobre 3.083 respuestas.",
+			        "5412d21e40c3c311", "Promotores: 42,9%; detractores: 18,9%. El saldo es 24,0 puntos, sobre 1.991 respuestas.",
+			        "589c1e6d81dc3ef7", "Promotores: 42,9%; detractores: 18,9%. El saldo es 24,0 puntos, sobre 1.991 respuestas.",
+			        "1a8fc6446173bda1", "Promotores: 42,9%; detractores: 18,9%. El saldo es 24,0 puntos, sobre 1.991 respuestas.",
+			        "f29fce21a2e215c0", "Promotores: 42,9%; detractores: 18,9%. El saldo es 24,0 puntos, sobre 1.991 respuestas.",
+			        "0c6753284a63ab05", "Promotores: 42,9%; detractores: 18,9%. El saldo es 24,0 puntos, sobre 1.991 respuestas.",
+			        "857c08979e1971f9", "Promotores: 52,6%; detractores: 11,6%. El saldo es 40,9 puntos, sobre 1.092 respuestas.",
+			        "15fd793964a6905e", "Promotores: 52,6%; detractores: 11,6%. El saldo es 40,9 puntos, sobre 1.092 respuestas.",
+			        "41027948aa7699a0", "Promotores: 52,6%; detractores: 11,6%. El saldo es 40,9 puntos, sobre 1.092 respuestas.",
+			        "6fdef8376236eb5f", "Promotores: 52,6%; detractores: 11,6%. El saldo es 40,9 puntos, sobre 1.092 respuestas.",
+			        "b5a8899bc877c32a", "Promotores: 52,6%; detractores: 11,6%. El saldo es 40,9 puntos, sobre 1.092 respuestas.",
+			        "c5a765e075b7ac60", "Promotores: 44,6%; detractores: 18,0%. El saldo es 26,6 puntos, sobre 1.659 respuestas.",
+			        "b2d5bfa2958b181c", "Promotores: 44,6%; detractores: 18,0%. El saldo es 26,6 puntos, sobre 1.659 respuestas.",
+			        "79ac41b90390ada7", "Promotores: 44,6%; detractores: 18,0%. El saldo es 26,6 puntos, sobre 1.659 respuestas.",
+			        "69f2920a8ca8222d", "Promotores: 44,6%; detractores: 18,0%. El saldo es 26,6 puntos, sobre 1.659 respuestas.",
+			        "ec13f644bdc817df", "Promotores: 44,6%; detractores: 18,0%. El saldo es 26,6 puntos, sobre 1.659 respuestas.",
+			        "06565fbb18673126", "Promotores: 40,0%; detractores: 21,5%. El saldo es 18,5 puntos, sobre 1.028 respuestas.",
+			        "834b14ba4387c90c", "Promotores: 40,0%; detractores: 21,5%. El saldo es 18,5 puntos, sobre 1.028 respuestas.",
+			        "ef541fc6e8544833", "Promotores: 40,0%; detractores: 21,5%. El saldo es 18,5 puntos, sobre 1.028 respuestas.",
+			        "647dd13ec1c01401", "Promotores: 40,0%; detractores: 21,5%. El saldo es 18,5 puntos, sobre 1.028 respuestas.",
+			        "5cf867739610ea06", "Promotores: 40,0%; detractores: 21,5%. El saldo es 18,5 puntos, sobre 1.028 respuestas.",
+			        "fc20b035a75ded4c", "Promotores: 52,1%; detractores: 12,2%. El saldo es 39,9 puntos, sobre 631 respuestas.",
+			        "b62f48ce748ed208", "Promotores: 52,1%; detractores: 12,2%. El saldo es 39,9 puntos, sobre 631 respuestas.",
+			        "3ca701bc960eb070", "Promotores: 52,1%; detractores: 12,2%. El saldo es 39,9 puntos, sobre 631 respuestas.",
+			        "77ee1c5ba08ba9b8", "Promotores: 52,1%; detractores: 12,2%. El saldo es 39,9 puntos, sobre 631 respuestas.",
+			        "f9dcbfc0ce2ee5de", "Promotores: 52,1%; detractores: 12,2%. El saldo es 39,9 puntos, sobre 631 respuestas.",
+			        "35cfca6baf4378e7", "Promotores: 48,3%; detractores: 14,4%. El saldo es 33,9 puntos, sobre 1.424 respuestas.",
+			        "8d9e48221afd11fb", "Promotores: 48,3%; detractores: 14,4%. El saldo es 33,9 puntos, sobre 1.424 respuestas.",
+			        "34d7a8f4f50a9abb", "Promotores: 48,3%; detractores: 14,4%. El saldo es 33,9 puntos, sobre 1.424 respuestas.",
+			        "eb92fe42645b4251", "Promotores: 48,3%; detractores: 14,4%. El saldo es 33,9 puntos, sobre 1.424 respuestas.",
+			        "64411059169db9f5", "Promotores: 48,3%; detractores: 14,4%. El saldo es 33,9 puntos, sobre 1.424 respuestas.",
+			        "5877409be6e45867", "Promotores: 46,0%; detractores: 16,1%. El saldo es 29,9 puntos, sobre 963 respuestas.",
+			        "eb7fa6ec965bf483", "Promotores: 46,0%; detractores: 16,1%. El saldo es 29,9 puntos, sobre 963 respuestas.",
+			        "08c560e5537bc4fb", "Promotores: 46,0%; detractores: 16,1%. El saldo es 29,9 puntos, sobre 963 respuestas.",
+			        "5ab0ef4d4b8b8f02", "Promotores: 46,0%; detractores: 16,1%. El saldo es 29,9 puntos, sobre 963 respuestas.",
+			        "40313e92c1de4a4d", "Promotores: 46,0%; detractores: 16,1%. El saldo es 29,9 puntos, sobre 963 respuestas.",
+			        "4aa629c48a378e01", "Promotores: 53,1%; detractores: 10,8%. El saldo es 42,3 puntos, sobre 461 respuestas.",
+			        "eee104c2f27e776d", "Promotores: 53,1%; detractores: 10,8%. El saldo es 42,3 puntos, sobre 461 respuestas.",
+			        "5e77c489e228bd47", "Promotores: 53,1%; detractores: 10,8%. El saldo es 42,3 puntos, sobre 461 respuestas.",
+			        "c676ff22e7baa840", "Promotores: 53,1%; detractores: 10,8%. El saldo es 42,3 puntos, sobre 461 respuestas.",
+			        "c0f824ad30c766b6", "Promotores: 53,1%; detractores: 10,8%. El saldo es 42,3 puntos, sobre 461 respuestas.",
+			        BLANK ()
+			    ),
+			    BLANK ()
+			)
+		isHidden
+		displayFolder: Presentacion
+		lineageTag: 7cd7a56c-c893-5a7f-b317-75e8eaf57af5
+
+	/// Texto comercial precalculado en Python; solo selección por contexto, sin KPIs en DAX.
+	measure 'Relato tendencia NPS' =
+			IF (
+			    HASONEVALUE ( kpi_contexts[context_id] ) && COUNTROWS ( kpi_contexts ) = 1,
+			    SWITCH (
+			        SELECTEDVALUE ( kpi_contexts[context_id] ),
+			        "43d77e5c79ab8ccd", "De ene 2024 a sep 2025, el NPS pasó de 37,6 a 27,1 (-10,6 puntos). El último mes reúne 133 respuestas.",
+			        "984e24ce5bf8a181", "De ene 2024 a sep 2025, el NPS pasó de 37,6 a 27,1 (-10,6 puntos). El último mes reúne 133 respuestas.",
+			        "4239a0114c36d6bc", "De ene 2024 a sep 2025, el NPS pasó de 37,6 a 27,1 (-10,6 puntos). El último mes reúne 133 respuestas.",
+			        "8cc993e63ec52daa", "De ene 2024 a sep 2025, el NPS pasó de 37,6 a 27,1 (-10,6 puntos). El último mes reúne 133 respuestas.",
+			        "0bb1c701825b97f7", "De ene 2024 a sep 2025, el NPS pasó de 37,6 a 27,1 (-10,6 puntos). El último mes reúne 133 respuestas.",
+			        "5412d21e40c3c311", "De ene 2024 a sep 2025, el NPS pasó de 27,3 a 25,0 (-2,3 puntos). El último mes reúne 104 respuestas.",
+			        "589c1e6d81dc3ef7", "De ene 2024 a sep 2025, el NPS pasó de 27,3 a 25,0 (-2,3 puntos). El último mes reúne 104 respuestas.",
+			        "1a8fc6446173bda1", "De ene 2024 a sep 2025, el NPS pasó de 27,3 a 25,0 (-2,3 puntos). El último mes reúne 104 respuestas.",
+			        "f29fce21a2e215c0", "De ene 2024 a sep 2025, el NPS pasó de 27,3 a 25,0 (-2,3 puntos). El último mes reúne 104 respuestas.",
+			        "0c6753284a63ab05", "De ene 2024 a sep 2025, el NPS pasó de 27,3 a 25,0 (-2,3 puntos). El último mes reúne 104 respuestas.",
+			        "857c08979e1971f9", "De ene 2024 a sep 2025, el NPS pasó de 48,8 a 34,5 (-14,3 puntos). El último mes reúne 29 respuestas.",
+			        "15fd793964a6905e", "De ene 2024 a sep 2025, el NPS pasó de 48,8 a 34,5 (-14,3 puntos). El último mes reúne 29 respuestas.",
+			        "41027948aa7699a0", "De ene 2024 a sep 2025, el NPS pasó de 48,8 a 34,5 (-14,3 puntos). El último mes reúne 29 respuestas.",
+			        "6fdef8376236eb5f", "De ene 2024 a sep 2025, el NPS pasó de 48,8 a 34,5 (-14,3 puntos). El último mes reúne 29 respuestas.",
+			        "b5a8899bc877c32a", "De ene 2024 a sep 2025, el NPS pasó de 48,8 a 34,5 (-14,3 puntos). El último mes reúne 29 respuestas.",
+			        "c5a765e075b7ac60", "De ene 2024 a dic 2024, el NPS pasó de 37,6 a 30,4 (-7,2 puntos). El último mes reúne 217 respuestas.",
+			        "b2d5bfa2958b181c", "De ene 2024 a dic 2024, el NPS pasó de 37,6 a 30,4 (-7,2 puntos). El último mes reúne 217 respuestas.",
+			        "79ac41b90390ada7", "De ene 2024 a dic 2024, el NPS pasó de 37,6 a 30,4 (-7,2 puntos). El último mes reúne 217 respuestas.",
+			        "69f2920a8ca8222d", "De ene 2024 a dic 2024, el NPS pasó de 37,6 a 30,4 (-7,2 puntos). El último mes reúne 217 respuestas.",
+			        "ec13f644bdc817df", "De ene 2024 a dic 2024, el NPS pasó de 37,6 a 30,4 (-7,2 puntos). El último mes reúne 217 respuestas.",
+			        "06565fbb18673126", "De ene 2024 a dic 2024, el NPS pasó de 27,3 a 20,1 (-7,1 puntos). El último mes reúne 139 respuestas.",
+			        "834b14ba4387c90c", "De ene 2024 a dic 2024, el NPS pasó de 27,3 a 20,1 (-7,1 puntos). El último mes reúne 139 respuestas.",
+			        "ef541fc6e8544833", "De ene 2024 a dic 2024, el NPS pasó de 27,3 a 20,1 (-7,1 puntos). El último mes reúne 139 respuestas.",
+			        "647dd13ec1c01401", "De ene 2024 a dic 2024, el NPS pasó de 27,3 a 20,1 (-7,1 puntos). El último mes reúne 139 respuestas.",
+			        "5cf867739610ea06", "De ene 2024 a dic 2024, el NPS pasó de 27,3 a 20,1 (-7,1 puntos). El último mes reúne 139 respuestas.",
+			        "fc20b035a75ded4c", "De ene 2024 a dic 2024, el NPS pasó de 48,8 a 48,7 (-0,1 puntos). El último mes reúne 78 respuestas.",
+			        "b62f48ce748ed208", "De ene 2024 a dic 2024, el NPS pasó de 48,8 a 48,7 (-0,1 puntos). El último mes reúne 78 respuestas.",
+			        "3ca701bc960eb070", "De ene 2024 a dic 2024, el NPS pasó de 48,8 a 48,7 (-0,1 puntos). El último mes reúne 78 respuestas.",
+			        "77ee1c5ba08ba9b8", "De ene 2024 a dic 2024, el NPS pasó de 48,8 a 48,7 (-0,1 puntos). El último mes reúne 78 respuestas.",
+			        "f9dcbfc0ce2ee5de", "De ene 2024 a dic 2024, el NPS pasó de 48,8 a 48,7 (-0,1 puntos). El último mes reúne 78 respuestas.",
+			        "35cfca6baf4378e7", "De ene 2025 a sep 2025, el NPS pasó de 31,9 a 27,1 (-4,9 puntos). El último mes reúne 133 respuestas.",
+			        "8d9e48221afd11fb", "De ene 2025 a sep 2025, el NPS pasó de 31,9 a 27,1 (-4,9 puntos). El último mes reúne 133 respuestas.",
+			        "34d7a8f4f50a9abb", "De ene 2025 a sep 2025, el NPS pasó de 31,9 a 27,1 (-4,9 puntos). El último mes reúne 133 respuestas.",
+			        "eb92fe42645b4251", "De ene 2025 a sep 2025, el NPS pasó de 31,9 a 27,1 (-4,9 puntos). El último mes reúne 133 respuestas.",
+			        "64411059169db9f5", "De ene 2025 a sep 2025, el NPS pasó de 31,9 a 27,1 (-4,9 puntos). El último mes reúne 133 respuestas.",
+			        "5877409be6e45867", "De ene 2025 a sep 2025, el NPS pasó de 27,9 a 25,0 (-2,9 puntos). El último mes reúne 104 respuestas.",
+			        "eb7fa6ec965bf483", "De ene 2025 a sep 2025, el NPS pasó de 27,9 a 25,0 (-2,9 puntos). El último mes reúne 104 respuestas.",
+			        "08c560e5537bc4fb", "De ene 2025 a sep 2025, el NPS pasó de 27,9 a 25,0 (-2,9 puntos). El último mes reúne 104 respuestas.",
+			        "5ab0ef4d4b8b8f02", "De ene 2025 a sep 2025, el NPS pasó de 27,9 a 25,0 (-2,9 puntos). El último mes reúne 104 respuestas.",
+			        "40313e92c1de4a4d", "De ene 2025 a sep 2025, el NPS pasó de 27,9 a 25,0 (-2,9 puntos). El último mes reúne 104 respuestas.",
+			        "4aa629c48a378e01", "De ene 2025 a sep 2025, el NPS pasó de 41,8 a 34,5 (-7,3 puntos). El último mes reúne 29 respuestas.",
+			        "eee104c2f27e776d", "De ene 2025 a sep 2025, el NPS pasó de 41,8 a 34,5 (-7,3 puntos). El último mes reúne 29 respuestas.",
+			        "5e77c489e228bd47", "De ene 2025 a sep 2025, el NPS pasó de 41,8 a 34,5 (-7,3 puntos). El último mes reúne 29 respuestas.",
+			        "c676ff22e7baa840", "De ene 2025 a sep 2025, el NPS pasó de 41,8 a 34,5 (-7,3 puntos). El último mes reúne 29 respuestas.",
+			        "c0f824ad30c766b6", "De ene 2025 a sep 2025, el NPS pasó de 41,8 a 34,5 (-7,3 puntos). El último mes reúne 29 respuestas.",
+			        BLANK ()
+			    ),
+			    BLANK ()
+			)
+		isHidden
+		displayFolder: Presentacion
+		lineageTag: 4e0ba5c8-bb2a-5d77-9213-3b270b527594
+
+	partition kpi_contexts = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
+				    Rows = Dataset{[Name = "kpi_contexts", Kind = "Table"]}[Data],
+				    Selected = Table.SelectColumns(Rows, {"context_id", "orden", "label", "periodo", "canal", "provincia", "start_date", "end_date", "top_n"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"context_id", type text}, {"orden", Int64.Type}, {"label", type text}, {"periodo", type text}, {"canal", type text}, {"provincia", type text}, {"start_date", type date}, {"end_date", type date}, {"top_n", Int64.Type}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

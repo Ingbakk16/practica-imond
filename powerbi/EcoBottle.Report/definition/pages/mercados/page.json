@@ -1,0 +1,366 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+  "name": "mercados",
+  "displayName": "02 · Provincias",
+  "displayOption": "FitToPage",
+  "width": 1440,
+  "height": 900,
+  "visualInteractions": [
+    {
+      "source": "mercados_ventas",
+      "target": "mercados_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ventas",
+      "target": "mercados_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ventas",
+      "target": "mercados_pie",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ventas",
+      "target": "mercados_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ventas",
+      "target": "mercados_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ventas",
+      "target": "mercados_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ventas",
+      "target": "mercados_pedidos",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ventas",
+      "target": "mercados_compradores",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ventas",
+      "target": "mercados_ticket",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ventas",
+      "target": "mercados_provincias",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ventas",
+      "target": "mercados_ticket_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_pedidos",
+      "target": "mercados_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_pedidos",
+      "target": "mercados_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_pedidos",
+      "target": "mercados_pie",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_pedidos",
+      "target": "mercados_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_pedidos",
+      "target": "mercados_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_pedidos",
+      "target": "mercados_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_pedidos",
+      "target": "mercados_ventas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_pedidos",
+      "target": "mercados_compradores",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_pedidos",
+      "target": "mercados_ticket",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_pedidos",
+      "target": "mercados_provincias",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_pedidos",
+      "target": "mercados_ticket_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_compradores",
+      "target": "mercados_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_compradores",
+      "target": "mercados_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_compradores",
+      "target": "mercados_pie",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_compradores",
+      "target": "mercados_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_compradores",
+      "target": "mercados_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_compradores",
+      "target": "mercados_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_compradores",
+      "target": "mercados_ventas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_compradores",
+      "target": "mercados_pedidos",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_compradores",
+      "target": "mercados_ticket",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_compradores",
+      "target": "mercados_provincias",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_compradores",
+      "target": "mercados_ticket_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ticket",
+      "target": "mercados_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ticket",
+      "target": "mercados_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ticket",
+      "target": "mercados_pie",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ticket",
+      "target": "mercados_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ticket",
+      "target": "mercados_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ticket",
+      "target": "mercados_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ticket",
+      "target": "mercados_ventas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ticket",
+      "target": "mercados_pedidos",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ticket",
+      "target": "mercados_compradores",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ticket",
+      "target": "mercados_provincias",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ticket",
+      "target": "mercados_ticket_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_provincias",
+      "target": "mercados_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_provincias",
+      "target": "mercados_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_provincias",
+      "target": "mercados_pie",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_provincias",
+      "target": "mercados_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_provincias",
+      "target": "mercados_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_provincias",
+      "target": "mercados_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_provincias",
+      "target": "mercados_ventas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_provincias",
+      "target": "mercados_pedidos",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_provincias",
+      "target": "mercados_compradores",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_provincias",
+      "target": "mercados_ticket",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_provincias",
+      "target": "mercados_ticket_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ticket_mes",
+      "target": "mercados_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ticket_mes",
+      "target": "mercados_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ticket_mes",
+      "target": "mercados_pie",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ticket_mes",
+      "target": "mercados_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ticket_mes",
+      "target": "mercados_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ticket_mes",
+      "target": "mercados_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ticket_mes",
+      "target": "mercados_ventas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ticket_mes",
+      "target": "mercados_pedidos",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ticket_mes",
+      "target": "mercados_compradores",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ticket_mes",
+      "target": "mercados_ticket",
+      "type": "NoFilter"
+    },
+    {
+      "source": "mercados_ticket_mes",
+      "target": "mercados_provincias",
+      "type": "NoFilter"
+    }
+  ],
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F3F6F3'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

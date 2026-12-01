@@ -1,0 +1,83 @@
+/// Warehouse estrella. Detalle trazable; ver DICCIONARIO_DATOS.md.
+table fact_web_session
+	lineageTag: dbb4e250-d61a-5e73-9efd-bab53e82804b
+
+	/// PK; ID original de sesión, no identificador de persona anónima.
+	column session_id
+		dataType: int64
+		lineageTag: a802c8da-06d4-5b61-82db-48083900c2cb
+		summarizeBy: none
+		sourceColumn: session_id
+		formatString: #,##0
+
+	/// FK → dim_date.date_key; día de inicio de sesión.
+	column date_key
+		dataType: int64
+		lineageTag: 6068a56f-f7e5-5857-8c74-de7d94fda25c
+		summarizeBy: none
+		sourceColumn: date_key
+		isHidden
+		formatString: #,##0
+
+	/// FK → dim_customer.customer_key; búsqueda por cliente; -1 si el ID original es nulo.
+	column customer_key
+		dataType: int64
+		lineageTag: 4593ee32-e15a-53e7-a807-203019c165d7
+		summarizeBy: none
+		sourceColumn: customer_key
+		isHidden
+		formatString: #,##0
+
+	/// Fecha/hora original de inicio.
+	column started_at
+		dataType: dateTime
+		lineageTag: 6585d6d0-ee70-5fca-89bd-aaf4b8f1e4c0
+		summarizeBy: none
+		sourceColumn: started_at
+		formatString: yyyy-MM-dd HH:mm:ss
+
+	/// Fecha/hora original de cierre; ausencia de cierre se conserva.
+	column ended_at
+		dataType: dateTime
+		lineageTag: 228b19ad-658f-5dfb-b6b3-de7defa66b53
+		summarizeBy: none
+		sourceColumn: ended_at
+		formatString: yyyy-MM-dd HH:mm:ss
+
+	/// Fuente de adquisición/tráfico original; no equivale a channel_key comercial; sin enumeración en DDL.
+	column source
+		dataType: string
+		lineageTag: 67054909-5d11-5078-b69b-4f5b783c2c08
+		summarizeBy: none
+		sourceColumn: source
+
+	/// Dispositivo original; sin enumeración en DDL.
+	column device
+		dataType: string
+		lineageTag: 66202edb-9d8e-551c-b29e-075b321e0994
+		summarizeBy: none
+		sourceColumn: device
+
+	/// Segundos entre inicio y cierre; NULL sin cierre; CHECK de valor no negativo cuando existe.
+	column duration_seconds
+		dataType: int64
+		lineageTag: 9789ac7f-cdc0-59b6-8ea6-e0429e3cbe0e
+		summarizeBy: none
+		sourceColumn: duration_seconds
+		formatString: #,##0
+
+	partition fact_web_session = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
+				    Rows = Dataset{[Name = "fact_web_session", Kind = "Table"]}[Data],
+				    Historical = Table.SelectRows(Rows, each [date_key] >= 20240101 and [date_key] <= 20250930),
+				    Selected = Table.SelectColumns(Historical, {"session_id", "date_key", "customer_key", "started_at", "ended_at", "source", "device", "duration_seconds"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"session_id", Int64.Type}, {"date_key", Int64.Type}, {"customer_key", Int64.Type}, {"started_at", type datetime}, {"ended_at", type datetime}, {"source", type text}, {"device", type text}, {"duration_seconds", Int64.Type}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

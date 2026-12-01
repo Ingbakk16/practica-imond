@@ -1,0 +1,26 @@
+model Model
+	culture: es-AR
+	sourceQueryCulture: es-AR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+ref table kpi_contexts
+ref table kpi_sales
+ref table kpi_sessions
+ref table kpi_nps
+ref table kpi_products
+ref table kpi_ranking
+ref table dim_channel
+ref table dim_customer
+ref table dim_date
+ref table dim_product
+ref table dim_province
+ref table dim_store
+ref table fact_sales_order
+ref table fact_sales_order_item
+ref table fact_web_session
+ref table fact_nps_response
+ref table fact_payment
+ref table fact_shipment

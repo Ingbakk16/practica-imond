@@ -1,0 +1,366 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+  "name": "experiencia",
+  "displayName": "04 · Satisfacción",
+  "displayOption": "FitToPage",
+  "width": 1440,
+  "height": 900,
+  "visualInteractions": [
+    {
+      "source": "experiencia_nps",
+      "target": "experiencia_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_nps",
+      "target": "experiencia_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_nps",
+      "target": "experiencia_pie",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_nps",
+      "target": "experiencia_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_nps",
+      "target": "experiencia_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_nps",
+      "target": "experiencia_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_nps",
+      "target": "experiencia_respuestas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_nps",
+      "target": "experiencia_promotores",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_nps",
+      "target": "experiencia_detractores",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_nps",
+      "target": "experiencia_nps_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_nps",
+      "target": "experiencia_respuestas_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_respuestas",
+      "target": "experiencia_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_respuestas",
+      "target": "experiencia_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_respuestas",
+      "target": "experiencia_pie",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_respuestas",
+      "target": "experiencia_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_respuestas",
+      "target": "experiencia_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_respuestas",
+      "target": "experiencia_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_respuestas",
+      "target": "experiencia_nps",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_respuestas",
+      "target": "experiencia_promotores",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_respuestas",
+      "target": "experiencia_detractores",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_respuestas",
+      "target": "experiencia_nps_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_respuestas",
+      "target": "experiencia_respuestas_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_promotores",
+      "target": "experiencia_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_promotores",
+      "target": "experiencia_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_promotores",
+      "target": "experiencia_pie",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_promotores",
+      "target": "experiencia_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_promotores",
+      "target": "experiencia_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_promotores",
+      "target": "experiencia_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_promotores",
+      "target": "experiencia_nps",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_promotores",
+      "target": "experiencia_respuestas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_promotores",
+      "target": "experiencia_detractores",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_promotores",
+      "target": "experiencia_nps_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_promotores",
+      "target": "experiencia_respuestas_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_detractores",
+      "target": "experiencia_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_detractores",
+      "target": "experiencia_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_detractores",
+      "target": "experiencia_pie",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_detractores",
+      "target": "experiencia_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_detractores",
+      "target": "experiencia_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_detractores",
+      "target": "experiencia_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_detractores",
+      "target": "experiencia_nps",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_detractores",
+      "target": "experiencia_respuestas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_detractores",
+      "target": "experiencia_promotores",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_detractores",
+      "target": "experiencia_nps_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_detractores",
+      "target": "experiencia_respuestas_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_nps_mes",
+      "target": "experiencia_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_nps_mes",
+      "target": "experiencia_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_nps_mes",
+      "target": "experiencia_pie",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_nps_mes",
+      "target": "experiencia_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_nps_mes",
+      "target": "experiencia_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_nps_mes",
+      "target": "experiencia_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_nps_mes",
+      "target": "experiencia_nps",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_nps_mes",
+      "target": "experiencia_respuestas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_nps_mes",
+      "target": "experiencia_promotores",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_nps_mes",
+      "target": "experiencia_detractores",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_nps_mes",
+      "target": "experiencia_respuestas_mes",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_respuestas_mes",
+      "target": "experiencia_marca",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_respuestas_mes",
+      "target": "experiencia_titulo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_respuestas_mes",
+      "target": "experiencia_pie",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_respuestas_mes",
+      "target": "experiencia_filtro_periodo",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_respuestas_mes",
+      "target": "experiencia_filtro_canal",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_respuestas_mes",
+      "target": "experiencia_filtro_provincia",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_respuestas_mes",
+      "target": "experiencia_nps",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_respuestas_mes",
+      "target": "experiencia_respuestas",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_respuestas_mes",
+      "target": "experiencia_promotores",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_respuestas_mes",
+      "target": "experiencia_detractores",
+      "type": "NoFilter"
+    },
+    {
+      "source": "experiencia_respuestas_mes",
+      "target": "experiencia_nps_mes",
+      "type": "NoFilter"
+    }
+  ],
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F3F6F3'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

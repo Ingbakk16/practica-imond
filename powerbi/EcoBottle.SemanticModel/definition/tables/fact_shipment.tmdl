@@ -1,0 +1,143 @@
+/// Warehouse estrella. Detalle trazable; ver DICCIONARIO_DATOS.md.
+table fact_shipment
+	lineageTag: 1b9f1d4a-9d80-537c-8fe3-77661a991539
+
+	/// PK; ID original de envío.
+	column shipment_id
+		dataType: int64
+		lineageTag: dc8cc948-36ae-5ae5-afe7-2dddad0a97d5
+		summarizeBy: none
+		sourceColumn: shipment_id
+		formatString: #,##0
+
+	/// FK → fact_sales_order.order_id; pedido original asociado.
+	column order_id
+		dataType: int64
+		lineageTag: 284d26a6-06a4-52b1-b140-84b86ef985dc
+		summarizeBy: none
+		sourceColumn: order_id
+		formatString: #,##0
+
+	/// FK → dim_date.date_key; fecha comercial heredada del pedido.
+	column order_date_key
+		dataType: int64
+		lineageTag: 97980b90-9619-5e33-9a13-8eb2265254bf
+		summarizeBy: none
+		sourceColumn: order_date_key
+		isHidden
+		formatString: #,##0
+
+	/// FK → dim_date.date_key; día de despacho por LEFT JOIN; NULL sin fecha o sin coincidencia en calendario local.
+	column shipped_date_key
+		dataType: int64
+		lineageTag: 53052af4-2864-532f-9293-2097cb8594f7
+		summarizeBy: none
+		sourceColumn: shipped_date_key
+		isHidden
+		formatString: #,##0
+
+	/// FK → dim_date.date_key; día de entrega por LEFT JOIN; NULL sin fecha o sin coincidencia en calendario local.
+	column delivered_date_key
+		dataType: int64
+		lineageTag: 8c12b46f-0ef6-5d9e-abe7-aa5afb9fe7be
+		summarizeBy: none
+		sourceColumn: delivered_date_key
+		isHidden
+		formatString: #,##0
+
+	/// FK → dim_channel.channel_key; heredada del pedido.
+	column channel_key
+		dataType: int64
+		lineageTag: fe38db3b-4b66-5d1d-8f0d-b6059b8c2428
+		summarizeBy: none
+		sourceColumn: channel_key
+		isHidden
+		formatString: #,##0
+
+	/// FK → dim_customer.customer_key; heredada del pedido.
+	column customer_key
+		dataType: int64
+		lineageTag: 05090a01-a520-594a-ba81-afce4ab19b2d
+		summarizeBy: none
+		sourceColumn: customer_key
+		isHidden
+		formatString: #,##0
+
+	/// FK → dim_store.store_key; heredada del pedido, admite -1.
+	column store_key
+		dataType: int64
+		lineageTag: 095b0748-039e-5445-9809-7f7c670fa825
+		summarizeBy: none
+		sourceColumn: store_key
+		isHidden
+		formatString: #,##0
+
+	/// FK → dim_province.province_key; destino según dirección de envío del pedido.
+	column province_key
+		dataType: int64
+		lineageTag: 1dfd9a80-f17b-51b9-9b28-489f2c2d9c01
+		summarizeBy: none
+		sourceColumn: province_key
+		isHidden
+		formatString: #,##0
+
+	/// Transportista original; sin lista cerrada en DDL.
+	column carrier
+		dataType: string
+		lineageTag: b58d1ca0-d721-5bba-b7d5-04e18c221082
+		summarizeBy: none
+		sourceColumn: carrier
+
+	/// Seguimiento original; el DW no impone unicidad.
+	column tracking_number
+		dataType: string
+		lineageTag: 18a723d0-951a-5ddd-ae6d-9a01e2cda42f
+		summarizeBy: none
+		sourceColumn: tracking_number
+
+	/// Estado original: READY, SHIPPED, DELIVERED, CANCELLED; independiente del estado del pedido.
+	column status
+		dataType: string
+		lineageTag: 461b6736-563b-5b3e-b437-68b74f4025ce
+		summarizeBy: none
+		sourceColumn: status
+
+	/// Fecha/hora original de despacho; se conserva ausencia de evento.
+	column shipped_at
+		dataType: dateTime
+		lineageTag: 55a8ba5b-a0ee-5bab-9f73-a41b8e509835
+		summarizeBy: none
+		sourceColumn: shipped_at
+		formatString: yyyy-MM-dd HH:mm:ss
+
+	/// Fecha/hora original de entrega; se conserva ausencia de evento.
+	column delivered_at
+		dataType: dateTime
+		lineageTag: 086396d0-3e78-5ccc-8136-1141a393c58e
+		summarizeBy: none
+		sourceColumn: delivered_at
+		formatString: yyyy-MM-dd HH:mm:ss
+
+	/// Segundos entre despacho y entrega; NULL si falta cualquiera; no mide desde pedido ni se fuerza a positivo.
+	column delivery_seconds
+		dataType: int64
+		lineageTag: 96af707f-7046-5791-98fc-c7151caecddf
+		summarizeBy: none
+		sourceColumn: delivery_seconds
+		formatString: #,##0
+
+	partition fact_shipment = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
+				    Rows = Dataset{[Name = "fact_shipment", Kind = "Table"]}[Data],
+				    Historical = Table.SelectRows(Rows, each [order_date_key] >= 20240101 and [order_date_key] <= 20250930),
+				    Selected = Table.SelectColumns(Historical, {"shipment_id", "order_id", "order_date_key", "shipped_date_key", "delivered_date_key", "channel_key", "customer_key", "store_key", "province_key", "carrier", "tracking_number", "status", "shipped_at", "delivered_at", "delivery_seconds"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"shipment_id", Int64.Type}, {"order_id", Int64.Type}, {"order_date_key", Int64.Type}, {"shipped_date_key", Int64.Type}, {"delivered_date_key", Int64.Type}, {"channel_key", Int64.Type}, {"customer_key", Int64.Type}, {"store_key", Int64.Type}, {"province_key", Int64.Type}, {"carrier", type text}, {"tracking_number", type text}, {"status", type text}, {"shipped_at", type datetime}, {"delivered_at", type datetime}, {"delivery_seconds", Int64.Type}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

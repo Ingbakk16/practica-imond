@@ -1,0 +1,60 @@
+EVALUATE
+CALCULATETABLE (
+    ROW (
+        "Ventas ARS", [Mostrar ventas ARS],
+        "Ticket ARS", [Mostrar ticket ARS],
+        "Pedidos", [Mostrar pedidos],
+        "Compradores", [Mostrar compradores],
+        "Activos", CALCULATE ( [Mostrar activos], kpi_sessions[level] = "total" ),
+        "NPS", CALCULATE ( [Mostrar NPS], kpi_nps[level] = "total" )
+    ),
+    TREATAS ( { "43d77e5c79ab8ccd" }, kpi_contexts[context_id] ),
+    kpi_sales[level] = "total"
+)
+
+EVALUATE
+ROW (
+    "Sin contexto debe ser BLANK", [Mostrar ventas ARS],
+    "Niveles mezclados debe ser BLANK",
+        CALCULATE (
+            [Mostrar ventas ARS],
+            TREATAS ( { "43d77e5c79ab8ccd" }, kpi_contexts[context_id] )
+        ),
+    "Sin filas debe ser BLANK",
+        CALCULATE (
+            [Mostrar ventas ARS],
+            TREATAS ( { "43d77e5c79ab8ccd" }, kpi_contexts[context_id] ),
+            kpi_sales[level] = "inexistente"
+        ),
+    "Ranking conserva 42 filas",
+        CALCULATE (
+            COUNTROWS ( kpi_ranking ),
+            TREATAS ( { "43d77e5c79ab8ccd" }, kpi_contexts[context_id] ),
+            dim_product[product_id] = 1
+        )
+)
+
+EVALUATE
+CALCULATETABLE (
+    SUMMARIZECOLUMNS (
+        kpi_ranking[month_start],
+        kpi_ranking[posicion],
+        kpi_ranking[producto],
+        "Color", [Color producto ranking]
+    ),
+    TREATAS ( { "43d77e5c79ab8ccd" }, kpi_contexts[context_id] ),
+    dim_product[product_id] = 1
+)
+ORDER BY kpi_ranking[month_start] DESC, kpi_ranking[posicion] ASC
+
+EVALUATE
+SUMMARIZECOLUMNS (
+    kpi_contexts[context_id],
+    kpi_sales[level],
+    kpi_sales[month_start],
+    kpi_sales[province],
+    "ventas_ars", [Mostrar ventas ARS],
+    "ticket_promedio_ars", [Mostrar ticket ARS],
+    "pedidos", [Mostrar pedidos],
+    "clientes_compradores", [Mostrar compradores]
+)

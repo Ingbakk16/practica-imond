@@ -1,0 +1,72 @@
+/// Warehouse estrella. Detalle trazable; ver DICCIONARIO_DATOS.md.
+table dim_customer
+	lineageTag: 09991485-36fe-5680-bd14-d0fbcef6a5f8
+
+	/// PK; numeración local por customer_id, ID en cloud; positivo para reales, -1 desconocido.
+	column customer_key
+		dataType: int64
+		lineageTag: 72f0a074-0a52-59e2-90c7-03222b9373f9
+		summarizeBy: none
+		sourceColumn: customer_key
+		isHidden
+		isKey
+		formatString: #,##0
+
+	/// ID original único; directo para reales, NULL en desconocido.
+	column customer_id
+		dataType: int64
+		lineageTag: 4d9a8fa0-a0e3-5706-b16f-e99638bc268f
+		summarizeBy: none
+		sourceColumn: customer_id
+		formatString: #,##0
+
+	/// Email único exacto y no vacío; directo para reales, NULL en desconocido.
+	column email
+		dataType: string
+		lineageTag: ed47d6b5-7ad0-5428-a92c-ae072d879fae
+		summarizeBy: none
+		sourceColumn: email
+
+	/// Nombre original; literal Desconocido en la fila -1.
+	column first_name
+		dataType: string
+		lineageTag: 3bfe0807-d506-53be-afac-7e4a8b84bbbb
+		summarizeBy: none
+		sourceColumn: first_name
+
+	/// Apellido original; NULL en desconocido.
+	column last_name
+		dataType: string
+		lineageTag: 314c7d0b-c914-54af-9517-b60cd52cd387
+		summarizeBy: none
+		sourceColumn: last_name
+
+	/// Estado original: A activo, I inactivo; NULL en desconocido. No filtra hechos.
+	column status
+		dataType: string
+		lineageTag: 86d6af20-1aa5-5e14-8cf2-1c685cc84ea3
+		summarizeBy: none
+		sourceColumn: status
+
+	/// Fecha/hora de alta original; NULL en desconocido; no es fecha de compra o sesión.
+	column created_at
+		dataType: dateTime
+		lineageTag: b7c1e50a-86a4-5180-9b06-4c032209af4f
+		summarizeBy: none
+		sourceColumn: created_at
+		formatString: yyyy-MM-dd HH:mm:ss
+
+	partition dim_customer = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
+				    Rows = Dataset{[Name = "dim_customer", Kind = "Table"]}[Data],
+				    Selected = Table.SelectColumns(Rows, {"customer_key", "customer_id", "email", "first_name", "last_name", "status", "created_at"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"customer_key", Int64.Type}, {"customer_id", Int64.Type}, {"email", type text}, {"first_name", type text}, {"last_name", type text}, {"status", type text}, {"created_at", type datetime}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

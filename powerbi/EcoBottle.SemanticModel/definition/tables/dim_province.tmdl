@@ -1,0 +1,50 @@
+/// Warehouse estrella. Detalle trazable; ver DICCIONARIO_DATOS.md.
+table dim_province
+	lineageTag: c4ea3d13-6484-5a0d-9583-bb24ecaecfbf
+
+	/// PK; numeración local por province_id; en cloud, ID de origen.
+	column province_key
+		dataType: int64
+		lineageTag: 1dc3c5aa-e901-5b6d-9a53-e199899605b4
+		summarizeBy: none
+		sourceColumn: province_key
+		isHidden
+		isKey
+		formatString: #,##0
+
+	/// ID original único de provincia; directo.
+	column province_id
+		dataType: int64
+		lineageTag: 8c5b2b53-b771-537d-8680-bb6b03f300c4
+		summarizeBy: none
+		sourceColumn: province_id
+		formatString: #,##0
+
+	/// Código original único de provincia; no se transforma a otro estándar geográfico.
+	column code
+		dataType: string
+		lineageTag: 164eef03-b225-5752-8842-23e27ef930fc
+		summarizeBy: none
+		sourceColumn: code
+
+	/// Nombre original de provincia.
+	column name
+		dataType: string
+		lineageTag: dfdf6602-e6e3-54ef-b29e-695b5063c738
+		summarizeBy: none
+		sourceColumn: name
+
+	partition dim_province = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
+				    Rows = Dataset{[Name = "dim_province", Kind = "Table"]}[Data],
+				    Selected = Table.SelectColumns(Rows, {"province_key", "province_id", "code", "name"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"province_key", Int64.Type}, {"province_id", Int64.Type}, {"code", type text}, {"name", type text}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

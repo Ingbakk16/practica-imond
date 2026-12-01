@@ -1,0 +1,129 @@
+/// Warehouse estrella. Detalle trazable; ver DICCIONARIO_DATOS.md.
+table fact_sales_order
+	lineageTag: 2ad03fad-59d9-5c4f-8c96-fae5fe9ddfa3
+
+	/// PK; ID original del pedido.
+	column order_id
+		dataType: int64
+		lineageTag: ad88e9bd-e626-5e13-be9b-61ad2a33ce6c
+		summarizeBy: none
+		sourceColumn: order_id
+		formatString: #,##0
+
+	/// FK → dim_date.date_key; día de order_date.
+	column date_key
+		dataType: int64
+		lineageTag: f72a4bcc-798e-59d9-b54f-cc5f3d0628b7
+		summarizeBy: none
+		sourceColumn: date_key
+		isHidden
+		formatString: #,##0
+
+	/// FK → dim_channel.channel_key; búsqueda por sales_order.channel_id.
+	column channel_key
+		dataType: int64
+		lineageTag: 2c8179b6-621b-54a3-a5c7-31454caadad5
+		summarizeBy: none
+		sourceColumn: channel_key
+		isHidden
+		formatString: #,##0
+
+	/// FK → dim_customer.customer_key; búsqueda por sales_order.customer_id, cliente real requerido.
+	column customer_key
+		dataType: int64
+		lineageTag: c0773f91-4467-5667-b6aa-2ee10fc2bd49
+		summarizeBy: none
+		sourceColumn: customer_key
+		isHidden
+		formatString: #,##0
+
+	/// FK → dim_store.store_key; búsqueda por store_id, COALESCE a -1 sin coincidencia.
+	column store_key
+		dataType: int64
+		lineageTag: c569e2ff-320c-5929-85c5-adfabb3baa9b
+		summarizeBy: none
+		sourceColumn: store_key
+		isHidden
+		formatString: #,##0
+
+	/// FK → dim_province.province_key; provincia de shipping_address_id, no de facturación ni domicilio del cliente.
+	column province_key
+		dataType: int64
+		lineageTag: ad09282d-0a1e-5beb-9316-ea6ef6d12998
+		summarizeBy: none
+		sourceColumn: province_key
+		isHidden
+		formatString: #,##0
+
+	/// Fecha/hora original del pedido; fecha comercial de ventas.
+	column order_date
+		dataType: dateTime
+		lineageTag: 32659c18-57be-5a25-966b-cbdcf8d6a9b1
+		summarizeBy: none
+		sourceColumn: order_date
+		formatString: yyyy-MM-dd HH:mm:ss
+
+	/// Original: CREATED, PAID, FULFILLED, CANCELLED, REFUNDED.
+	column status
+		dataType: string
+		lineageTag: 65d10fe2-6caf-56af-b155-4a1da38cd916
+		summarizeBy: none
+		sourceColumn: status
+
+	/// Verdadero si estado PAID o FULFILLED; falso en los demás.
+	column es_venta
+		dataType: boolean
+		lineageTag: 321a2174-77eb-5aa5-bb00-76fe9a666420
+		summarizeBy: none
+		sourceColumn: es_venta
+
+	/// ARS sin IVA ni envío, después de descuentos; original convertido a decimal; concilia con líneas.
+	column subtotal
+		dataType: decimal
+		lineageTag: d4695d7f-2b0a-53eb-97c2-36d7ecb18e8e
+		summarizeBy: none
+		sourceColumn: subtotal
+
+	/// Importe IVA en ARS; original convertido a decimal; control del 21 % sobre subtotal redondeado a dos decimales.
+	column tax_amount
+		dataType: decimal
+		lineageTag: 658a0110-c5b5-5904-98f4-5968c98c10ba
+		summarizeBy: none
+		sourceColumn: tax_amount
+
+	/// Cargo de envío en ARS; original convertido a decimal.
+	column shipping_fee
+		dataType: decimal
+		lineageTag: f66d4cc8-a6c2-523e-aaf5-5bc82a0745c7
+		summarizeBy: none
+		sourceColumn: shipping_fee
+
+	/// Total original en ARS con IVA y envío; conversión decimal, también en pedidos no vendidos.
+	column total_amount
+		dataType: decimal
+		lineageTag: e977e052-0db0-570a-a6f9-d27f16193d6e
+		summarizeBy: none
+		sourceColumn: total_amount
+
+	/// ARS: total_amount si es_venta, cero si no; incluye IVA y envío.
+	column venta_neta
+		dataType: decimal
+		lineageTag: 168790b5-5e22-5fc7-9447-27e46a593472
+		summarizeBy: none
+		sourceColumn: venta_neta
+
+	partition fact_sales_order = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
+				    Rows = Dataset{[Name = "fact_sales_order", Kind = "Table"]}[Data],
+				    Historical = Table.SelectRows(Rows, each [date_key] >= 20240101 and [date_key] <= 20250930),
+				    Selected = Table.SelectColumns(Historical, {"order_id", "date_key", "channel_key", "customer_key", "store_key", "province_key", "order_date", "status", "es_venta", "subtotal", "tax_amount", "shipping_fee", "total_amount", "venta_neta"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"order_id", Int64.Type}, {"date_key", Int64.Type}, {"channel_key", Int64.Type}, {"customer_key", Int64.Type}, {"store_key", Int64.Type}, {"province_key", Int64.Type}, {"order_date", type datetime}, {"status", type text}, {"es_venta", type logical}, {"subtotal", Currency.Type}, {"tax_amount", Currency.Type}, {"shipping_fee", Currency.Type}, {"total_amount", Currency.Type}, {"venta_neta", Currency.Type}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

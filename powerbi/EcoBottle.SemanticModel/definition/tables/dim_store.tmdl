@@ -1,0 +1,65 @@
+/// Warehouse estrella. Detalle trazable; ver DICCIONARIO_DATOS.md.
+table dim_store
+	lineageTag: f92a77d1-f441-5b06-b965-38a178b07762
+
+	/// PK; numeración local por store_id, ID en cloud; positivo para reales, -1 sin tienda.
+	column store_key
+		dataType: int64
+		lineageTag: e3246e00-61e9-5aaa-9a74-96939d96b91e
+		summarizeBy: none
+		sourceColumn: store_key
+		isHidden
+		isKey
+		formatString: #,##0
+
+	/// ID de negocio único; directo para reales.
+	column store_id
+		dataType: int64
+		lineageTag: c8785e69-58f0-5be0-a08e-b1cadc258d33
+		summarizeBy: none
+		sourceColumn: store_id
+		formatString: #,##0
+
+	/// Nombre original; literal Sin tienda para -1.
+	column name
+		dataType: string
+		lineageTag: 9546f0e5-4017-5c42-aacd-ff664cc44b24
+		summarizeBy: none
+		sourceColumn: name
+
+	/// ID original de dirección de tienda; directo de store.
+	column address_id
+		dataType: int64
+		lineageTag: ff40702b-6bd3-55f0-ad54-d21c3f0fa2a9
+		summarizeBy: none
+		sourceColumn: address_id
+		formatString: #,##0
+
+	/// Ciudad obtenida de la dirección de la tienda.
+	column city
+		dataType: string
+		lineageTag: ad193084-ad13-5cdc-9ba9-f34ffc043bbd
+		summarizeBy: none
+		sourceColumn: city
+
+	/// Código de provincia obtenido mediante la dirección de la tienda.
+	column province_code
+		dataType: string
+		lineageTag: 550184cd-ea23-537c-9dfb-a2ea965c5d9f
+		summarizeBy: none
+		sourceColumn: province_code
+
+	partition dim_store = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
+				    Rows = Dataset{[Name = "dim_store", Kind = "Table"]}[Data],
+				    Selected = Table.SelectColumns(Rows, {"store_key", "store_id", "name", "address_id", "city", "province_code"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"store_key", Int64.Type}, {"store_id", Int64.Type}, {"name", type text}, {"address_id", Int64.Type}, {"city", type text}, {"province_code", type text}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

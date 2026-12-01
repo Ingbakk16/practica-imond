@@ -1,0 +1,139 @@
+/// Actividad por fecha de inicio. Canal/provincia/producto no aplican.
+table kpi_sessions
+	lineageTag: 3c9b9658-a51f-5e84-a698-a52277386e36
+
+	/// Contexto; canal/provincia no alteran sesiones.
+	column context_id
+		dataType: string
+		lineageTag: 6c3f485f-80f4-5d91-8e16-f9fd7366a333
+		summarizeBy: none
+		sourceColumn: context_id
+		isHidden
+
+	/// total o month; no sumar niveles ni distintos mensuales.
+	column level
+		dataType: string
+		lineageTag: 0f5464ec-2ee3-570a-847e-706db41603ae
+		summarizeBy: none
+		sourceColumn: level
+		isHidden
+
+	/// Mes de inicio de sesión.
+	column month_start
+		dataType: dateTime
+		lineageTag: ee7254eb-544e-52f9-bd89-6f8581f1aa45
+		summarizeBy: none
+		sourceColumn: month_start
+		formatString: yyyy-MM-dd
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Cantidad de sesiones, incluidas anónimas.
+	column sesiones
+		dataType: int64
+		lineageTag: 7482b6c2-8c0d-586e-9d52-eb7139fec120
+		summarizeBy: none
+		sourceColumn: sesiones
+		formatString: #,##0
+
+	/// Sesiones sin cliente; no son personas únicas.
+	column sesiones_anonimas
+		dataType: int64
+		lineageTag: cd3cae64-263a-5d20-8943-f38d86a93458
+		summarizeBy: none
+		sourceColumn: sesiones_anonimas
+		formatString: #,##0
+
+	/// Clientes conocidos distintos con sesión.
+	column usuarios_identificados_activos
+		dataType: int64
+		lineageTag: 2772444b-a435-58c4-8f80-048580ae5f32
+		summarizeBy: none
+		sourceColumn: usuarios_identificados_activos
+		formatString: #,##0
+
+	/// Consigna: identificados distintos + sesiones anónimas; no personas únicas.
+	column usuarios_activos
+		dataType: int64
+		lineageTag: 9fd83d2d-199e-5e05-910f-6d8cf6f1ebd0
+		summarizeBy: none
+		sourceColumn: usuarios_activos
+		formatString: #,##0
+
+	/// Sesiones con duración conocida; incluye cero.
+	column sesiones_con_duracion
+		dataType: int64
+		lineageTag: df705c62-1921-5a74-8435-c12fe43417e0
+		summarizeBy: none
+		sourceColumn: sesiones_con_duracion
+		formatString: #,##0
+
+	/// Media SQL en segundos; NULL sin duración conocida.
+	column duracion_media_segundos
+		dataType: double
+		lineageTag: 3ad070a0-a56f-545d-9a04-5fe5a99810ad
+		summarizeBy: none
+		sourceColumn: duracion_media_segundos
+		formatString: 0.0
+
+	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	measure 'Mostrar activos' =
+			IF (
+			    HASONEVALUE ( kpi_contexts[context_id] )
+			        && COUNTROWS ( kpi_sessions ) = 1,
+			    SELECTEDVALUE ( kpi_sessions[usuarios_activos] ),
+			    BLANK ()
+			)
+		formatString: "#,##0"
+		displayFolder: Lectura de resultados SQL
+		lineageTag: 2cce70d7-d2d2-57f4-9022-2c6d23dd53d3
+
+	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	measure 'Mostrar identificados' =
+			IF (
+			    HASONEVALUE ( kpi_contexts[context_id] )
+			        && COUNTROWS ( kpi_sessions ) = 1,
+			    SELECTEDVALUE ( kpi_sessions[usuarios_identificados_activos] ),
+			    BLANK ()
+			)
+		formatString: "#,##0"
+		displayFolder: Lectura de resultados SQL
+		lineageTag: 4ec7d90c-b35a-51ca-b476-719aeb89955e
+
+	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	measure 'Mostrar anonimas' =
+			IF (
+			    HASONEVALUE ( kpi_contexts[context_id] )
+			        && COUNTROWS ( kpi_sessions ) = 1,
+			    SELECTEDVALUE ( kpi_sessions[sesiones_anonimas] ),
+			    BLANK ()
+			)
+		formatString: "#,##0"
+		displayFolder: Lectura de resultados SQL
+		lineageTag: 61935b42-6330-50dc-acc3-7c6aad547660
+
+	/// Lectura autorizada: una fila y un contexto; no calcula KPIs. Conserva NULL.
+	measure 'Mostrar sesiones' =
+			IF (
+			    HASONEVALUE ( kpi_contexts[context_id] )
+			        && COUNTROWS ( kpi_sessions ) = 1,
+			    SELECTEDVALUE ( kpi_sessions[sesiones] ),
+			    BLANK ()
+			)
+		formatString: "#,##0"
+		displayFolder: Lectura de resultados SQL
+		lineageTag: 75b73154-2bca-5971-8eae-a3b7984da664
+
+	partition kpi_sessions = m
+		mode: import
+		source =
+				let
+				    Source = GoogleBigQuery.Database([BillingProject = BigQueryProject]),
+				    Project = Source{[Name = BigQueryProject]}[Data],
+				    Dataset = Project{[Name = BigQueryDataset, Kind = "Schema"]}[Data],
+				    Rows = Dataset{[Name = "kpi_sessions", Kind = "Table"]}[Data],
+				    Selected = Table.SelectColumns(Rows, {"context_id", "level", "month_start", "sesiones", "sesiones_anonimas", "usuarios_identificados_activos", "usuarios_activos", "sesiones_con_duracion", "duracion_media_segundos"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"context_id", type text}, {"level", type text}, {"month_start", type date}, {"sesiones", Int64.Type}, {"sesiones_anonimas", Int64.Type}, {"usuarios_identificados_activos", Int64.Type}, {"usuarios_activos", Int64.Type}, {"sesiones_con_duracion", Int64.Type}, {"duracion_media_segundos", type number}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
