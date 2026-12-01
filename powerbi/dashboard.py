@@ -310,9 +310,15 @@ def productos():
             {"field": b.column("kpi_ranking", "posicion"), "direction": "Ascending"},
         ], "isDefaultSort": False,
     }
-    ranking["visual"]["objects"]["values"][0]["properties"]["fontColor"] = {
-        "solid": {"color": {"expr": expr_measure("kpi_ranking", "Color producto ranking")}},
-    }
+    # Conditional formatting needs a per-row selector for each column; without it
+    # Power BI evaluates the measure once, outside any row, and keeps the default color.
+    highlight = {"solid": {"color": {"expr": expr_measure("kpi_ranking", "Color producto ranking")}}}
+    ranking["visual"]["objects"]["values"] += [
+        {"properties": {"fontColor": highlight}, "selector": {
+            "data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": projection["queryRef"],
+        }}
+        for projection in ranking["visual"]["query"]["queryState"]["Values"]["projections"]
+    ]
     return items
 
 

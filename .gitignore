@@ -231,7 +231,6 @@ gha-creds-*.json
 /VALIDACION.md
 /powerbi/VALIDACION.md
 /WORKFLOW.md
-/lookerstudio/OPERACION.md
 
 # Skills instaladas y configuración local del MCP
 /.agents/skills/

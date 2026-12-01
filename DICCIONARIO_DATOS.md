@@ -364,7 +364,7 @@ La cobertura de una fuente no significa que todos sus atributos se exporten.
 | Calendario | Intervalo histórico fijo. | Hasta el máximo evento incluido en staging. |
 | Fuentes | Los 13 CSV históricos de `raw/`. | Histórico más lotes diarios con estado `complete`, mediante `UNION ALL` en staging de dirección, cliente, pedido, línea, pago, envío y sesión. Canal, producto, categorías, provincia, tienda y NPS solo usan histórico. |
 | Restricciones | PK, FK, unicidad, nulabilidad y `CHECK` declarados en DDL; rechazan cargas inválidas. | Los modelos no imponen las restricciones del DDL local; contratos de pruebas dbt verifican integridad después de construir. Una prueba no equivale a rechazo transaccional al insertar. |
-| Publicación | CSV históricos generados por `run_sql.py`. | Tablas de marts y modelos de presentación `looker_*`; estos últimos no forman parte de las 12 exportaciones de este diccionario. |
+| Publicación | CSV históricos generados por `run_sql.py`. | Tablas de marts y resultados `kpi_*` que importa Power BI; estos últimos no forman parte de las 12 exportaciones de este diccionario. |
 
 Las nulabilidades y dominios documentados son el contrato esperado, no una
 afirmación sobre el indicador físico `NULLABLE` de cada columna en BigQuery.

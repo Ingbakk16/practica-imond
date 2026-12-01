@@ -172,6 +172,13 @@ class DashboardTests(unittest.TestCase):
                          ["month_start", "posicion", "producto", "ventas_producto_ars"])
         self.assertEqual(ranking["visual"]["objects"]["total"][0]["properties"]["totals"], b.literal(False))
         self.assertIn("Color producto ranking", json.dumps(ranking))
+        highlighted = {
+            rule["selector"]["metadata"] for rule in ranking["visual"]["objects"]["values"]
+            if "Color producto ranking" in json.dumps(rule)
+            and rule.get("selector", {}).get("data") == [{"dataViewWildcard": {"matchingOption": 1}}]
+        }
+        self.assertEqual(highlighted, {p["queryRef"] for p in fields},
+                         "row-level color needs a per-row selector on every column")
         self.assertNotIn("RANKX", b.RANKING_COLOR.upper())
         self.assertIn("HASONEVALUE ( kpi_contexts[context_id] )", b.RANKING_COLOR)
         self.assertIn("COUNTROWS ( kpi_ranking ) = 1", b.RANKING_COLOR)

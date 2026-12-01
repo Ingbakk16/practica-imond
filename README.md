@@ -3,8 +3,10 @@
 Proyecto de análisis comercial con datos sintéticos de ventas, actividad web y satisfacción.
 
 **Estado actual:** warehouse local en DuckDB y extensión cloud en BigQuery/dbt existentes.
-El dashboard objetivo es **Power BI**: el modelo ya se cargó y validó en Desktop,
-y las cuatro páginas del informe están preparadas; resta la aceptación visual final.
+El dashboard es **Power BI**, publicado en Power BI Service desde BigQuery y
+validado contra los resultados calculados en código.
+
+[Abrir el informe público](https://app.powerbi.com/view?r=eyJrIjoiODllOWFkMTktZWYzMC00OGU0LWFkM2EtYjczM2Q4ZTg3NmRhIiwidCI6IjNlMDUxM2Q2LTY4ZmEtNDE2ZS04ZGUxLTZjNWNkYzMxOWZmYSIsImMiOjR9)
 Las correcciones y sus criterios de aceptación se siguen en `PLAN_CORRECCIONES.md`,
 un documento interno local excluido de Git.
 
@@ -61,11 +63,11 @@ y calculados en SQL; Power BI no calcula KPIs. `python export_catalog.py --out
 metrics-output/catalogo` produce los mismos resultados en CSV locales.
 Las tablas `kpi_*` ya se construyeron y validaron en BigQuery: coinciden fila
 por fila con esos CSV (ver `METRICAS.md`, sección Validación). El informe
-Power BI sigue pendiente de aceptación visual. El [proyecto PBIP](powerbi/README.md)
+Power BI está publicado y aceptado con capturas en Service. El [proyecto PBIP](powerbi/README.md)
 contiene cuatro capítulos comerciales sobre el modelo de datos:
 18 tablas Import (doce del DW y seis de resultados), 35 relaciones y DAX solo
 de lectura/formato. En Desktop, las medidas coinciden con SQL en los 45 contextos;
-resta aplicar las páginas nuevas y comprobar su presentación e interacciones.
+en Service, las páginas y filtros reproducen esos resultados.
 
 El warehouse representa las 13 fuentes en seis dimensiones y seis hechos.
 Categorías y direcciones se integran en producto, tienda y provincia del pedido.
@@ -185,8 +187,7 @@ permisos, usar los CSV públicos de arriba.
 | `validate_warehouse.py` | Auditoría del modelo local y sus exportaciones. |
 | `generator/` | Generadores y validadores de datos sintéticos. |
 | `dbt/`, `cloud/`, `.github/workflows/` | Extensión BigQuery, pruebas y automatización existentes. |
-| `lookerstudio/` | Referencia del dashboard anterior, no la entrega objetivo. |
-| `powerbi/` | Informe PBIP de cuatro páginas; modelo Import probado en Desktop, aceptación visual pendiente. |
+| `powerbi/` | Informe PBIP de cuatro páginas, publicado en Power BI Service y validado. |
 
 ## Documentación vigente
 
@@ -195,7 +196,7 @@ permisos, usar los CSV públicos de arriba.
 - [Contrato de KPIs, filtros y exportación local](METRICAS.md).
 - [Diagrama de origen](assets/DER.png) y [modelo estrella actual](dw/modelo_estrella.md).
 - [Guía técnica cloud](cloud/README.md).
-- [Referencia de Looker Studio anterior a la migración](lookerstudio/README.md).
+- [Informe Power BI](powerbi/README.md).
 
 Los planes y reportes de estado anteriores se retiraron para evitar instrucciones
 contradictorias; permanecen disponibles en el historial de Git.

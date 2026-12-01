@@ -1,10 +1,13 @@
 # EcoBottle AR — informe comercial Power BI
 
-**Estado:** cuatro páginas preparadas en PBIR; modelo cargado y probado en
-Power BI Desktop mediante el servidor oficial de Microsoft. La presentación
-visual completa está **no aceptada en Desktop** hasta aplicar los archivos PBIR
-actualizados e inspeccionar las páginas. No confundir validación del motor con
-una captura del informe renderizado.
+**Estado:** cuatro páginas en PBIR, publicadas en Power BI Service y validadas con
+capturas ([aceptación visual](#aceptación-visual)). La aceptación no se deduce de
+las pruebas de esquema: se basa en las capturas del informe publicado.
+
+**[Enlace público del informe](https://app.powerbi.com/view?r=eyJrIjoiODllOWFkMTktZWYzMC00OGU0LWFkM2EtYjczM2Q4ZTg3NmRhIiwidCI6IjNlMDUxM2Q2LTY4ZmEtNDE2ZS04ZGUxLTZjNWNkYzMxOWZmYSIsImMiOjR9)** («Publicar en la web»: acceso anónimo; los
+datos son sintéticos, incluidos los clientes con correos `@example.net`).
+No hay actualización programada: los datos son los de la última actualización
+manual en Service.
 
 ## Historia y navegación
 
@@ -23,26 +26,82 @@ Diseño: lienzo 1440 × 900, fondo claro, verde petróleo, tipografía Segoe UI,
 tarjetas alineadas, pestañas numeradas, títulos en forma de pregunta y unidades junto a cada indicador. Todos los visuales son nativos: sin mapas online, imágenes
 remotas, visuales de terceros ni dependencias de red para dibujar los gráficos.
 
-## Qué hacer en el Desktop que ya está abierto
+## Abrir y publicar
 
-1. Si aparece **Aplicar cambios externos**, aplicarlos para leer las nuevas páginas.
-2. Si el aviso no aparece, volver a abrir `EcoBottle.pbip`. No guardar una versión
-   vieja del informe encima de los PBIR nuevos. Si hay cambios propios sin guardar,
-   conservarlos antes en otra carpeta.
-3. Si se requiere, usar **Actualizar**. El modelo de la sesión conectada ya cargó
-   las 18 tablas; una copia en otra ubicación puede necesitar su propia carga.
-4. Revisar las cuatro páginas, formatos, selectores y destaque del ranking. Guardar
-   después de confirmar que se está viendo la versión nueva.
+1. Abrir `EcoBottle.pbip` en Power BI Desktop. La carpeta completa es necesaria:
+   `EcoBottle.Report` y `EcoBottle.SemanticModel` se referencian en forma relativa.
+   Desde Windows con WSL se abre por `\\wsl.localhost\Ubuntu\<ruta del repo>\powerbi`,
+   o copiando la carpeta entera a Windows.
+2. **Actualizar** con una identidad de Google con lectura en `ecobottle_analytics`
+   y permiso para ejecutar consultas en el proyecto. Las 18 tablas son Import.
+3. **Publicar** en un área de trabajo de Power BI Service. Service requiere una
+   cuenta laboral o educativa (no admite cuentas personales como Gmail).
+4. En Service, configuración del modelo semántico → **Credenciales del origen de
+   datos** → Google BigQuery → iniciar sesión con OAuth2. No se necesita gateway.
+   Sin credenciales, el informe muestra los datos de la publicación pero no actualiza.
+5. Dar acceso al evaluador según la licencia disponible: compartir el informe o
+   agregarlo al área de trabajo requiere Pro/PPU (o capacidad) para ambos;
+   «Publicar en la web» lo hace público y anónimo, si el administrador lo permite.
+   Probar el enlace con la cuenta del evaluador o en una ventana privada.
 
-Desde Windows/WSL la carpeta usada en esta sesión es:
+## Aceptación visual
 
-```text
-\\wsl.localhost\Ubuntu\home\ingmar\orca\workspaces\practica-imond\Dashboard\powerbi
-```
+Se valida el informe renderizado en Service con estos valores, calculados por
+`kpi_*` y verificados en BigQuery por `cloud/verify_kpis.py`. Las capturas se
+guardan en [`evidencias/`](evidencias/). En pantalla, con configuración en español,
+ventas se ven como `ARS 382.41 mill.`, ticket `ARS 34.77 mil`, usuarios `73.83 mil`
+y NPS `30.0` (índice −100 a 100); el separador decimal depende de la configuración
+regional.
 
-También se puede copiar toda la carpeta a Windows. Nunca copiar solo el `.pbip`:
-necesita `EcoBottle.Report` y `EcoBottle.SemanticModel`. Las referencias entre
-estos artefactos son relativas.
+| Contexto (período · canal · provincia) | Ventas | Pedidos | Compradores | Ticket | Activos | NPS |
+|---|---:|---:|---:|---:|---:|---:|
+| Histórico · Todos · Todas | 382,41 M | 10.998 | 3.194 | 34,77 K | 73,83 K | 30,0 |
+| 2024 · Todos · Todas | 211,78 M | 6.092 | 2.061 | 34,76 K | 41,03 K | 26,6 |
+| 2025 (ene–sep) · Todos · Todas | 170,63 M | 4.906 | 2.264 | 34,78 K | 33,94 K | 33,9 |
+| Histórico · ONLINE · Todas | 227,01 M | 6.458 | 2.297 | 35,15 K | 73,83 K | 24,0 |
+| Histórico · Todos · BA | 142,70 M | 4.098 | 1.237 | 34,82 K | 73,83 K | 30,0 |
+| 2024 · OFFLINE · MZA | 17,58 M | 518 | 196 | 33,94 K | 41,03 K | 39,9 |
+
+Comprobaciones por página:
+
+- **01 · Resumen:** las seis filas anteriores; series mensuales con 21 meses en
+  el histórico. Activos no cambia con canal ni provincia.
+- **02 · Provincias:** histórico por provincia: BA 142,70 M, CBA 89,54 M,
+  SF 87,55 M, MZA 62,63 M.
+- **03 · Productos:** histórico de `Classic A Bottle`: 147,17 M y 12.498 unidades;
+  líneas totales 309,89 M y 23.545 unidades. Ranking de enero de 2024: 1.º
+  Sport B Bottle 7,71 M, 2.º Classic A Bottle 5,24 M; el producto elegido se
+  destaca sin quitar competidores.
+- **04 · Satisfacción:** histórico 3.083 respuestas, 1.428 promotores, 503
+  detractores; NPS no cambia con provincia.
+- **Sin datos:** ningún contexto del catálogo carece de ventas o respuestas.
+  Ticket y NPS vacíos se comprueban en `cloud/tests/test_kpi_models.py`
+  (contexto vacío: ticket NULL, no cero) y con `validacion.dax` en Desktop
+  (sin contexto o sin filas, las medidas devuelven BLANK).
+
+### Resultado en Power BI Service (30/11/2026)
+
+Informe `EcoBottle` publicado en el área de trabajo **EcoBottle AR**; credenciales
+OAuth2 de Google BigQuery configuradas y actualización a petición **completada**
+en 17 s ([captura](evidencias/service-00-actualizacion-bigquery.jpg)).
+
+| Comprobación | Resultado | Evidencia |
+|---|---|---|
+| Seis contextos de la tabla en 01 · Resumen | Coinciden todas las tarjetas e identificados/anónimos | `service-01` a `service-06` |
+| Activos no cambia con canal/provincia | 73,83 K con ONLINE y con BA | `service-04`, `service-05` |
+| 02 · Provincias, histórico | Tarjetas iguales; barras exactas: 142.699.252,5 / 89.535.175,5 / 87.547.407 / 62.628.801 | `service-07` |
+| 03 · Productos, Classic A Bottle | 147,17 M y 12.498 unidades; ranking con ambos productos por mes | `service-08` |
+| 04 · Satisfacción | Histórico 30,0 / 3.083 / 1.428 / 503; SF no cambia el NPS; OFFLINE 40,9 | `service-09`, `service-10` |
+| Destaque del producto en el ranking | Defecto inicial: todas las filas con el color por defecto. Corregido en `dashboard.py` (selector por fila) y republicado: el producto elegido en verde, el resto en gris | `service-11` |
+| Enlace público («Publicar en la web») | Abre sin sesión en 01 · Resumen, histórico, con las mismas cifras | `service-12` |
+
+Desktop: [01 · Resumen histórico](evidencias/desktop-01-resumen-historico.png).
+
+Al guardar, Desktop reescribe los PBIR: actualiza esquemas, quita propiedades y
+guarda como valores por defecto la página activa y el producto elegido. Antes de
+publicar, dejar el informe en 01 · Resumen con Histórico · Todos · Todas y
+Classic A Bottle. No commitear esa reescritura: los archivos del repo son los del
+generador (`build_project.py --check`).
 
 ## Fuente y correspondencia con la consigna
 
@@ -147,8 +206,8 @@ informe al abrir. Conservar la caché local `.pbi/` permite que Desktop reutilic
 su estado donde lo soporte; no se elimina ni se versiona.
 
 Para cambiar métricas/contextos, seguir `METRICAS.md`, regenerar seed y construir
-dbt antes de actualizar. No hay publicación en Power BI Service ni refresh
-programado configurado; no se asumen licencias ni acceso del evaluador.
+dbt antes de actualizar. El informe está publicado en Power BI Service sin
+actualización programada; el acceso del evaluador depende de la licencia.
 
 La identidad de Google necesita permisos de lectura de las tablas y ejecución
 de consultas en el proyecto de facturación. Credenciales, OAuth, ADC y claves
@@ -178,4 +237,4 @@ Las consultas de [validacion.dax](validacion.dax) se pueden ejecutar en la vista
 de consultas DAX de Desktop. Son diagnósticos; no son medidas de negocio del
 informe.
 
-No se retiró Looker ni se cambiaron tablas, IAM, schedules o recursos cloud.
+La integración con Looker Studio se retiró del repositorio; no se cambiaron IAM, schedules ni recursos cloud.

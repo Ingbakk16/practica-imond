@@ -1,8 +1,8 @@
 # BigQuery con dbt: histórico y lotes diarios
 
-**Destino del dashboard: Power BI; migración pendiente.** El seguimiento está en `PLAN_CORRECCIONES.md` en la raíz (documento interno local, excluido de Git). Esta guía describe el código cloud existente, no certifica la configuración ni la operación actuales de la cuenta. La integración anterior de Looker todavía existe: cuando `LOOKER_PUBLISH_ENABLED=true`, la publicación se ejecuta después de las validaciones del workflow y conserva la última copia válida en `ecobottle_looker`. No repetir aprovisionamientos ni retirar componentes hasta revisar sus dependencias.
+**Destino del dashboard: [Power BI](../powerbi/README.md)**, que importa las tablas `ecobottle_analytics.kpi_*`. El seguimiento está en `PLAN_CORRECCIONES.md` en la raíz (documento interno local, excluido de Git). Esta guía describe el código cloud existente, no certifica la configuración ni la operación actuales de la cuenta. La integración con Looker Studio quedó deprecada y se retiró del repositorio.
 
-Este circuito conserva la práctica local. Genera la base original con semilla 42, valida los CSV, carga las 13 fuentes una sola vez y construye las seis dimensiones y seis hechos con dbt Core. Admite lotes diarios manuales y programación (ver fase 4 abajo). Después publica Looker y ejecuta `verify_looker.py`: metadatos, KPIs históricos, validación de lotes y fecha esperada en runs programados. Looker Studio es la integración anterior; la entrega objetivo se migrará a Power BI.
+Este circuito conserva la práctica local. Genera la base original con semilla 42, valida los CSV, carga las 13 fuentes una sola vez y construye las seis dimensiones y seis hechos con dbt Core. Admite lotes diarios manuales y programación (ver fase 4 abajo). Después ejecuta `verify_kpis.py`, de solo lectura: cantidad de filas de cada tabla `kpi_*`, referencias históricas (ventas, enero de 2024, productos, actividad y NPS total y por canal), validación de lotes y fecha esperada en runs programados.
 
 ## 1. Preparar el proyecto una sola vez
 
@@ -165,15 +165,16 @@ generado desde `metrics/contextos.json`) y materializa en `ecobottle_analytics`
 `kpi_ranking`, con sus pruebas. No requiere datasets ni permisos nuevos.
 Power BI importa esas tablas; ver el contrato de consumo en
 [METRICAS.md](../METRICAS.md#catálogo-de-contextos-y-tablas-kpi_-en-bigquery).
-La paridad con el cálculo local es offline (`cloud/tests/test_kpi_models.py`);
-el `dbt build` real con estos modelos sigue pendiente.
+La paridad con el cálculo local es offline (`cloud/tests/test_kpi_models.py`).
+El `dbt build` real de estos modelos se validó en BigQuery el 29/11/2026
+(ver [METRICAS.md](../METRICAS.md#validación)) y `cloud/verify_kpis.py` lo
+comprueba en cada run del workflow.
 
 ## Ranking mensual parametrizado (sin publicación)
 
 La [capa de métricas](../METRICAS.md#ranking-mensual-en-bigquery) incluye ranking
 mensual con fecha, canal, provincia, top N y producto como destacado.
-Se calcula sobre el warehouse, no en la herramienta de BI ni sobre las tablas
-publicadas en Looker.
+Se calcula sobre el warehouse, no en la herramienta de BI.
 
 ```bash
 GCP_PROJECT_ID=demo-project python cloud/ranking_mensual.py --start 2024-01-01 --end 2024-01-31 --channel ONLINE --province BA --top-n 5
@@ -184,7 +185,7 @@ remota. `--execute` habilita dos SELECT de solo lectura, con ADC y los límites 
 `Config`; puede consumir crédito y no debe confundirse con un dry run.
 Las pruebas offline comparan el SQL de ambos motores en DuckDB. Todavía no hay
 evidencia de ejecución real del nuevo ranking en BigQuery ni conexión a Power BI.
-No se cambió el workflow cloud ni se retiró la publicación anterior.
+El dashboard usa las tablas `kpi_*`, no esta consulta.
 
 ## Aceptación de fase 2
 
@@ -236,7 +237,7 @@ python cloud/reconcile_daily.py --dir /tmp/ecobottle-day
 
 `cloud/setup_daily.py` crea tablas vacías antes del primer `dbt build`, incluso si solo se quiere reconstruir el histórico. La carga diaria se niega a comenzar sin bootstrap histórico completo, mantiene registros nuevos en `ecobottle_raw.daily_*` (no trunca las fuentes históricas), e identifica cada día con un manifiesto y fingerprint en `ecobottle_ops.daily_batches`. Solo los lotes `complete` son visibles para dbt. Repetir un lote completo con la misma entrada no escribe; cambiar semilla, versión o contenido para una fecha existente se rechaza. Repetir uno `loading` reemplaza únicamente sus propias filas; las tablas analíticas se reconstruyen con dbt después. Ejecutar **un solo escritor cloud a la vez**: el workflow serializa sus ejecuciones, pero los comandos locales simultáneos no están coordinados.
 
-El workflow **Build BigQuery warehouse** admite opcionalmente `daily_date`, `daily_seed` y `daily_orders`. Con la fecha vacía solo ejecuta el histórico, como en fase 2. Con fecha, valida primero el histórico, luego genera y carga ese día, ejecuta dbt nuevamente y concilia tanto el histórico como el lote. Un fallo después de marcar `complete`, pero antes de dbt, se recupera repitiendo la misma fecha y semilla: la carga se omite y dbt se reconstruye. Un fallo de dbt impide publicar nuevas fuentes para Looker.
+El workflow **Build BigQuery warehouse** admite opcionalmente `daily_date`, `daily_seed` y `daily_orders`. Con la fecha vacía solo ejecuta el histórico, como en fase 2. Con fecha, valida primero el histórico, luego genera y carga ese día, ejecuta dbt nuevamente y concilia tanto el histórico como el lote. Un fallo después de marcar `complete`, pero antes de dbt, se recupera repitiendo la misma fecha y semilla: la carga se omite y dbt se reconstruye. Un fallo de dbt impide la verificación de `kpi_*` y deja el run en error.
 
 ## Fase 4: rangos manuales y programación opcional
 
@@ -244,22 +245,19 @@ El workflow **Build BigQuery warehouse** conserva la ejecución histórica sin f
 
 El cron está **desactivado por defecto**: el job programado solo se ejecuta si la variable **del repositorio** (Settings → Secrets and variables → Actions → Variables) **`ECOBOTTLE_DAILY_ENABLED`** vale exactamente `true`. Debe ser de repositorio porque el `if` del job se evalúa antes de cargar variables del environment. Antes de activarlo, verificar facturación, vencimiento de créditos, presupuesto y cuota de consultas; elegir y registrar la primera fecha de la demo en la variable **del environment `bigquery`** `ECOBOTTLE_DAILY_START_DATE` (`YYYY-MM-DD`, desde 2025-10-01). Usar la fecha real de puesta en marcha, no la fecha del corte histórico ni las fechas de pruebas manuales. No es obligatorio llenar el intervalo anterior. El cron corre a las 06:17 UTC (03:17 de Argentina); selecciona hasta el día anterior según `America/Argentina/Buenos_Aires`, no según el reloj UTC del runner.
 
-Cada ejecución consulta los días **validados** desde la fecha de inicio; recupera fechas faltantes y lotes que se cargaron pero fallaron antes de completar dbt y ambas conciliaciones. La tabla `ecobottle_ops.daily_validations` conserva el fingerprint y se escribe **después** de estos controles; `daily_batches.status = complete` solo acredita la carga de origen. Si faltan más de siete fechas, el workflow falla explícitamente, sin saltar ni cargar una selección parcial: recuperar por rangos manuales de hasta siete días y mantener los mismos parámetros para fechas ya cargadas. Un fallo de dbt después de cargar se recupera sin duplicar fuentes. Consultar logs por fecha en `bigquery-diagnostics` (retención de siete días); GitHub Actions puede retrasar u omitir cron, por eso no se asume ejecución puntual. Si hay fallos, se conserva la publicación anterior. La frescura de Looker se configura en el conector, no mediante un job de refresh.
+Cada ejecución consulta los días **validados** desde la fecha de inicio; recupera fechas faltantes y lotes que se cargaron pero fallaron antes de completar dbt y ambas conciliaciones. La tabla `ecobottle_ops.daily_validations` conserva el fingerprint y se escribe **después** de estos controles; `daily_batches.status = complete` solo acredita la carga de origen. Si faltan más de siete fechas, el workflow falla explícitamente, sin saltar ni cargar una selección parcial: recuperar por rangos manuales de hasta siete días y mantener los mismos parámetros para fechas ya cargadas. Un fallo de dbt después de cargar se recupera sin duplicar fuentes. Consultar logs por fecha en `bigquery-diagnostics` (retención de siete días); GitHub Actions puede retrasar u omitir cron, por eso no se asume ejecución puntual. Un fallo deja el run en error; Power BI solo lee BigQuery al actualizar su modelo semántico.
 
 **Si se conserva la automatización cloud:** verificar que una fecha omitida se detecte, observar siete ejecuciones programadas, revisar consumo y configurar avisos de fallo de Actions. Las pruebas offline no acreditan la operación actual ni la recuperación real. No activar la programación sin confirmar límites de costo y configuración. Registrar evidencia según el plan local `PLAN_CORRECCIONES.md`, incluida la publicación en `main` antes de habilitar el cron.
 
 ## Recuperación de un error interno de BigQuery
 
-El run programado #21 del 04/11/2026 falló en `looker_sesiones` con HTTP 500,
+El run programado #21 del 04/11/2026 falló en un modelo de presentación con HTTP 500,
 `backendError`. El workflow revisado ejecuta `cloud/build_dbt.py` en las dos
 construcciones. Ante errores transitorios terminales vuelve a ejecutar el
 build completo, con nuevos jobs, hasta tres intentos y esperas de 15/30 segundos.
 No reintenta errores SQL, permisos ni tests fallidos. La ingesta no se repite
-dentro de estos reintentos y no se publica antes de validar.
-
-Se conserva el build completo porque `publish_looker.py` exige un
-`run_results.json` fresco con todos los modelos de presentación y sus controles.
-`dbt retry` parcial no satisface por sí solo ese contrato.
+dentro de estos reintentos y `verify_kpis.py` solo corre si el build y las
+conciliaciones terminaron bien.
 
 Referencias: [reintentos de dbt BigQuery](https://docs.getdbt.com/docs/local/connect-data-platform/bigquery-setup?version=1.12)
 y [backendError de BigQuery](https://docs.cloud.google.com/bigquery/docs/error-messages).
