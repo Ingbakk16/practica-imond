@@ -1,4 +1,5 @@
 -- Ranking mensual top N por contexto. Producto solo destaca; no elimina competidores.
+-- Solo cuentan los días publicables; los meses sin datos no tienen ranking.
 with sales as (
     select c.context_id,
            cast(date_trunc(date(o.order_date), month) as date) as month_start,
@@ -7,6 +8,7 @@ with sales as (
     from {{ ref('kpi_contexts') }} c
     join {{ ref('fact_sales_order') }} o
       on date(o.order_date) between c.start_date and c.end_date
+    join {{ ref('kpi_covered_days') }} d on d.date_value = date(o.order_date)
     join {{ ref('fact_sales_order_item') }} i on i.order_id = o.order_id
     join {{ ref('dim_channel') }} ch on ch.channel_key = o.channel_key
     join {{ ref('dim_province') }} p on p.province_key = o.province_key

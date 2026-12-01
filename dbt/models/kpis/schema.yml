@@ -1,7 +1,16 @@
 version: 2
 models:
+  - name: kpi_covered_days
+    description: "Días publicables: histórico 2024-01-01..2025-09-30 y lotes diarios complete validados con la misma huella. incluye_nps solo en el histórico."
+    columns:
+      - name: date_value
+        data_tests: [unique, not_null]
+  - name: kpi_months
+    description: "Meses de cada contexto y su cobertura (completa, parcial, sin datos). Los meses sin datos van con KPI NULL en las familias."
+  - name: kpi_publication
+    description: "Una fila: datos_hasta, lotes validados incluidos y su huella. publication_id/published_at se agregan al publicar en ecobottle_bi."
   - name: kpi_contexts
-    description: "Catálogo del dashboard. periodo/canal/provincia identifican un único contexto; selección única en BI."
+    description: "Catálogo del dashboard. periodo/canal/provincia identifican un único contexto; selección única en BI. end_date es el fin efectivo (recortado a datos_hasta); visible=false para referencias como «Corte original»."
     columns:
       - name: context_id
         data_tests: [unique, not_null]
