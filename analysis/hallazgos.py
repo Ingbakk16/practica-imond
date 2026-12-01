@@ -1,5 +1,3 @@
-"""Genera los gráficos del corte original desde la salida de export_catalog.py."""
-
 import argparse
 import csv
 from collections import Counter
@@ -51,7 +49,7 @@ def bar_chart(title, data, decimals):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Genera los gráficos del corte original desde la salida de export_catalog.py.")
     parser.add_argument("catalogo", type=Path)
     args = parser.parse_args()
     output = Path(__file__).resolve().parents[1] / "assets" / "hallazgos"
