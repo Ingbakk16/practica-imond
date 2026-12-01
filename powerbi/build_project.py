@@ -493,7 +493,7 @@ def main():
     if mismatches:
         raise SystemExit("Archivos distintos del proyecto:\n" + "\n".join(mismatches))
     print(f"{len(files)} archivos {'verificados' if args.check else 'preparados'}. "
-          "La aceptación visual debe registrarse por separado en VALIDACION.md.")
+          "La aceptación visual se registra en powerbi/README.md (Aceptación visual).")
 
 
 if __name__ == "__main__":
