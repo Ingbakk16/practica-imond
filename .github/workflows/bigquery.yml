@@ -194,6 +194,14 @@ jobs:
           git diff --exit-code HEAD -- raw/
           test -z "$(git ls-files --others --exclude-standard -- raw/)"
 
+      - name: Rebuild KPI layer with validated batches
+        id: kpi_build
+        if: ${{ success() }}
+        working-directory: dbt
+        run: |
+          # Batches marked as validated in the previous step enter the KPI layer only now.
+          python ../cloud/build_dbt.py --project-dir . --select "kpi_context_catalog+ kpi_covered_days+" 2>&1 | tee "$LOG_DIR/kpi-dbt-build.log"
+
       - name: Verify Power BI KPI tables
         id: kpi_acceptance
         if: ${{ success() }}
@@ -207,11 +215,33 @@ jobs:
           fi
           python cloud/verify_kpis.py "${args[@]}" --out "$LOG_DIR/kpi-acceptance.json" 2>&1 | tee "$LOG_DIR/kpi-acceptance.log"
 
+      - name: Publish KPI tables for Power BI
+        id: kpi_publication
+        if: ${{ success() }}
+        run: |
+          # One transaction: ecobottle_bi changes completely or keeps the previous publication.
+          python cloud/publish_kpis.py --run-results dbt/target/run_results.json 2>&1 | tee "$LOG_DIR/kpi-publication.log"
+
+      - name: Verify published KPI tables
+        id: kpi_published
+        if: ${{ success() }}
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          args=()
+          if [[ "$EVENT_NAME" == schedule ]]; then
+            expected=$(python -c "from datetime import datetime, timedelta; from zoneinfo import ZoneInfo; print(datetime.now(ZoneInfo('America/Argentina/Buenos_Aires')).date() - timedelta(days=1))")
+            args+=(--expected-date "$expected")
+          fi
+          python cloud/verify_kpis.py "${args[@]}" --dataset ecobottle_bi --out "$LOG_DIR/kpi-published.json" 2>&1 | tee "$LOG_DIR/kpi-published.log"
+
       - name: Write cloud summary
         if: ${{ always() && !cancelled() }}
         env:
           RESULT: ${{ job.status }}
           KPI_ACCEPTANCE: ${{ steps.kpi_acceptance.outcome }}
+          KPI_PUBLICATION: ${{ steps.kpi_publication.outcome }}
+          KPI_PUBLISHED: ${{ steps.kpi_published.outcome }}
         run: |
           mkdir -p "$RUNNER_TEMP/bigquery-logs"
           cat > "$RUNNER_TEMP/bigquery-logs/summary.md" <<EOF
@@ -224,8 +254,10 @@ jobs:
           See bigquery-diagnostics for command logs and dbt results (7 days).
           Event: ${{ github.event_name }}
           Daily dates: $(tr '\n' ' ' < "$DAILY_DATES" 2>/dev/null || true)
-          Final dashboard: Power BI (imports ecobottle_analytics.kpi_*); see powerbi/README.md.
-          KPI acceptance result: $KPI_ACCEPTANCE
+          Final dashboard: Power BI (imports ecobottle_bi); see powerbi/README.md.
+          KPI acceptance (candidate) result: $KPI_ACCEPTANCE
+          KPI publication result: $KPI_PUBLICATION
+          KPI acceptance (published) result: $KPI_PUBLISHED
           EOF
           cat "$RUNNER_TEMP/bigquery-logs/summary.md" >> "$GITHUB_STEP_SUMMARY"
 

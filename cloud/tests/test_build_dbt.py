@@ -36,6 +36,14 @@ class BuildDbtTests(unittest.TestCase):
         self.assertTrue(all(call.args[0] == ["dbt", "build"] for call in runner.call_args_list))
         sleep.assert_called_once_with(15)
 
+    def test_selected_build_retries_with_the_same_selector(self):
+        failed = [{"status": "error", "message": "500 backendError"}]
+        runner = Mock(side_effect=[self.runner(failed)(), SimpleNamespace(returncode=0)])
+        self.assertEqual(build(self.project, select="kpi_covered_days+", runner=runner,
+                               sleep=Mock(), clock=lambda: 0), 0)
+        self.assertEqual([call.args[0] for call in runner.call_args_list],
+                         [["dbt", "build", "--select", "kpi_covered_days+"]] * 2)
+
     def test_repeated_backend_errors_stop_after_three_attempts(self):
         runner = Mock(side_effect=self.runner([{"status": "error", "message": "503 Service Unavailable"}]))
         sleep = Mock()
