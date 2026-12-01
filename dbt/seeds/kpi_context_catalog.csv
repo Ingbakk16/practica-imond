@@ -1,46 +1,76 @@
-context_id,orden,label,periodo,canal,provincia,start_date,end_date,channels,provinces,products,top_n
-43d77e5c79ab8ccd,1,Histórico · Todos los canales · Todas las provincias,Histórico,Todos,Todas,2024-01-01,2025-09-30,,,,5
-984e24ce5bf8a181,2,Histórico · Todos los canales · BA,Histórico,Todos,BA,2024-01-01,2025-09-30,,BA,,5
-4239a0114c36d6bc,3,Histórico · Todos los canales · CBA,Histórico,Todos,CBA,2024-01-01,2025-09-30,,CBA,,5
-8cc993e63ec52daa,4,Histórico · Todos los canales · SF,Histórico,Todos,SF,2024-01-01,2025-09-30,,SF,,5
-0bb1c701825b97f7,5,Histórico · Todos los canales · MZA,Histórico,Todos,MZA,2024-01-01,2025-09-30,,MZA,,5
-5412d21e40c3c311,6,Histórico · ONLINE · Todas las provincias,Histórico,ONLINE,Todas,2024-01-01,2025-09-30,ONLINE,,,5
-589c1e6d81dc3ef7,7,Histórico · ONLINE · BA,Histórico,ONLINE,BA,2024-01-01,2025-09-30,ONLINE,BA,,5
-1a8fc6446173bda1,8,Histórico · ONLINE · CBA,Histórico,ONLINE,CBA,2024-01-01,2025-09-30,ONLINE,CBA,,5
-f29fce21a2e215c0,9,Histórico · ONLINE · SF,Histórico,ONLINE,SF,2024-01-01,2025-09-30,ONLINE,SF,,5
-0c6753284a63ab05,10,Histórico · ONLINE · MZA,Histórico,ONLINE,MZA,2024-01-01,2025-09-30,ONLINE,MZA,,5
-857c08979e1971f9,11,Histórico · OFFLINE · Todas las provincias,Histórico,OFFLINE,Todas,2024-01-01,2025-09-30,OFFLINE,,,5
-15fd793964a6905e,12,Histórico · OFFLINE · BA,Histórico,OFFLINE,BA,2024-01-01,2025-09-30,OFFLINE,BA,,5
-41027948aa7699a0,13,Histórico · OFFLINE · CBA,Histórico,OFFLINE,CBA,2024-01-01,2025-09-30,OFFLINE,CBA,,5
-6fdef8376236eb5f,14,Histórico · OFFLINE · SF,Histórico,OFFLINE,SF,2024-01-01,2025-09-30,OFFLINE,SF,,5
-b5a8899bc877c32a,15,Histórico · OFFLINE · MZA,Histórico,OFFLINE,MZA,2024-01-01,2025-09-30,OFFLINE,MZA,,5
-c5a765e075b7ac60,16,2024 · Todos los canales · Todas las provincias,2024,Todos,Todas,2024-01-01,2024-12-31,,,,5
-b2d5bfa2958b181c,17,2024 · Todos los canales · BA,2024,Todos,BA,2024-01-01,2024-12-31,,BA,,5
-79ac41b90390ada7,18,2024 · Todos los canales · CBA,2024,Todos,CBA,2024-01-01,2024-12-31,,CBA,,5
-69f2920a8ca8222d,19,2024 · Todos los canales · SF,2024,Todos,SF,2024-01-01,2024-12-31,,SF,,5
-ec13f644bdc817df,20,2024 · Todos los canales · MZA,2024,Todos,MZA,2024-01-01,2024-12-31,,MZA,,5
-06565fbb18673126,21,2024 · ONLINE · Todas las provincias,2024,ONLINE,Todas,2024-01-01,2024-12-31,ONLINE,,,5
-834b14ba4387c90c,22,2024 · ONLINE · BA,2024,ONLINE,BA,2024-01-01,2024-12-31,ONLINE,BA,,5
-ef541fc6e8544833,23,2024 · ONLINE · CBA,2024,ONLINE,CBA,2024-01-01,2024-12-31,ONLINE,CBA,,5
-647dd13ec1c01401,24,2024 · ONLINE · SF,2024,ONLINE,SF,2024-01-01,2024-12-31,ONLINE,SF,,5
-5cf867739610ea06,25,2024 · ONLINE · MZA,2024,ONLINE,MZA,2024-01-01,2024-12-31,ONLINE,MZA,,5
-fc20b035a75ded4c,26,2024 · OFFLINE · Todas las provincias,2024,OFFLINE,Todas,2024-01-01,2024-12-31,OFFLINE,,,5
-b62f48ce748ed208,27,2024 · OFFLINE · BA,2024,OFFLINE,BA,2024-01-01,2024-12-31,OFFLINE,BA,,5
-3ca701bc960eb070,28,2024 · OFFLINE · CBA,2024,OFFLINE,CBA,2024-01-01,2024-12-31,OFFLINE,CBA,,5
-77ee1c5ba08ba9b8,29,2024 · OFFLINE · SF,2024,OFFLINE,SF,2024-01-01,2024-12-31,OFFLINE,SF,,5
-f9dcbfc0ce2ee5de,30,2024 · OFFLINE · MZA,2024,OFFLINE,MZA,2024-01-01,2024-12-31,OFFLINE,MZA,,5
-35cfca6baf4378e7,31,2025 (ene–sep) · Todos los canales · Todas las provincias,2025 (ene–sep),Todos,Todas,2025-01-01,2025-09-30,,,,5
-8d9e48221afd11fb,32,2025 (ene–sep) · Todos los canales · BA,2025 (ene–sep),Todos,BA,2025-01-01,2025-09-30,,BA,,5
-34d7a8f4f50a9abb,33,2025 (ene–sep) · Todos los canales · CBA,2025 (ene–sep),Todos,CBA,2025-01-01,2025-09-30,,CBA,,5
-eb92fe42645b4251,34,2025 (ene–sep) · Todos los canales · SF,2025 (ene–sep),Todos,SF,2025-01-01,2025-09-30,,SF,,5
-64411059169db9f5,35,2025 (ene–sep) · Todos los canales · MZA,2025 (ene–sep),Todos,MZA,2025-01-01,2025-09-30,,MZA,,5
-5877409be6e45867,36,2025 (ene–sep) · ONLINE · Todas las provincias,2025 (ene–sep),ONLINE,Todas,2025-01-01,2025-09-30,ONLINE,,,5
-eb7fa6ec965bf483,37,2025 (ene–sep) · ONLINE · BA,2025 (ene–sep),ONLINE,BA,2025-01-01,2025-09-30,ONLINE,BA,,5
-08c560e5537bc4fb,38,2025 (ene–sep) · ONLINE · CBA,2025 (ene–sep),ONLINE,CBA,2025-01-01,2025-09-30,ONLINE,CBA,,5
-5ab0ef4d4b8b8f02,39,2025 (ene–sep) · ONLINE · SF,2025 (ene–sep),ONLINE,SF,2025-01-01,2025-09-30,ONLINE,SF,,5
-40313e92c1de4a4d,40,2025 (ene–sep) · ONLINE · MZA,2025 (ene–sep),ONLINE,MZA,2025-01-01,2025-09-30,ONLINE,MZA,,5
-4aa629c48a378e01,41,2025 (ene–sep) · OFFLINE · Todas las provincias,2025 (ene–sep),OFFLINE,Todas,2025-01-01,2025-09-30,OFFLINE,,,5
-eee104c2f27e776d,42,2025 (ene–sep) · OFFLINE · BA,2025 (ene–sep),OFFLINE,BA,2025-01-01,2025-09-30,OFFLINE,BA,,5
-5e77c489e228bd47,43,2025 (ene–sep) · OFFLINE · CBA,2025 (ene–sep),OFFLINE,CBA,2025-01-01,2025-09-30,OFFLINE,CBA,,5
-c676ff22e7baa840,44,2025 (ene–sep) · OFFLINE · SF,2025 (ene–sep),OFFLINE,SF,2025-01-01,2025-09-30,OFFLINE,SF,,5
-c0f824ad30c766b6,45,2025 (ene–sep) · OFFLINE · MZA,2025 (ene–sep),OFFLINE,MZA,2025-01-01,2025-09-30,OFFLINE,MZA,,5
+context_id,orden,label,periodo,canal,provincia,start_date,end_date,channels,provinces,products,top_n,visible
+96718acda145e3a2,1,Histórico · Todos los canales · Todas las provincias,Histórico,Todos,Todas,2024-01-01,,,,,5,true
+9dfc76f53e7dfcb0,2,Histórico · Todos los canales · BA,Histórico,Todos,BA,2024-01-01,,,BA,,5,true
+2d707ca23a475fdd,3,Histórico · Todos los canales · CBA,Histórico,Todos,CBA,2024-01-01,,,CBA,,5,true
+3457221adbf0241b,4,Histórico · Todos los canales · SF,Histórico,Todos,SF,2024-01-01,,,SF,,5,true
+d4b3eebcae13c7d6,5,Histórico · Todos los canales · MZA,Histórico,Todos,MZA,2024-01-01,,,MZA,,5,true
+3a42ee51a6e3bfeb,6,Histórico · ONLINE · Todas las provincias,Histórico,ONLINE,Todas,2024-01-01,,ONLINE,,,5,true
+a6b6511ea16081fd,7,Histórico · ONLINE · BA,Histórico,ONLINE,BA,2024-01-01,,ONLINE,BA,,5,true
+46a35c2ace011cd5,8,Histórico · ONLINE · CBA,Histórico,ONLINE,CBA,2024-01-01,,ONLINE,CBA,,5,true
+d3887dbd9a3d8533,9,Histórico · ONLINE · SF,Histórico,ONLINE,SF,2024-01-01,,ONLINE,SF,,5,true
+14c98ebda0c0dcb0,10,Histórico · ONLINE · MZA,Histórico,ONLINE,MZA,2024-01-01,,ONLINE,MZA,,5,true
+2bf5450bef67cf75,11,Histórico · OFFLINE · Todas las provincias,Histórico,OFFLINE,Todas,2024-01-01,,OFFLINE,,,5,true
+b4c97f895be04d43,12,Histórico · OFFLINE · BA,Histórico,OFFLINE,BA,2024-01-01,,OFFLINE,BA,,5,true
+d8663f64ce1e3309,13,Histórico · OFFLINE · CBA,Histórico,OFFLINE,CBA,2024-01-01,,OFFLINE,CBA,,5,true
+d147b1c16c9f2659,14,Histórico · OFFLINE · SF,Histórico,OFFLINE,SF,2024-01-01,,OFFLINE,SF,,5,true
+87ed917032f97c95,15,Histórico · OFFLINE · MZA,Histórico,OFFLINE,MZA,2024-01-01,,OFFLINE,MZA,,5,true
+c5a765e075b7ac60,16,2024 · Todos los canales · Todas las provincias,2024,Todos,Todas,2024-01-01,2024-12-31,,,,5,true
+b2d5bfa2958b181c,17,2024 · Todos los canales · BA,2024,Todos,BA,2024-01-01,2024-12-31,,BA,,5,true
+79ac41b90390ada7,18,2024 · Todos los canales · CBA,2024,Todos,CBA,2024-01-01,2024-12-31,,CBA,,5,true
+69f2920a8ca8222d,19,2024 · Todos los canales · SF,2024,Todos,SF,2024-01-01,2024-12-31,,SF,,5,true
+ec13f644bdc817df,20,2024 · Todos los canales · MZA,2024,Todos,MZA,2024-01-01,2024-12-31,,MZA,,5,true
+06565fbb18673126,21,2024 · ONLINE · Todas las provincias,2024,ONLINE,Todas,2024-01-01,2024-12-31,ONLINE,,,5,true
+834b14ba4387c90c,22,2024 · ONLINE · BA,2024,ONLINE,BA,2024-01-01,2024-12-31,ONLINE,BA,,5,true
+ef541fc6e8544833,23,2024 · ONLINE · CBA,2024,ONLINE,CBA,2024-01-01,2024-12-31,ONLINE,CBA,,5,true
+647dd13ec1c01401,24,2024 · ONLINE · SF,2024,ONLINE,SF,2024-01-01,2024-12-31,ONLINE,SF,,5,true
+5cf867739610ea06,25,2024 · ONLINE · MZA,2024,ONLINE,MZA,2024-01-01,2024-12-31,ONLINE,MZA,,5,true
+fc20b035a75ded4c,26,2024 · OFFLINE · Todas las provincias,2024,OFFLINE,Todas,2024-01-01,2024-12-31,OFFLINE,,,5,true
+b62f48ce748ed208,27,2024 · OFFLINE · BA,2024,OFFLINE,BA,2024-01-01,2024-12-31,OFFLINE,BA,,5,true
+3ca701bc960eb070,28,2024 · OFFLINE · CBA,2024,OFFLINE,CBA,2024-01-01,2024-12-31,OFFLINE,CBA,,5,true
+77ee1c5ba08ba9b8,29,2024 · OFFLINE · SF,2024,OFFLINE,SF,2024-01-01,2024-12-31,OFFLINE,SF,,5,true
+f9dcbfc0ce2ee5de,30,2024 · OFFLINE · MZA,2024,OFFLINE,MZA,2024-01-01,2024-12-31,OFFLINE,MZA,,5,true
+f8557f144eab42ff,31,2025 · Todos los canales · Todas las provincias,2025,Todos,Todas,2025-01-01,2025-12-31,,,,5,true
+0ce2b178ea2dec4a,32,2025 · Todos los canales · BA,2025,Todos,BA,2025-01-01,2025-12-31,,BA,,5,true
+543224ed498de765,33,2025 · Todos los canales · CBA,2025,Todos,CBA,2025-01-01,2025-12-31,,CBA,,5,true
+84ac874c2887c8c5,34,2025 · Todos los canales · SF,2025,Todos,SF,2025-01-01,2025-12-31,,SF,,5,true
+ecf21ee6c492cc0d,35,2025 · Todos los canales · MZA,2025,Todos,MZA,2025-01-01,2025-12-31,,MZA,,5,true
+dd3155c5ad18c280,36,2025 · ONLINE · Todas las provincias,2025,ONLINE,Todas,2025-01-01,2025-12-31,ONLINE,,,5,true
+e9aab8afe9071f25,37,2025 · ONLINE · BA,2025,ONLINE,BA,2025-01-01,2025-12-31,ONLINE,BA,,5,true
+96e8a17fe9a88a13,38,2025 · ONLINE · CBA,2025,ONLINE,CBA,2025-01-01,2025-12-31,ONLINE,CBA,,5,true
+e555e16cb245a206,39,2025 · ONLINE · SF,2025,ONLINE,SF,2025-01-01,2025-12-31,ONLINE,SF,,5,true
+18312781ea9ce8af,40,2025 · ONLINE · MZA,2025,ONLINE,MZA,2025-01-01,2025-12-31,ONLINE,MZA,,5,true
+fdd62020b7f56dfb,41,2025 · OFFLINE · Todas las provincias,2025,OFFLINE,Todas,2025-01-01,2025-12-31,OFFLINE,,,5,true
+15d49ea39c592ce7,42,2025 · OFFLINE · BA,2025,OFFLINE,BA,2025-01-01,2025-12-31,OFFLINE,BA,,5,true
+d92ffb05a7f1e73b,43,2025 · OFFLINE · CBA,2025,OFFLINE,CBA,2025-01-01,2025-12-31,OFFLINE,CBA,,5,true
+089c535e9913427b,44,2025 · OFFLINE · SF,2025,OFFLINE,SF,2025-01-01,2025-12-31,OFFLINE,SF,,5,true
+203e2921cd4af5e7,45,2025 · OFFLINE · MZA,2025,OFFLINE,MZA,2025-01-01,2025-12-31,OFFLINE,MZA,,5,true
+887210998dba0374,46,2026 · Todos los canales · Todas las provincias,2026,Todos,Todas,2026-01-01,2026-12-31,,,,5,true
+fb05915bf4189ac3,47,2026 · Todos los canales · BA,2026,Todos,BA,2026-01-01,2026-12-31,,BA,,5,true
+caf2219e7c49558c,48,2026 · Todos los canales · CBA,2026,Todos,CBA,2026-01-01,2026-12-31,,CBA,,5,true
+0132b94d8e876232,49,2026 · Todos los canales · SF,2026,Todos,SF,2026-01-01,2026-12-31,,SF,,5,true
+f3a958b11b3a6b06,50,2026 · Todos los canales · MZA,2026,Todos,MZA,2026-01-01,2026-12-31,,MZA,,5,true
+d519c297baa11a1c,51,2026 · ONLINE · Todas las provincias,2026,ONLINE,Todas,2026-01-01,2026-12-31,ONLINE,,,5,true
+5ab4b90e49f8decb,52,2026 · ONLINE · BA,2026,ONLINE,BA,2026-01-01,2026-12-31,ONLINE,BA,,5,true
+92699864056fb43f,53,2026 · ONLINE · CBA,2026,ONLINE,CBA,2026-01-01,2026-12-31,ONLINE,CBA,,5,true
+e3f321d75f047d82,54,2026 · ONLINE · SF,2026,ONLINE,SF,2026-01-01,2026-12-31,ONLINE,SF,,5,true
+d68664722d96a2d8,55,2026 · ONLINE · MZA,2026,ONLINE,MZA,2026-01-01,2026-12-31,ONLINE,MZA,,5,true
+ffed7847fc4bc69c,56,2026 · OFFLINE · Todas las provincias,2026,OFFLINE,Todas,2026-01-01,2026-12-31,OFFLINE,,,5,true
+5fefcf636a693391,57,2026 · OFFLINE · BA,2026,OFFLINE,BA,2026-01-01,2026-12-31,OFFLINE,BA,,5,true
+16389d03bdf46fc0,58,2026 · OFFLINE · CBA,2026,OFFLINE,CBA,2026-01-01,2026-12-31,OFFLINE,CBA,,5,true
+55d32e48bfd08567,59,2026 · OFFLINE · SF,2026,OFFLINE,SF,2026-01-01,2026-12-31,OFFLINE,SF,,5,true
+ece8a995daa14818,60,2026 · OFFLINE · MZA,2026,OFFLINE,MZA,2026-01-01,2026-12-31,OFFLINE,MZA,,5,true
+43d77e5c79ab8ccd,61,Corte original · Todos los canales · Todas las provincias,Corte original,Todos,Todas,2024-01-01,2025-09-30,,,,5,false
+984e24ce5bf8a181,62,Corte original · Todos los canales · BA,Corte original,Todos,BA,2024-01-01,2025-09-30,,BA,,5,false
+4239a0114c36d6bc,63,Corte original · Todos los canales · CBA,Corte original,Todos,CBA,2024-01-01,2025-09-30,,CBA,,5,false
+8cc993e63ec52daa,64,Corte original · Todos los canales · SF,Corte original,Todos,SF,2024-01-01,2025-09-30,,SF,,5,false
+0bb1c701825b97f7,65,Corte original · Todos los canales · MZA,Corte original,Todos,MZA,2024-01-01,2025-09-30,,MZA,,5,false
+5412d21e40c3c311,66,Corte original · ONLINE · Todas las provincias,Corte original,ONLINE,Todas,2024-01-01,2025-09-30,ONLINE,,,5,false
+589c1e6d81dc3ef7,67,Corte original · ONLINE · BA,Corte original,ONLINE,BA,2024-01-01,2025-09-30,ONLINE,BA,,5,false
+1a8fc6446173bda1,68,Corte original · ONLINE · CBA,Corte original,ONLINE,CBA,2024-01-01,2025-09-30,ONLINE,CBA,,5,false
+f29fce21a2e215c0,69,Corte original · ONLINE · SF,Corte original,ONLINE,SF,2024-01-01,2025-09-30,ONLINE,SF,,5,false
+0c6753284a63ab05,70,Corte original · ONLINE · MZA,Corte original,ONLINE,MZA,2024-01-01,2025-09-30,ONLINE,MZA,,5,false
+857c08979e1971f9,71,Corte original · OFFLINE · Todas las provincias,Corte original,OFFLINE,Todas,2024-01-01,2025-09-30,OFFLINE,,,5,false
+15fd793964a6905e,72,Corte original · OFFLINE · BA,Corte original,OFFLINE,BA,2024-01-01,2025-09-30,OFFLINE,BA,,5,false
+41027948aa7699a0,73,Corte original · OFFLINE · CBA,Corte original,OFFLINE,CBA,2024-01-01,2025-09-30,OFFLINE,CBA,,5,false
+6fdef8376236eb5f,74,Corte original · OFFLINE · SF,Corte original,OFFLINE,SF,2024-01-01,2025-09-30,OFFLINE,SF,,5,false
+b5a8899bc877c32a,75,Corte original · OFFLINE · MZA,Corte original,OFFLINE,MZA,2024-01-01,2025-09-30,OFFLINE,MZA,,5,false
