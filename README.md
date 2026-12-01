@@ -196,6 +196,7 @@ permisos, usar los CSV públicos de arriba.
 - Plan de correcciones y migración a Power BI: `PLAN_CORRECCIONES.md` (solo local, no incluido en el clon).
 - [Diccionario de datos del warehouse](DICCIONARIO_DATOS.md).
 - [Contrato de KPIs, filtros y exportación local](METRICAS.md).
+- [Hallazgos comerciales del corte original: ventas, satisfacción y productos](HALLAZGOS.md).
 - [Diagrama de origen](assets/DER.png) y [modelo estrella actual](dw/modelo_estrella.md).
 - [Guía técnica cloud](cloud/README.md).
 - [Informe Power BI](powerbi/README.md).
