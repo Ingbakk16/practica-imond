@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-"""Publish the validated KPI build to ecobottle_bi in one BigQuery transaction.
-
-Power BI imports only ecobottle_bi. Run after dbt rebuilt the KPI layer with the
-validated batches, and after verify_kpis.py accepted it. Either every KPI table and
-the publication row change together, or nothing changes: a failed or reprocessed
-batch can never leave a mixed state behind. This command does not create datasets
-or change IAM; ecobottle_bi must exist in the configured location.
-"""
-
 import argparse
 from datetime import datetime, timedelta, timezone
 import json
@@ -32,9 +23,6 @@ PUBLICATION_FIELDS = [
 REQUIRED_NODES = {f"model.ecobottle.{name}" for name in (*KPI_TABLES, PUBLICATION, "kpi_months")} | {
     "test.ecobottle.kpi_contracts", "test.ecobottle.kpi_batch_increment",
 }
-# Dimensions and facts reach Power BI as views: facts only on published days, the
-# calendar only up to the published date. They read ecobottle_analytics live, but
-# rows of published days never change, so they stay consistent with the KPI tables.
 FACT_DATE_KEYS = {
     "fact_sales_order": "date_key", "fact_sales_order_item": "date_key",
     "fact_web_session": "date_key", "fact_nps_response": "date_key",
@@ -44,7 +32,6 @@ DIMENSIONS = ("dim_channel", "dim_customer", "dim_product", "dim_province", "dim
 
 
 def check_build(path, now=None):
-    """Fail closed on missing/stale/failed dbt artifacts, before any cloud write."""
     artifact = json.loads(Path(path).read_text())
     generated = datetime.fromisoformat(artifact["metadata"]["generated_at"].replace("Z", "+00:00"))
     now = now or datetime.now(timezone.utc)
@@ -138,7 +125,7 @@ def publish(config, run_results):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Publish the validated KPI build to ecobottle_bi in one BigQuery transaction.")
     parser.add_argument("--run-results", default="dbt/target/run_results.json")
     args = parser.parse_args()
     publish(Config.from_env(), args.run_results)

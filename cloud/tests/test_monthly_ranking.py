@@ -1,4 +1,3 @@
-"""Comprueba el ranking BigQuery sin credenciales ni consultas remotas."""
 from contextlib import redirect_stdout
 from datetime import date
 from decimal import Decimal

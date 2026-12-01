@@ -1,5 +1,3 @@
--- Sesiones por contexto. Solo aplica la fecha: canal/provincia/producto no filtran sesiones.
--- Solo cuentan los días publicables (kpi_covered_days).
 with population as (
     select c.context_id,
            cast(date_trunc(date(s.started_at), month) as date) as month_start,
@@ -15,7 +13,6 @@ with population as (
            count(*) as sesiones,
            count(case when customer_key = -1 then 1 end) as sesiones_anonimas,
            count(distinct nullif(customer_key, -1)) as usuarios_identificados_activos,
-           -- Consigna: distintos identificados + sesiones anónimas (no son personas únicas).
            count(distinct nullif(customer_key, -1))
                + count(case when customer_key = -1 then 1 end) as usuarios_activos,
            count(duration_seconds) as sesiones_con_duracion,
@@ -28,7 +25,6 @@ from grouped g
 left join {{ ref('kpi_months') }} m on m.context_id = g.context_id and m.month_start = g.month_start
 where g.level <> 'total'
 union all
--- Meses del contexto sin días publicables: KPI NULL, no cero.
 select m.context_id, 'month' as level, m.month_start,
        cast(null as int64) as sesiones, cast(null as int64) as sesiones_anonimas,
        cast(null as int64) as usuarios_identificados_activos, cast(null as int64) as usuarios_activos,

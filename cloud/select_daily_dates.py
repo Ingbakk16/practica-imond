@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Choose bounded daily batches for a manual run or a scheduled catch-up."""
-
 import argparse
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -43,7 +41,7 @@ def select_dates(start, end, *, scheduled=False, go_live=None, completed=(), tod
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Choose bounded daily batches for a manual run or a scheduled catch-up.")
     parser.add_argument("--scheduled", action="store_true")
     parser.add_argument("--date", type=date.fromisoformat)
     parser.add_argument("--end", type=date.fromisoformat)

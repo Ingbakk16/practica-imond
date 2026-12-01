@@ -1,5 +1,3 @@
--- El acumulado avanza exactamente con los lotes validados: «Histórico» − «Corte original»
--- y «2026» deben igualar los pedidos y ventas de esos lotes (sin duplicar ni omitir).
 with totals as (
     select c.periodo, s.pedidos, s.ventas_ars
     from {{ ref('kpi_contexts') }} c

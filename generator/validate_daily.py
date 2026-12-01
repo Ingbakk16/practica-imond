@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Validate a daily batch against the immutable historical CSVs without writing them."""
-
 import argparse
 import csv
 import hashlib
@@ -55,7 +53,7 @@ def validate_batch(directory, historical):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Validate a daily batch against the immutable historical CSVs without writing them.")
     parser.add_argument("--dir", type=Path, required=True)
     parser.add_argument("--historical", type=Path, default=Path(__file__).resolve().parent.parent / "raw")
     args = parser.parse_args()

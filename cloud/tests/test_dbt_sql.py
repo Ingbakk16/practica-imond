@@ -1,5 +1,3 @@
-"""Exercise the portable dbt singular tests without a BigQuery connection."""
-
 from pathlib import Path
 import unittest
 

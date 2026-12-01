@@ -1,4 +1,3 @@
-"""Paridad offline de los modelos dbt kpi_* con el cálculo local por contexto."""
 from datetime import date
 from decimal import Decimal
 import json
@@ -28,7 +27,6 @@ def render(path):
 
 
 def create_ops(con):
-    """Tablas de control de lotes (vacías: dw/ solo tiene el histórico)."""
     con.execute("""create table if not exists daily_batches
         (batch_id varchar, fingerprint varchar, manifest varchar, status varchar)""")
     con.execute("""create table if not exists daily_validations
@@ -167,7 +165,6 @@ def label_rows(con, label, family, level="total"):
 
 
 class BatchImpactTests(unittest.TestCase):
-    """Efecto de un lote diario 2026 sobre los KPI, sin BigQuery: copia de dw/ en DuckDB."""
 
     ALL = "Histórico · Todos los canales · Todas las provincias"
     Y2026 = "2026 · Todos los canales · Todas las provincias"
@@ -196,7 +193,6 @@ class BatchImpactTests(unittest.TestCase):
                 for label in (self.ALL, self.Y2026, *self.FIXED)}
 
     def load_batch(self, fingerprint="f1", validation=("f1",)):
-        """Copia 3 pedidos y 2 sesiones históricas al día del lote, como hace la carga diaria."""
         offset = 20_000_000_000
         self.con.execute(f"""insert into fact_sales_order
             select * replace (order_id + {offset} as order_id, 20261109 as date_key,
@@ -234,18 +230,15 @@ class BatchImpactTests(unittest.TestCase):
             old, new = before[label]["sales"][0], after[label]["sales"][0]
             self.assertEqual(new["pedidos"] - old["pedidos"], pedidos, label)
             self.assertEqual(new["ventas_ars"] - old["ventas_ars"], ventas, label)
-        self.assert_unchanged(self.FIXED)  # 2024, 2025 y el corte original no se mueven
-        # Ticket: se recalcula sobre la población, no se promedian tickets.
+        self.assert_unchanged(self.FIXED)
         total = after[self.ALL]["sales"][0]
         self.assertAlmostEqual(total["ticket_promedio_ars"],
                                float(total["ventas_ars"]) / total["pedidos"], delta=1e-8)
-        # NPS: los lotes no traen encuestas; Histórico igual y 2026 vacío, no cero.
         self.assertEqual(after[self.ALL]["nps"], before[self.ALL]["nps"])
         nps_2026 = after[self.Y2026]["nps"][0]
         self.assertEqual((nps_2026["respuestas"], nps_2026["nps"]), (0, None))
         self.assertEqual(after[self.ALL]["sessions"][0]["sesiones"]
                          - before[self.ALL]["sessions"][0]["sesiones"], 2)
-        # Cobertura: nov 2026 parcial (1 de 30 días), oct 2025–oct 2026 sin datos.
         months = {str(r["month_start"]): r for r in label_rows(self.con, self.ALL, "sales", "month")}
         self.assertEqual(months["2026-11-01"]["cobertura"], "parcial")
         gap = [m for m, r in months.items() if r["cobertura"] == "sin datos"]

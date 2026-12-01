@@ -1,5 +1,3 @@
--- Ventas de pedidos por contexto. Mismo contrato que metrics/sales.sql.
--- Solo cuentan los días publicables (kpi_covered_days).
 with population as (
     select c.context_id,
            cast(date_trunc(date(o.order_date), month) as date) as month_start,
@@ -32,7 +30,6 @@ left join {{ ref('kpi_months') }} m
   on g.level = 'month' and m.context_id = g.context_id and m.month_start = g.month_start
 where g.level <> 'total'
 union all
--- Meses del contexto sin días publicables: KPI NULL, no cero.
 select m.context_id, 'month' as level, m.month_start, cast(null as string) as province,
        cast(null as int64) as pedidos, cast(null as numeric) as ventas_ars,
        cast(null as float64) as ticket_promedio_ars, cast(null as int64) as clientes_compradores,
@@ -40,7 +37,6 @@ select m.context_id, 'month' as level, m.month_start, cast(null as string) as pr
 from {{ ref('kpi_months') }} m
 where m.cobertura = 'sin datos'
 union all
--- Un total por contexto aunque no haya pedidos: conteos cero y ticket NULL.
 select c.context_id, 'total' as level, cast(null as date) as month_start,
        cast(null as string) as province,
        coalesce(g.pedidos, 0) as pedidos,

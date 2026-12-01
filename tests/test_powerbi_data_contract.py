@@ -1,5 +1,3 @@
-"""Check presentation grains against local SQL, not the Desktop engine."""
-
 from collections import defaultdict
 import unittest
 
@@ -28,7 +26,6 @@ class PowerBIDataContractTests(unittest.TestCase):
         for entry in self.catalog:
             row = context_row(entry)
             selections[row["periodo"], row["canal"], row["provincia"]].append(row["context_id"])
-            # end_declarado/datos_hasta y el fin efectivo los resuelve dbt contra los lotes validados.
             computed = {"end_declarado", "datos_hasta"}
             self.assertTrue({c[0] for c in TABLES["kpi_contexts"]} - computed <= set(row))
         self.assertEqual(len(selections), len(self.catalog))
@@ -82,7 +79,6 @@ class PowerBIDataContractTests(unittest.TestCase):
         _, snapshot_id = snapshot(ROOT / "dw")
         self.assertEqual(b.STORIES["source_snapshot_id"], snapshot_id)
         stories = {row["context_id"]: row for row in b.STORIES["contexts"]}
-        # Solo los contextos que los lotes no cambian (Corte original y 2024) tienen relato.
         fixed = {e.context.context_id for e in self.catalog if e.periodo in ("Corte original", "2024")}
         self.assertEqual(set(stories), fixed)
         for context_id in fixed:

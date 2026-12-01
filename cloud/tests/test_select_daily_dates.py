@@ -1,5 +1,3 @@
-"""Selection safeguards for scheduled catch-up and manual ranges."""
-
 from datetime import date, timedelta
 from pathlib import Path
 import sys

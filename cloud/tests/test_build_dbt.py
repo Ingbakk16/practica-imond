@@ -1,5 +1,3 @@
-"""Retry terminal service failures without hiding SQL or data quality failures."""
-
 import json
 from pathlib import Path
 import sys

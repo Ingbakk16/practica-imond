@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-"""Rebuild dbt after terminal BigQuery backend errors, with bounded retries.
-
-Each attempt is a full build so publication receives a complete run_results.
-Never retry data-test failures, SQL errors, configuration errors or stale results.
-"""
-
 import argparse
 import json
 from pathlib import Path
@@ -58,7 +52,7 @@ def build(project_dir="dbt", *, select=None, attempts=3, runner=subprocess.run, 
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Rebuild dbt after terminal BigQuery backend errors, with bounded retries.")
     parser.add_argument("--project-dir", default="dbt")
     parser.add_argument("--select", help="dbt selector; default is the full build")
     args = parser.parse_args()

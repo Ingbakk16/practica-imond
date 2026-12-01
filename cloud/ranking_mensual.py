@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Prepara el ranking BigQuery; solo consulta la nube con --execute."""
 from contextlib import redirect_stdout
 from dataclasses import asdict
 from datetime import date
@@ -58,7 +57,7 @@ def query_ranking(config, context):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Prepara el ranking BigQuery; solo consulta la nube con --execute.")
     parser.add_argument("--start", type=date.fromisoformat, default=date(2024, 1, 1))
     parser.add_argument("--end", type=date.fromisoformat, default=date(2025, 9, 30))
     parser.add_argument("--channel", action="append", default=[])

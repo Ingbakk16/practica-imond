@@ -1,5 +1,3 @@
-"""Offline checks: these cannot certify Desktop rendering or refresh."""
-
 import csv
 import importlib.util
 import json
@@ -77,7 +75,6 @@ class PowerBIProjectTests(unittest.TestCase):
         self.assertTrue((report / model_path / "definition.pbism").is_file())
 
     def test_kpi_tables_have_no_business_formulas_or_implicit_measures(self):
-        # Seis familias de resultados más kpi_publication (fecha de los datos publicados).
         self.assertEqual(len(BUILD.TABLES), 7)
         for name, fields in BUILD.TABLES.items():
             text = self.files[f"{BUILD.MODEL}/definition/tables/{name}.tmdl"]
@@ -189,7 +186,6 @@ class PowerBIProjectTests(unittest.TestCase):
             rows = list(csv.DictReader(handle))
         matches = [row for row in rows if all(row[key] == val for key, val in defaults.items())]
         self.assertEqual(len(matches), 1)
-        # «Histórico» abierto: id estable aunque avance la última fecha validada.
         self.assertEqual(matches[0]["context_id"], "96718acda145e3a2")
         self.assertEqual((matches[0]["periodo"], matches[0]["end_date"]), ("Histórico", ""))
 

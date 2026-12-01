@@ -191,8 +191,15 @@ tablas compartan `datos_hasta`. `publish_kpis.py` además rechaza publicar una c
 KPI construida antes de la última validación.
 
 Para medir el efecto de un lote, `cloud/kpi_snapshot.py` guarda los totales
-publicados por contexto, calcula el efecto esperado desde los CSV del lote y compara
-(`snapshot`, `expected`, `compare`; ver su ayuda).
+publicados por contexto, calcula el efecto esperado desde los CSV del lote y compara.
+Es de solo lectura y empareja los contextos por etiqueta, no por ID:
+
+```bash
+python cloud/kpi_snapshot.py snapshot --dataset ecobottle_bi --out P0.json  # totales publicados
+python cloud/kpi_snapshot.py expected --dir <lote> --out E.json            # efecto esperado del lote
+python cloud/kpi_snapshot.py compare P0.json P1.json --expected E.json      # aceptación del lote
+python cloud/kpi_snapshot.py compare P1.json P2.json                        # un reproceso no cambia nada
+```
 
 **Evidencia real (01/12/2026, Cloud Shell, mismos pasos que el workflow):** creado
 `ecobottle_bi` con Data Editor para la cuenta del workflow. Publicación base

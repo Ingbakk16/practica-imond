@@ -1,5 +1,3 @@
-"""Keep the historical count query portable between DuckDB and BigQuery."""
-
 import re
 import sys
 import unittest

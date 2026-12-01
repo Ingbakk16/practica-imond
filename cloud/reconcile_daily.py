@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Check one completed daily batch against its manifest and the dbt facts."""
-
 import argparse
 import sys
 from decimal import Decimal
@@ -55,7 +53,7 @@ def reconcile(directory, historical, config):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Check one completed daily batch against its manifest and the dbt facts.")
     parser.add_argument("--dir", type=Path, required=True)
     parser.add_argument("--historical", type=Path, default=Path(__file__).resolve().parents[1] / "raw")
     args = parser.parse_args()

@@ -1,5 +1,3 @@
-"""Execute the kpi_* acceptance checks locally, including deliberate corruption."""
-
 from datetime import date
 import json
 from pathlib import Path
@@ -27,7 +25,6 @@ class VerifyKpiTests(unittest.TestCase):
     def setUpClass(cls):
         cls.con = duckdb.connect(":memory:")
         load_exports(cls.con, ROOT / "dw")
-        # Un lote validado sin pedidos: avanza datos_hasta y los períodos abiertos sin cambiar cifras.
         create_ops(cls.con)
         cls.con.execute("INSERT INTO daily_batches VALUES ('2026-11-03', 'fingerprint', '{}', 'complete')")
         cls.con.execute("INSERT INTO daily_validations VALUES ('2026-11-03', 'fingerprint', CURRENT_TIMESTAMP)")
@@ -61,7 +58,6 @@ class VerifyKpiTests(unittest.TestCase):
     def test_tampered_amount_and_nps_fail(self):
         self.con.execute(f"UPDATE kpi_sales SET ventas_ars = ventas_ars + 1 WHERE context_id = '{HISTORICAL}' AND level = 'total'")
         self.con.execute(f"UPDATE kpi_nps SET nps = nps + 1 WHERE context_id = '{HISTORICAL}' AND level = 'total'")
-        # El corte original es la base del Histórico: alterarlo rompe también el incremento.
         self.assertEqual(self.failures(), {"historical_sales", "historical_nps",
                                            "historico_equals_original_plus_batches"})
 

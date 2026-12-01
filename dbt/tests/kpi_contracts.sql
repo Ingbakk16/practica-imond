@@ -1,5 +1,3 @@
--- Falla si un contexto no tiene exactamente un total por familia, si hay niveles
--- inesperados o si el ranking repite posiciones/excede top N.
 with totals as (
     select 'sales' as family, context_id from {{ ref('kpi_sales') }} where level = 'total'
     union all select 'sessions', context_id from {{ ref('kpi_sessions') }} where level = 'total'
@@ -32,12 +30,9 @@ from {{ ref('kpi_ranking') }} r join {{ ref('kpi_contexts') }} c using (context_
 group by r.context_id, r.month_start, c.top_n
 having count(*) <> count(distinct r.posicion) or max(r.posicion) > c.top_n
 union all
--- Ningún contexto con datos termina después de la última fecha publicable (un contexto
--- vacío queda con end_date = start_date - 1).
 select 'end_after_coverage', 'contexts', context_id from {{ ref('kpi_contexts') }}
 where end_date > datos_hasta and end_date >= start_date
 union all
--- Meses sin cobertura: KPI NULL (nunca cero) y cobertura solo en filas mensuales.
 select 'uncovered_month_has_values', 'sales', context_id from {{ ref('kpi_sales') }}
 where cobertura = 'sin datos' and (pedidos is not null or ventas_ars is not null)
 union all

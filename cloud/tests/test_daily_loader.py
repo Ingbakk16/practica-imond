@@ -1,5 +1,3 @@
-"""Offline tests of the daily loader's no-duplicate and retry guards."""
-
 from pathlib import Path
 import sys
 import tempfile

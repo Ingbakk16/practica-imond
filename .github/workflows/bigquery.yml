@@ -199,7 +199,6 @@ jobs:
         if: ${{ success() }}
         working-directory: dbt
         run: |
-          # Batches marked as validated in the previous step enter the KPI layer only now.
           python ../cloud/build_dbt.py --project-dir . --select "kpi_context_catalog+ kpi_covered_days+" 2>&1 | tee "$LOG_DIR/kpi-dbt-build.log"
 
       - name: Verify Power BI KPI tables
@@ -219,7 +218,6 @@ jobs:
         id: kpi_publication
         if: ${{ success() }}
         run: |
-          # One transaction: ecobottle_bi changes completely or keeps the previous publication.
           python cloud/publish_kpis.py --run-results dbt/target/run_results.json 2>&1 | tee "$LOG_DIR/kpi-publication.log"
 
       - name: Verify published KPI tables

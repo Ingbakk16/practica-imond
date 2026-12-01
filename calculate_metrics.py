@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Calcula KPIs finales desde los CSV del DW, sin escribir en raw/ ni dw/."""
 from __future__ import annotations
 
 import argparse
@@ -20,8 +19,6 @@ TABLES = (
     "fact_sales_order_item", "fact_web_session", "fact_nps_response",
 )
 FAMILIES = ("sales", "sessions", "nps", "products", "ranking")
-# Corte del histórico original: los CSV de dw/ terminan acá; los lotes diarios
-# posteriores solo existen en BigQuery.
 HISTORICAL_START = date(2024, 1, 1)
 HISTORICAL_END = date(2025, 9, 30)
 
@@ -40,8 +37,6 @@ class Context:
     provinces: tuple[str, ...] = ()
     products: tuple[int, ...] = ()
     top_n: int = 5
-    # Identidad declarada en el catálogo (no cambia al avanzar la última fecha validada)
-    # y rango vacío permitido cuando el fin efectivo queda antes del inicio.
     catalog_id: str | None = field(default=None, compare=False)
     allow_empty: bool = field(default=False, compare=False)
 
@@ -94,9 +89,6 @@ def validate_filters(con, context: Context):
 
 
 def calculate(con, context: Context, coverage: bool = True):
-    """KPIs del contexto. coverage=False omite la capa de cobertura mensual (columna
-    `cobertura` y meses sin datos): es el contrato de las consultas ad hoc de
-    cloud/metricas.py, que no filtran por días publicables."""
     validate_filters(con, context)
     results = {}
     for family in FAMILIES:
@@ -116,7 +108,6 @@ def calculate(con, context: Context, coverage: bool = True):
 
 
 def uncovered_months(context: Context):
-    """Meses del contexto sin ningún día del histórico (dw/ no tiene lotes diarios)."""
     month = context.start_date.replace(day=1)
     while month <= context.end_date:
         following = (month.replace(day=28) + timedelta(days=4)).replace(day=1)
@@ -128,7 +119,6 @@ def uncovered_months(context: Context):
 
 
 def add_uncovered_months(con, context: Context, results):
-    """Mismo contrato que dbt: los meses sin cobertura van con KPI NULL, nunca cero."""
     months = list(uncovered_months(context))
     if not months:
         return
@@ -138,7 +128,7 @@ def add_uncovered_months(con, context: Context, results):
         {"products": list(context.products)},
     ).fetchall()
     for family in ("sales", "sessions", "nps", "products"):
-        columns = list(results[family][0])  # siempre hay una fila total
+        columns = list(results[family][0])
         blank = dict.fromkeys(columns)
         for month in months:
             results[family].append({**blank, "level": "month", "month_start": month,
@@ -162,7 +152,6 @@ EMPTY_RANKING_COLUMNS = ["month_start", "product_id", "producto", "ventas_produc
 
 
 def prepare_output(source_dir: Path, output: Path):
-    """Valida que la salida sea nueva/vacía y no se solape con las fuentes."""
     source_dir, output = source_dir.resolve(), output.resolve()
     for protected in (ROOT / "raw", ROOT / "dw", source_dir):
         if output == protected or protected in output.parents or output in protected.parents:
@@ -181,7 +170,6 @@ def snapshot(source_dir: Path):
 
 
 def write_family(path: Path, snapshot_id, results_by_context):
-    """Escribe una familia; cada fila conserva el contexto del que proviene."""
     columns = next((list(rows[0]) for _, rows in results_by_context if rows),
                    EMPTY_RANKING_COLUMNS)
     with path.open("w", newline="", encoding="utf-8") as stream:
@@ -212,7 +200,7 @@ def export_results(results, context: Context, source_dir: Path, output: Path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Calcula KPIs finales desde los CSV del DW, sin escribir en raw/ ni dw/.")
     parser.add_argument("--dw", type=Path, default=ROOT / "dw")
     parser.add_argument("--start", type=date.fromisoformat, default=HISTORICAL_START)
     parser.add_argument("--end", type=date.fromisoformat, default=HISTORICAL_END)

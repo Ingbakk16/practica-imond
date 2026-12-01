@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Generate one deterministic, append-only business-day batch (Argentina local time)."""
-
 import argparse
 import csv
 import hashlib
@@ -108,7 +106,7 @@ def generate_range(start, end, seed, count, directory):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Generate one deterministic, append-only business-day batch (Argentina local time).")
     days = parser.add_mutually_exclusive_group(required=True)
     days.add_argument("--date", type=date.fromisoformat)
     days.add_argument("--start", type=date.fromisoformat)

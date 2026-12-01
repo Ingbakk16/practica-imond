@@ -1,5 +1,3 @@
--- Una fila: hasta qué fecha llegan los KPI y qué lotes validados incluyen.
--- publication_id/published_at/etiqueta se agregan al publicar en ecobottle_bi.
 select max(date_value) as datos_hasta,
        max(case when incluye_nps then date_value end) as datos_nps_hasta,
        count(batch_id) as lotes_validados,

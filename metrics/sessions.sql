@@ -1,5 +1,3 @@
--- cobertura: en dw/ todos los días del histórico están cubiertos; el mes es parcial
--- solo si el contexto no lo incluye entero (en BigQuery también 'sin datos').
 with population as (
     select date_trunc('month', started_at)::date as month_start,
            customer_key, duration_seconds
@@ -11,7 +9,6 @@ select case when grouping(month_start) = 1 then 'total' else 'month' end as leve
        count(*) as sesiones,
        count(*) filter (where customer_key = -1) as sesiones_anonimas,
        count(distinct nullif(customer_key, -1)) as usuarios_identificados_activos,
-       -- Consigna: distintos identificados + sesiones anónimas (no son personas únicas).
        count(distinct nullif(customer_key, -1)) + count(*) filter (where customer_key = -1) as usuarios_activos,
        count(duration_seconds) as sesiones_con_duracion,
        avg(duration_seconds) as duracion_media_segundos,

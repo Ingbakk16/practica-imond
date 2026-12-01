@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-"""Audita el warehouse ya construido sin modificar la base ni los CSV.
-
-Uso: python validate_warehouse.py
-Primero ejecutar generator/validate_raw.py y run_sql.py desde un estado limpio.
-"""
-
 from __future__ import annotations
 
 import csv

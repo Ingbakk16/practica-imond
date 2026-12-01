@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-"""Exporta un catálogo de contextos precalculados para importar en BI.
-
-Cada contexto se calcula desde los hechos del DW con el mismo contrato que
-calculate_metrics.py. BI solo elige un contexto; nunca combina contextos.
-"""
 from __future__ import annotations
 
 import argparse
@@ -29,27 +24,22 @@ SEED_PATH = ROOT / "dbt" / "seeds" / "kpi_context_catalog.csv"
 
 @dataclass(frozen=True)
 class CatalogEntry:
-    """`context` está resuelto: su fin efectivo no supera la última fecha con datos."""
     order: int
     label: str
     periodo: str
     context: Context
-    end_declared: date | None  # None: hasta la última fecha validada («latest»)
+    end_declared: date | None
     visible: bool = True
 
 
 def resolve(start, end_declared, data_until, **filters):
-    """Devuelve el contexto con fin efectivo = mín(fin declarado, última fecha con datos).
-
-    La identidad sale de la definición declarada, así que no cambia con cada lote.
-    """
     if end_declared is not None:
         catalog_id = Context(start, end_declared, **filters).context_id
     else:
         catalog_id = context_hash({**Context(start, start, **filters).definition(),
                                    "end_date": OPEN_END})
     end = min(end_declared or data_until, data_until)
-    end = max(end, start - timedelta(days=1))  # rango vacío si aún no hay datos del período
+    end = max(end, start - timedelta(days=1))
     return Context(start, end, **filters, catalog_id=catalog_id, allow_empty=True)
 
 
@@ -105,7 +95,6 @@ def load_catalog(path: Path, data_until: date = HISTORICAL_END):
 
 
 def context_row(entry: CatalogEntry):
-    """Fila del selector: periodo/canal/provincia identifican un único contexto."""
     context = entry.context
     return {
         "context_id": context.context_id, "orden": entry.order, "label": entry.label,
@@ -113,7 +102,7 @@ def context_row(entry: CatalogEntry):
         "canal": LIST_SEPARATOR.join(context.channels) or "Todos",
         "provincia": LIST_SEPARATOR.join(context.provinces) or "Todas",
         "start_date": context.start_date,
-        "end_date": entry.end_declared or "",  # vacío: hasta la última fecha validada
+        "end_date": entry.end_declared or "",
         "channels": LIST_SEPARATOR.join(context.channels),
         "provinces": LIST_SEPARATOR.join(context.provinces),
         "products": LIST_SEPARATOR.join(str(p) for p in context.products),
@@ -130,7 +119,6 @@ def write_rows(path: Path, rows):
 
 
 def write_seed(catalog, path: Path = SEED_PATH):
-    """Genera el seed dbt; el JSON del catálogo es la única fuente editable."""
     path.parent.mkdir(parents=True, exist_ok=True)
     write_rows(path, [context_row(entry) for entry in catalog])
 
@@ -159,7 +147,7 @@ def export_catalog(con, catalog, source_dir: Path, output: Path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Exporta un catálogo de contextos precalculados para importar en BI.")
     parser.add_argument("--dw", type=Path, default=ROOT / "dw")
     parser.add_argument("--catalog", type=Path, default=ROOT / "metrics" / "contextos.json")
     target = parser.add_mutually_exclusive_group(required=True)

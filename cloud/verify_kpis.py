@@ -1,15 +1,4 @@
 #!/usr/bin/env python3
-"""Read-only acceptance checks for the kpi_* tables that Power BI imports.
-
-Run on ecobottle_analytics after rebuilding the KPI layer (gate before publishing),
-and on ecobottle_bi after publishing. A failed check exits nonzero and changes
-nothing. --expected-date checks the scheduled business-day watermark.
-
-The original cut (2024-01-01..2025-09-30, «Corte original») and 2024 keep exact
-historical references. «Histórico», 2025 and 2026 grow with validated daily batches,
-so they are checked by invariants: their increment equals the validated batches.
-"""
-
 import argparse
 from datetime import date
 import json
@@ -19,13 +8,12 @@ from google.cloud import bigquery
 
 from config import Config
 
-HISTORICAL = "43d77e5c79ab8ccd"  # «Corte original · Todos · Todas» (ex «Histórico»)
+HISTORICAL = "43d77e5c79ab8ccd"
 YEAR_2024 = "c5a765e075b7ac60"
 HISTORICAL_ONLINE = "5412d21e40c3c311"
 HISTORICAL_OFFLINE = "857c08979e1971f9"
 
 CONTEXTS = 75
-# Rows of the contexts that daily batches can never change (original cut and 2024).
 FIXED_PERIODS = ("Corte original", "2024")
 ROW_COUNTS = {
     "kpi_sales": 573,
@@ -34,10 +22,8 @@ ROW_COUNTS = {
     "kpi_products": 1575,
     "kpi_ranking": 990,
 }
-# 2025 (ene–sep) del corte original: «2025» = esto + los lotes validados de 2025.
 JAN_SEP_2025 = {"pedidos": 4906, "ventas_ars": "170630917.50"}
 
-# Historical references reconciled against raw/ and dw/ (METRICAS.md).
 REFERENCES = {
     "historical_sales": ("kpi_sales", HISTORICAL, "level = 'total'", {
         "ventas_ars": "382410636.00", "pedidos": "10998", "clientes_compradores": "3194",
@@ -86,7 +72,6 @@ def acceptance_sql(project, expected_date=False, dataset="ecobottle_analytics"):
         ]
         check(name, " OR ".join(conditions))
 
-    # Growing periods: increments equal the validated batches, nothing more.
     days = f"`{analytics}.kpi_covered_days`"
     orders = f"`{analytics}.fact_sales_order`"
     def growing(period):
@@ -155,7 +140,7 @@ def verify(config, expected_date=None, output=None, dataset="ecobottle_analytics
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Read-only acceptance checks for the kpi_* tables that Power BI imports.")
     parser.add_argument("--expected-date", type=date.fromisoformat)
     parser.add_argument("--out", help="Write the acceptance result as JSON for the workflow artifact")
     parser.add_argument("--dataset", default="ecobottle_analytics",

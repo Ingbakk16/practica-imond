@@ -1,5 +1,3 @@
-"""Native PBIR commercial story; business values remain external SQL results."""
-
 import build_project as b
 
 
@@ -11,7 +9,7 @@ WHITE = "#FFFFFF"
 MINT = "#E6F1EB"
 GOLD = "#C58B35"
 PAGE_ORDER = ["panorama", "mercados", "productos", "experiencia"]
-VISIBLE_PERIODS = ["2024", "2025", "2026", "Histórico"]  # «Corte original» queda fuera
+VISIBLE_PERIODS = ["2024", "2025", "2026", "Histórico"]
 TITLES = {
     "panorama": ("01 · Resumen", "¿Cuánto vendemos y cuántos usuarios están activos?"),
     "mercados": ("02 · Provincias", "¿Qué provincias generan más ventas?"),
@@ -153,7 +151,6 @@ def selector(page, field, title, x, table="kpi_contexts", default=None, single=T
 
 
 def data_label(page, measure):
-    """Fecha de los datos publicados: texto precalculado en BigQuery, solo se lee."""
     item = styled(page + "_pie", "card", "", (900, 18, 508, 38), {
         "Values": [b.reader_projection("kpi_publication", measure)],
     })
@@ -171,7 +168,6 @@ def data_label(page, measure):
 
 
 def display_format(fmt):
-    """Native visual units scale values; commas in custom formats did not."""
     if fmt == b.MILLIONS:
         return b.ARS, 1_000_000
     if fmt == b.THOUSANDS:
@@ -209,8 +205,6 @@ def chart(page, suffix, table, measure, category, title, box, level="month", kin
         } for name in measures],
     })
     add_filter(item, table, "level", level)
-    # Meses sin datos (KPI NULL): mostrarlos igual, para que el eje cubra todo el
-    # período y el hueco se vea en vez de unir puntos o cortar la serie.
     if monthly:
         item["visual"]["query"]["queryState"]["Category"]["showAll"] = True
     item["visual"]["query"]["sortDefinition"] = {
@@ -232,12 +226,8 @@ def chart(page, suffix, table, measure, category, title, box, level="month", kin
         "legend": [{"properties": {"show": b.literal(len(measures) > 1)}}],
     }
     if monthly and kind == "lineChart":
-        # Un eje continuo de fechas acota el rango a los puntos con valor (el NPS
-        # terminaba en sep 2025). Categórico: cada mes del período es una categoría
-        # y los meses sin datos quedan como hueco al final o en el medio.
         axis = item["visual"]["objects"]["categoryAxis"][0]["properties"]
         axis["axisType"] = b.literal("Categorical")
-        # Marcadores: un mes aislado con datos (nov 2026) se ve como punto.
         item["visual"]["objects"]["lineStyles"] = [{"properties": {"showMarker": b.literal(True)}}]
     return item
 
@@ -344,8 +334,6 @@ def productos():
             {"field": b.column("kpi_ranking", "posicion"), "direction": "Ascending"},
         ], "isDefaultSort": False,
     }
-    # Conditional formatting needs a per-row selector for each column; without it
-    # Power BI evaluates the measure once, outside any row, and keeps the default color.
     highlight = {"solid": {"color": {"expr": expr_measure("kpi_ranking", "Color producto ranking")}}}
     ranking["visual"]["objects"]["values"] += [
         {"properties": {"fontColor": highlight}, "selector": {

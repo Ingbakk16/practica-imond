@@ -1,5 +1,3 @@
-"""Exercise local DDL and dbt contracts offline, without changing raw/ or dw/."""
-
 from contextlib import contextmanager
 from decimal import Decimal
 from importlib.resources import files
@@ -51,9 +49,6 @@ class LocalConstraintTests(unittest.TestCase):
 
     def assert_rejected(self, query, constraint):
         with rollback(self.con):
-            # DuckDB can implement indexed UPDATEs as delete/insert. Remove only
-            # downstream tables in this rolled-back fixture so their FK errors
-            # cannot mask the CHECK/UNIQUE/NOT NULL rule being exercised.
             if query.lower().startswith("update "):
                 target = query.split()[1]
                 relations = self.con.execute("""
@@ -274,7 +269,6 @@ class DbtConstraintTests(unittest.TestCase):
             name: render(ROOT / "dbt/tests" / name)
             for name in ("warehouse_constraints.sql", "session_customer_preservation.sql", "order_financial_rules.sql")
         }
-        # Render dbt's real default generic-test macros, not a second implementation.
         macro_dir = files("dbt.include.global_project").joinpath("macros/generic_test_sql")
         source = "\n".join(
             macro_dir.joinpath(name + ".sql").read_text()

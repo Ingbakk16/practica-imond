@@ -1,5 +1,3 @@
--- cobertura: en dw/ todos los días del histórico están cubiertos; el mes es parcial
--- solo si el contexto no lo incluye entero (en BigQuery también 'sin datos').
 with population as (
     select date_trunc('month', n.responded_at)::date as month_start, n.score
     from fact_nps_response n
