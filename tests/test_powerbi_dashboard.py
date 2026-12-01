@@ -112,6 +112,9 @@ class DashboardTests(unittest.TestCase):
             if item["visual"]["visualType"] == "lineChart":
                 axis = item["visual"]["objects"]["categoryAxis"][0]["properties"]
                 self.assertEqual(axis.get("axisType"), b.literal("Categorical"), item["name"])
+                self.assertEqual(axis.get("preferredCategoryWidth"), b.literal(8), item["name"])
+                markers = item["visual"]["objects"]["lineStyles"][0]["properties"]["showMarker"]
+                self.assertEqual(markers, b.literal(True), item["name"])
                 projection = item["visual"]["query"]["queryState"]["Category"]["projections"][0]
                 self.assertEqual(projection.get("format"), "MMM yyyy", item["name"])
         provinces = next(item for _, item in self.visuals if item["name"] == "mercados_provincias")

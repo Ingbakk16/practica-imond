@@ -235,7 +235,12 @@ def chart(page, suffix, table, measure, category, title, box, level="month", kin
         # Un eje continuo de fechas acota el rango a los puntos con valor (el NPS
         # terminaba en sep 2025). Categórico: cada mes del período es una categoría
         # y los meses sin datos quedan como hueco al final o en el medio.
-        item["visual"]["objects"]["categoryAxis"][0]["properties"]["axisType"] = b.literal("Categorical")
+        axis = item["visual"]["objects"]["categoryAxis"][0]["properties"]
+        axis["axisType"] = b.literal("Categorical")
+        # Ancho mínimo bajo: los 35 meses del Histórico entran sin barra de desplazamiento.
+        axis["preferredCategoryWidth"] = b.literal(8)
+        # Marcadores: un mes aislado con datos (nov 2026) se ve como punto.
+        item["visual"]["objects"]["lineStyles"] = [{"properties": {"showMarker": b.literal(True)}}]
     return item
 
 
