@@ -104,6 +104,14 @@ class DashboardTests(unittest.TestCase):
                     with self.subTest(path=path, field=field):
                         self.assertIn(field["Property"], names)
 
+    def test_monthly_series_keep_months_without_data(self):
+        series = [item for _, item in self.visuals if item["name"].endswith("_mes")]
+        self.assertEqual(len(series), 6)
+        for item in series:
+            self.assertTrue(item["visual"]["query"]["queryState"]["Category"].get("showAll"), item["name"])
+        provinces = next(item for _, item in self.visuals if item["name"] == "mercados_provincias")
+        self.assertNotIn("showAll", provinces["visual"]["query"]["queryState"]["Category"])
+
     def test_native_kpi_charts_are_measures_at_one_level(self):
         for path, item in self.visuals:
             if item["visual"]["visualType"] not in {"card", "lineChart", "clusteredBarChart", "columnChart"}:

@@ -28,7 +28,8 @@
               },
               "queryRef": "kpi_sales.month_start"
             }
-          ]
+          ],
+          "showAll": true
         },
         "Y": {
           "projections": [

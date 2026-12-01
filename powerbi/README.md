@@ -71,7 +71,9 @@ configuración regional.
 Comprobaciones:
 
 - **Cobertura:** entre oct 2025 y oct 2026 la serie de «Histórico» muestra un hueco
-  (meses `sin datos`), no ceros; oct 2025 (1–7) y nov 2026 son meses `parcial`.
+  (meses `sin datos`), no ceros; oct 2025 (1–7) y nov 2026 son meses `parcial`. Las
+  series mensuales usan «Mostrar elementos sin datos» (`showAll`): el eje llega al
+  último mes del período aunque ese mes no tenga valor, como el NPS de 2026.
 - **NPS:** los lotes diarios no traen encuestas: «Histórico» conserva 30,0 y
   3.083 respuestas; «2026» queda vacío. La página 04 indica la fecha de las encuestas.
 - **2025:** 4.906 pedidos de ene–sep del corte original + 700 de los lotes de octubre.
@@ -206,7 +208,9 @@ observan en las series.
 - **Cuándo cambia el informe:** el modo Import guarda una copia. Hace falta
   **actualizar el modelo semántico en Service**; lo recomendado es una actualización
   programada diaria después del pipeline (el cron corre 06:17 UTC; programar
-  ~09:00 UTC / 06:00 ART). Requiere credenciales OAuth2 de Google vigentes en el
+  ~09:00 UTC / 06:00 ART; **configurada el 01/12/2026: diaria 09:00 UTC, aviso de
+  error al propietario**, [captura](evidencias/service-13-actualizacion-programada.jpg)).
+  Requiere credenciales OAuth2 de Google vigentes en el
   modelo y licencia Pro (o capacidad) después de la prueba. El enlace público puede
   tardar alrededor de una hora más en mostrar la actualización.
 - **Qué fecha se muestra:** el pie lee `kpi_publication[etiqueta]`, un texto

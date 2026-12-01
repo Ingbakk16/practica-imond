@@ -28,7 +28,8 @@
               },
               "queryRef": "kpi_nps.month_start"
             }
-          ]
+          ],
+          "showAll": true
         },
         "Y": {
           "projections": [

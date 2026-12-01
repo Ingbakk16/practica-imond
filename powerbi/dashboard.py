@@ -208,6 +208,10 @@ def chart(page, suffix, table, measure, category, title, box, level="month", kin
         } for name in measures],
     })
     add_filter(item, table, "level", level)
+    # Meses sin datos (KPI NULL): mostrarlos igual, para que el eje cubra todo el
+    # período y el hueco se vea en vez de unir puntos o cortar la serie.
+    if category == "month_start":
+        item["visual"]["query"]["queryState"]["Category"]["showAll"] = True
     item["visual"]["query"]["sortDefinition"] = {
         "sort": [{"field": b.column(table, category), "direction": "Ascending"}],
         "isDefaultSort": False,
