@@ -9,8 +9,12 @@ original (2024-01-01..2025-09-30) y los lotes diarios validados; 2024, 2025 y 20
 se pueden ver por separado.
 
 [Abrir el informe público](https://app.powerbi.com/view?r=eyJrIjoiODllOWFkMTktZWYzMC00OGU0LWFkM2EtYjczM2Q4ZTg3NmRhIiwidCI6IjNlMDUxM2Q2LTY4ZmEtNDE2ZS04ZGUxLTZjNWNkYzMxOWZmYSIsImMiOjR9)
-Las correcciones y sus criterios de aceptación se siguen en `PLAN_CORRECCIONES.md`,
-un documento interno local excluido de Git.
+
+Para explorar el Histórico acumulado, usar el informe público sin iniciar sesión;
+el pie muestra hasta qué fecha hay datos publicados. Para reproducir el **corte
+original** sin credenciales, seguir el circuito local de abajo. Para abrir el
+[proyecto Power BI](powerbi/EcoBottle.pbip) en Desktop o actualizarlo con permisos
+de Google, seguir la [guía de Power BI](powerbi/README.md).
 
 ## Ejecutar localmente
 
@@ -28,19 +32,23 @@ python -m pip install -r requirements.txt
 python generator/validate_raw.py
 python run_sql.py
 python validate_warehouse.py
+git status --short -- raw/
 ```
 
 `run_sql.py` reconstruye `warehouse.duckdb`, exporta las tablas a `dw/` y genera
-el [modelo estrella](dw/modelo_estrella.md). No modificar los CSV de `raw/`.
+el [modelo estrella](dw/modelo_estrella.md). En un clon limpio, el último comando
+debe quedar sin salida: las fuentes siguen intactas. `validate_warehouse.py`
+comprueba el contenido de las exportaciones sin depender del orden de las filas.
 
 ## Datos y reglas principales
 
-- Histórico: 01/01/2024–30/09/2025; corte al 30/09/2025 a las 23:59:59, hora de Argentina.
+- Corte original: 01/01/2024–30/09/2025, hasta las 23:59:59 de Argentina.
 - Importes en pesos argentinos; precios de lista sin IVA.
 - Ventas: pedidos `PAID` o `FULFILLED`; total del pedido con IVA y envío.
 - Ventas por producto: líneas de pedidos válidos, sin IVA ni envío.
-- Usuarios web identificados y compradores son poblaciones distintas. Las sesiones anónimas
-  se conservan por separado; la definición final de usuarios activos es una tarea del plan.
+- Usuarios activos: usuarios web identificados distintos del período + sesiones anónimas.
+  Una sesión anónima no representa necesariamente una persona distinta. Los compradores
+  se cuentan por separado.
 - NPS: `100 × (promotores − detractores) / respuestas`, por fecha de respuesta.
   No existe una relación directa entre respuesta y pedido en el origen.
 - Provincia de ventas: dirección de envío; en compras presenciales, puede ser la dirección de la tienda.
@@ -59,17 +67,14 @@ Lee los CSV existentes de `dw/`, no modifica las fuentes ni reconstruye el DW.
 Todas las familias del dashboard cuentan también con SQL parametrizado BigQuery
 y paridad offline; `cloud/metricas.py` prepara las consultas sin conectarse por
 defecto.
-El dashboard se hará en Power BI importando desde BigQuery las tablas dbt `kpi_*`:
-45 contextos (período × canal × provincia) definidos en `metrics/contextos.json`
-y calculados en SQL; Power BI no calcula KPIs. `python export_catalog.py --out
-metrics-output/catalogo` produce los mismos resultados en CSV locales.
-Las tablas `kpi_*` ya se construyeron y validaron en BigQuery: coinciden fila
-por fila con esos CSV (ver `METRICAS.md`, sección Validación). El informe
-Power BI está publicado y aceptado con capturas en Service. El [proyecto PBIP](powerbi/README.md)
-contiene cuatro capítulos comerciales sobre el modelo de datos:
-18 tablas Import (doce del DW y seis de resultados), 35 relaciones y DAX solo
-de lectura/formato. En Desktop, las medidas coinciden con SQL en los 45 contextos;
-en Service, las páginas y filtros reproducen esos resultados.
+Power BI importa la publicación `ecobottle_bi` de BigQuery. El catálogo de
+`metrics/contextos.json` define 75 contextos (período × canal × provincia):
+60 visibles y 15 del Corte original reservados para control. SQL calcula los KPIs;
+Power BI selecciona y formatea. `python export_catalog.py --out metrics-output/catalogo`
+exporta el catálogo con los datos locales, que no incluyen los lotes diarios.
+El modelo tiene 19 tablas Import: doce del DW, seis de resultados y el registro
+de publicación. La [guía del PBIP](powerbi/README.md) describe las cuatro páginas,
+las 35 relaciones y la aceptación visual en Service.
 
 El warehouse representa las 13 fuentes en seis dimensiones y seis hechos.
 Categorías y direcciones se integran en producto, tienda y provincia del pedido.
@@ -142,10 +147,12 @@ base ya creada.
 | Ventas por producto, sin IVA ni envío | ARS 309.891.600,00 |
 | Usuarios web identificados | 3.077 |
 | Sesiones anónimas | 70.751 |
+| Usuarios activos (identificados + sesiones anónimas) | 73.828 |
 | Respuestas NPS | 3.083 |
 | NPS, redondeado a un decimal | 30,0 |
 
-Estas cifras corresponden únicamente al histórico, no al histórico más lotes diarios.
+Estas cifras corresponden al **Corte original**. El selector «Histórico» del
+informe publicado incluye también los lotes diarios validados.
 
 ## Consultar las tablas sin permisos de Google Cloud
 
@@ -193,13 +200,36 @@ permisos, usar los CSV públicos de arriba.
 
 ## Documentación vigente
 
-- Plan de correcciones y migración a Power BI: `PLAN_CORRECCIONES.md` (solo local, no incluido en el clon).
 - [Diccionario de datos del warehouse](DICCIONARIO_DATOS.md).
 - [Contrato de KPIs, filtros y exportación local](METRICAS.md).
 - [Hallazgos comerciales del corte original: ventas, satisfacción y productos](HALLAZGOS.md).
 - [Diagrama de origen](assets/DER.png) y [modelo estrella actual](dw/modelo_estrella.md).
 - [Guía técnica cloud](cloud/README.md).
 - [Informe Power BI](powerbi/README.md).
+
+### Repetir las pruebas de entrega
+
+Después de la construcción y auditoría local, en el mismo entorno virtual:
+
+```bash
+python -m pip install -r cloud/requirements.txt
+python -m unittest discover -s tests -v
+python -m unittest discover -s generator/tests -v
+python -m unittest discover -s cloud/tests -v
+python powerbi/build_project.py --check
+```
+
+**Verificación del 01/12/2026:** clon limpio de `afb409c`, Python 3.12.16 y
+DuckDB 1.5.5. La auditoría concilió 10.998 pedidos vendidos y ARS 382.410.636,00;
+las doce exportaciones y el diagrama coincidieron con Git y los 13 CSV de origen
+conservaron sus hashes SHA-256. Pasaron las 201 pruebas (70 de `tests/`, 7 del
+generador y 124 de cloud), `dbt parse` y el control de los 83 archivos del PBIP.
+
+Estas pruebas funcionan sin credenciales. La [evidencia operativa](cloud/README.md#evidencia-operativa-del-paso-8)
+registra las cargas, el reproceso, el refresh, los permisos y el consumo.
+La entrega opera con cargas manuales y el cron de ingesta pausado.
+Al cierre, el informe público mostraba datos hasta el **30/11/2026**;
+el Histórico publicado conciliaba **14.698 pedidos y ARS 564.740.856**.
 
 Los planes y reportes de estado anteriores se retiraron para evitar instrucciones
 contradictorias; permanecen disponibles en el historial de Git.

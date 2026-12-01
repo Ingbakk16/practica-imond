@@ -1,6 +1,9 @@
 # BigQuery con dbt: histórico y lotes diarios
 
-**Destino del dashboard: [Power BI](../powerbi/README.md)**, que importa las tablas `ecobottle_analytics.kpi_*`. El seguimiento está en `PLAN_CORRECCIONES.md` en la raíz (documento interno local, excluido de Git). Esta guía describe el código cloud existente, no certifica la configuración ni la operación actuales de la cuenta. La integración con Looker Studio quedó deprecada y se retiró del repositorio.
+**Destino del dashboard: [Power BI](../powerbi/README.md)**. dbt construye los KPI
+en `ecobottle_analytics`; el workflow los verifica, publica de forma atómica
+en `ecobottle_bi` y verifica esa publicación. El modelo Import lee `ecobottle_bi`
+al actualizarse en Power BI Service.
 
 Este circuito conserva la práctica local. Genera la base original con semilla 42, valida los CSV, carga las 13 fuentes una sola vez y construye las seis dimensiones y seis hechos con dbt Core. Admite lotes diarios manuales y programación (ver fase 4 abajo). Después ejecuta `verify_kpis.py`, de solo lectura: cantidad de filas de cada tabla `kpi_*`, referencias históricas (ventas, enero de 2024, productos, actividad y NPS total y por canal), validación de lotes y fecha esperada en runs programados.
 
@@ -281,6 +284,119 @@ El cron está **desactivado por defecto**: el job programado solo se ejecuta si 
 Cada ejecución consulta los días **validados** desde la fecha de inicio; recupera fechas faltantes y lotes que se cargaron pero fallaron antes de completar dbt y ambas conciliaciones. La tabla `ecobottle_ops.daily_validations` conserva el fingerprint y se escribe **después** de estos controles; `daily_batches.status = complete` solo acredita la carga de origen. Si faltan más de siete fechas, el workflow falla explícitamente, sin saltar ni cargar una selección parcial: recuperar por rangos manuales de hasta siete días y mantener los mismos parámetros para fechas ya cargadas. Un fallo de dbt después de cargar se recupera sin duplicar fuentes. Consultar logs por fecha en `bigquery-diagnostics` (retención de siete días); GitHub Actions puede retrasar u omitir cron, por eso no se asume ejecución puntual. Un fallo deja el run en error; Power BI solo lee BigQuery al actualizar su modelo semántico.
 
 **Si se conserva la automatización cloud:** verificar que una fecha omitida se detecte, observar siete ejecuciones programadas, revisar consumo y configurar avisos de fallo de Actions. Las pruebas offline no acreditan la operación actual ni la recuperación real. No activar la programación sin confirmar límites de costo y configuración. Registrar evidencia según el plan local `PLAN_CORRECCIONES.md`, incluida la publicación en `main` antes de habilitar el cron.
+
+### Evidencia operativa del paso 8
+
+**Modalidad de entrega: cargas manuales.** Actions está habilitado para ejecutar
+[`bigquery.yml`](https://github.com/Ingbakk16/practica-imond/actions/workflows/bigquery.yml)
+en `main`; la variable de repositorio `ECOBOTTLE_DAILY_ENABLED=false` mantiene
+pausada la ingesta diaria. Las siete corridas programadas no aplican a esta
+entrega. El refresh diario de Power BI Service es independiente: vuelve a leer
+la última publicación, aunque no se hayan cargado lotes.
+La última [ejecución programada visible en `main`](https://github.com/Ingbakk16/practica-imond/actions/runs/42655895326)
+es del 09/11/2026 (`3ca50eb6`), anterior a la publicación en `ecobottle_bi`.
+
+Ese mismo día se abrió el enlace público del informe: la página **01 · Resumen**
+mostró «Datos validados hasta 09/11/2026 · publicados 01/12/2026 12:44»,
+ventas de ARS 460,84 millones y NPS 30,0. Esto comprueba qué datos podía ver
+el evaluador; el historial de refresh se consulta por separado en Service.
+
+Billing confirmó que el proyecto tiene una cuenta de prueba vinculada, con
+28 días de vigencia y USD 300 de crédito restante al 01/12/2026. El saldo es
+de la cuenta: no mide los bytes procesados ni el costo de un lote del proyecto.
+
+**Revisión de la configuración y el consumo (01/12/2026):**
+
+| Fuente consultada | Resultado |
+|---|---|
+| GitHub → Environments → `bigquery` | `ECOBOTTLE_DAILY_START_DATE=2026-11-01`, ubicación `US`. El environment indica «No restriction» en ramas de despliegue; la condición del proveedor OIDC se comprueba aparte. |
+| IAM del proyecto | `ecobottle-actions` tiene `BigQuery Job User` directamente en el proyecto. Este rol permite ejecutar trabajos; por sí solo no acredita escritura en cada dataset. |
+| BigQuery API → Cuotas → `Query usage per day` | Uso actual del proyecto: **16.130 MiB** de una cuota de **200 TiB/día**. Es consumo agregado de consultas, no el costo ni el uso de una ejecución individual. |
+| Power BI Service → EcoBottle AR → modelo EcoBottle → historial | Último refresh **a petición**, completado de 14:23:59 a 14:24:20 del 01/12 (21 s). Próxima actualización indicada: 02/12 a las 06:00, hora mostrada por Service. La cuenta mostraba 30 días de prueba restantes. |
+
+**Atraso inicial:** entre la última fecha publicada (09/11) y el día elegible
+al cierre (30/11) faltaban 21 días. `select_daily_dates.py` admite hasta siete
+por ejecución; por eso se recuperaron en los tres rangos que se detallan abajo.
+
+**Condición de reactivación: permanecer dentro del nivel gratuito mensual.**
+Billing muestra tres proyectos vinculados a la misma cuenta. Los 16.130 MiB
+observados son uso diario de Marketing, no el consumo mensual de la cuenta.
+El informe de diciembre al día 1 mostraba USD 0,00 para los tres proyectos,
+sin desglose de uso todavía; Billing advierte que los costos pueden demorar
+más de 24 horas en aparecer.
+BigQuery distingue la [franquicia de consultas *on-demand* de 1 TiB/mes y la
+de almacenamiento de 10 GiB](https://cloud.google.com/bigquery/pricing).
+Los créditos de prueba no amplían esas franquicias. El workflow limita las
+consultas individuales, pero no reserva saldo para el conjunto de jobs, los
+reintentos o los refresh de Service. Google también indica que las
+[cuotas diarias personalizadas son aproximadas](https://cloud.google.com/bigquery/docs/custom-quotas).
+Por eso el cron permanece inactivo: antes de despachar hay que conciliar uso
+mensual de los proyectos vinculados y acotar el consumo adicional.
+
+Se generaron y validaron **en local**, con semilla 42, los 21 lotes del 10 al
+30/11 (100 pedidos por fecha); esto no los carga ni adelanta la publicación.
+
+**Recuperación manual (01/12/2026):** con `ECOBOTTLE_DAILY_ENABLED=false`,
+se completaron en `main` los tres rangos consecutivos:
+[10–16/11](https://github.com/Ingbakk16/practica-imond/actions/runs/46729342457),
+[17–23/11](https://github.com/Ingbakk16/practica-imond/actions/runs/46733073635)
+y [24–30/11](https://github.com/Ingbakk16/practica-imond/actions/runs/46736987456).
+Se recuperaron 21 días (2.100 pedidos). En cada rango finalizaron correctamente
+la conciliación, la publicación y la verificación de las tablas de `ecobottle_bi`.
+Estos runs manuales no cuentan como
+ejecuciones programadas ni confirman el refresh de Power BI Service.
+
+**Verificación posterior en Power BI (01/12/2026):** en el área EcoBottle AR,
+el historial del modelo `EcoBottle` registró una actualización a petición de
+17:58:17 a 17:58:47, estado **Completado** (hora mostrada en Service).
+Al volver a abrir la página «01 · Resumen» del enlace público, el pie indicaba
+«Datos validados hasta 30/11/2026 · publicados 01/12/2026 17:41».
+En Histórico se mostraban ventas de ARS 564,74 millones, ticket de ARS 38,42 mil,
+74,43 mil usuarios activos y NPS 30,0.
+
+**Idempotencia comprobada en BigQuery (01/12/2026).** Se regeneró el lote
+del 30/11 con semilla 42 y 100 pedidos. El manifiesto coincidió con el
+registrado y validado en BigQuery (SHA-256 `761dde8ff295607721fe1cb46d6ee23fd217358e6cca2d37244712f7ea9901a9`).
+Se ejecutó `reconcile_daily.py` antes y después de `load_daily.py`; ambas
+conciliaciones pasaron y el cargador informó que el lote ya estaba completo
+y no escribió en las fuentes. `kpi_snapshot.py compare` devolvió `ACCEPTED`
+para los 75 contextos. El Histórico conservó **14.698 pedidos y ARS 564.740.856**
+al 30/11, publicación `ca24140d-5afd-40ce-88c5-aa80e6e48330`.
+Los 30 jobs de consulta registrados en la prueba sumaron 2.673.973 bytes
+procesados y 262.144.000 bytes facturables (250 MiB); no es un cargo monetario
+ni el total mensual. Evidencia en Cloud Shell: `~/paso8-reproceso-VooxJs/`
+(`prueba.log`, `carga.log`, `antes.json`, `despues.json`).
+
+**Permisos comprobados:** el proveedor OIDC `github` está activo y exige
+simultáneamente el ID del propietario, el ID del repositorio y la referencia
+`main` o `feature/big-query`. La cuenta de carga `ecobottle-actions` tiene
+`WRITER` en `ecobottle_raw`, `ecobottle_ops`, `ecobottle_analytics` y
+`ecobottle_bi`. El acceso de lectura de Service se comprobó con el refresh
+autenticado y la nueva fecha visible en el informe público. Las 14 consultas
+que referenciaron `ecobottle_bi` durante el refresh se ejecutaron con una
+identidad que tiene `OWNER` en `ecobottle_bi` y `ecobottle_analytics`: es un
+permiso más amplio del necesario para leer. La revisión no modificó IAM.
+
+**Consumo de la recuperación:** en `region-us.INFORMATION_SCHEMA.JOBS_BY_PROJECT`
+se filtraron las consultas de la cuenta del workflow por la ventana UTC de
+cada job de GitHub, excluyendo las filas padre `SCRIPT` para no contar dos
+veces sus consultas hijas:
+
+| Rango de noviembre | Consultas | Bytes procesados | Bytes facturables |
+|---|---:|---:|---:|
+| 10–16 | 836 | 165.967.777 | 13.233.029.120 |
+| 17–23 | 836 | 174.530.443 | 13.128.171.520 |
+| 24–30 | 836 | 183.381.540 | 13.128.171.520 |
+
+En la región `US`, del inicio de diciembre a las 21:14 UTC del día 1, los
+tres proyectos vinculados sumaban **57.063.505.920 bytes facturables**
+en consultas (3.679 en Marketing y ninguna en los otros dos). El total incluye
+las tres corridas; no debe sumarse otra vez ni interpretarse como almacenamiento.
+Billing seguía indicando **USD 0,00** para los tres proyectos al consultar
+el informe del mes el 01/12 tras las cargas. Es el importe observado al cierre
+de la entrega; la factura de diciembre y el consumo posterior no se conocen
+por anticipado. Evidencia en Cloud Shell junto a los snapshots:
+`cierre-operativo.log`, `corridas.log`, `roles-refresh.log` y `consumo-us.log`.
 
 ## Recuperación de un error interno de BigQuery
 
