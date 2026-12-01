@@ -194,15 +194,9 @@ jobs:
           git diff --exit-code HEAD -- raw/
           test -z "$(git ls-files --others --exclude-standard -- raw/)"
 
-      - name: Publish validated sources for Looker Studio
-        id: looker_publication
-        if: ${{ success() && vars.LOOKER_PUBLISH_ENABLED == 'true' }}
-        run: |
-          python cloud/publish_looker.py 2>&1 | tee "$LOG_DIR/looker-publication.log"
-
-      - name: Verify published Looker delivery
-        id: looker_acceptance
-        if: ${{ success() && vars.LOOKER_PUBLISH_ENABLED == 'true' }}
+      - name: Verify Power BI KPI tables
+        id: kpi_acceptance
+        if: ${{ success() }}
         env:
           EVENT_NAME: ${{ github.event_name }}
         run: |
@@ -211,14 +205,13 @@ jobs:
             expected=$(python -c "from datetime import datetime, timedelta; from zoneinfo import ZoneInfo; print(datetime.now(ZoneInfo('America/Argentina/Buenos_Aires')).date() - timedelta(days=1))")
             args+=(--expected-date "$expected")
           fi
-          python cloud/verify_looker.py "${args[@]}" --out "$LOG_DIR/looker-acceptance.json" 2>&1 | tee "$LOG_DIR/looker-acceptance.log"
+          python cloud/verify_kpis.py "${args[@]}" --out "$LOG_DIR/kpi-acceptance.json" 2>&1 | tee "$LOG_DIR/kpi-acceptance.log"
 
       - name: Write cloud summary
         if: ${{ always() && !cancelled() }}
         env:
           RESULT: ${{ job.status }}
-          LOOKER_PUBLICATION: ${{ steps.looker_publication.outcome }}
-          LOOKER_ACCEPTANCE: ${{ steps.looker_acceptance.outcome }}
+          KPI_ACCEPTANCE: ${{ steps.kpi_acceptance.outcome }}
         run: |
           mkdir -p "$RUNNER_TEMP/bigquery-logs"
           cat > "$RUNNER_TEMP/bigquery-logs/summary.md" <<EOF
@@ -231,10 +224,8 @@ jobs:
           See bigquery-diagnostics for command logs and dbt results (7 days).
           Event: ${{ github.event_name }}
           Daily dates: $(tr '\n' ' ' < "$DAILY_DATES" 2>/dev/null || true)
-          Final dashboard: Looker Studio (Power BI retired).
-          Looker sources publish after validation when LOOKER_PUBLISH_ENABLED=true; see lookerstudio/README.md.
-          Looker publication result: $LOOKER_PUBLICATION
-          Looker acceptance result: $LOOKER_ACCEPTANCE
+          Final dashboard: Power BI (imports ecobottle_analytics.kpi_*); see powerbi/README.md.
+          KPI acceptance result: $KPI_ACCEPTANCE
           EOF
           cat "$RUNNER_TEMP/bigquery-logs/summary.md" >> "$GITHUB_STEP_SUMMARY"
 

@@ -9,9 +9,8 @@ dbt `kpi_*` por contexto para todas las familias del dashboard, con paridad
 offline y validación real en BigQuery de las tablas `kpi_*` (ver
 [Validación](#validación)). Power BI consumirá esas tablas desde BigQuery.
 Las reglas siguientes son decisiones de implementación, revisables con el
-docente. No acreditan la migración de Looker ni el consumo sin cálculos en
-Power BI, todavía pendientes. La integración anterior de Looker sigue operativa
-sin cambios. Las consultas parametrizadas de `cloud/metricas.py` y
+docente. La integración anterior con Looker Studio se retiró.
+Las consultas parametrizadas de `cloud/metricas.py` y
 `cloud/ranking_mensual.py` no se ejecutaron en BigQuery real; el dashboard
 usa las tablas `kpi_*`.
 
@@ -119,7 +118,7 @@ Las tarjetas consumen la fila `total`; las series consumen `month`; el desglose
 provincial consume `province`; el ranking consume sus filas ya ordenadas.
 Las filas de distintos niveles contienen poblaciones superpuestas: **no sumarlas**.
 Desactivar totales automáticos y mostrar valores sin recombinar. No crear
-fórmulas de negocio en DAX, campos calculados de Looker ni Power Query.
+fórmulas de negocio en DAX ni Power Query.
 **Excepción autorizada por el usuario (30/11/2026):** los visuales nativos pueden
 usar medidas DAX de lectura: `HASONEVALUE` del contexto y `COUNTROWS = 1` de la
 familia permiten devolver su `SELECTEDVALUE`; en cualquier otro caso, `BLANK`.
@@ -203,7 +202,7 @@ posiciones únicas ≤ top N). El cálculo se hace en la misma ejecución que lo
 niveles que la versión local, sobre los marts de `ecobottle_analytics`.
 No se agregan tablas dbt estáticas por contexto: el cálculo se realiza al ejecutar
 las consultas parametrizadas, después de aplicar los filtros correspondientes.
-Los KPIs finales no se calculan en Looker, DAX ni Power Query.
+Los KPIs finales no se calculan en DAX ni Power Query.
 
 Preparar todas las consultas, **sin conexión ni credenciales**:
 
@@ -243,7 +242,7 @@ anónimos, cierres nulos y ausencia de población.
 ## Ranking mensual en BigQuery
 
 `metrics/ranking_bigquery.sql` reproduce el contrato local directamente sobre los
-hechos/dimensiones de `ecobottle_analytics`, sin depender de `ecobottle_looker`.
+hechos/dimensiones de `ecobottle_analytics`.
 Los parámetros DATE, ARRAY de STRING/INT64 e INT64 se enlazan por nombre: no se
 interpolan valores de filtros en SQL. El único identificador sustituido es el ID
 de proyecto, validado antes de construir las consultas.
@@ -265,7 +264,7 @@ ADC, `BQ_LOCATION` y `BQ_MAX_BYTES_BILLED`, y agregar `--execute`. Eso ejecuta
 dos SELECT mediante la configuración cloud existente: primero rechaza filtros
 desconocidos contra las dimensiones y luego calcula el ranking. Puede consumir
 crédito de BigQuery; el límite de bytes se aplica a cada consulta, no a la suma.
-No carga tablas, no ejecuta dbt ni publica en Looker.
+No carga tablas ni ejecuta dbt.
 
 El JSON ejecutado incluye contexto, origen, ubicación/límite y filas del ranking;
 los importes se serializan como texto decimal para no perder centavos.
@@ -278,8 +277,6 @@ La prueba de paridad transpila el SQL BigQuery a DuckDB y compara todas sus fila
 con `metrics/ranking.sql`, sobre histórico y fixtures de borde. Incluye nombres
 de producto repetidos, para evitar agrupar por nombre en lugar de ID. **No
 sustituye la ejecución real en BigQuery** ni conecta filtros libres en Power BI.
-La consulta antigua `lookerstudio/ranking_mensual.sql` se conserva únicamente
-para reproducir el reporte anterior: no define el nuevo contrato.
 
 ## Validación
 
@@ -327,5 +324,8 @@ una fila real para no crear combinaciones ficticias. En el histórico conserva
 42 filas de ranking, 21 por producto, al destacar uno.
 
 Quedan pendientes aplicar/inspeccionar las páginas nuevas en Desktop y registrar
-la aceptación visual y sus capturas. Los modelos `looker_*` actuales siguen siendo fuentes de
-detalle de la integración anterior: no constituyen esta capa de resultados finales.
+la aceptación visual y sus capturas.
+
+En cada run del workflow cloud, `cloud/verify_kpis.py` comprueba en BigQuery,
+solo lectura, las filas de cada tabla `kpi_*` y las referencias históricas
+anteriores; reemplaza la aceptación de la integración retirada de Looker.

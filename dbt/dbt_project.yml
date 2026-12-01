@@ -10,8 +10,6 @@ models:
       +materialized: view
     marts:
       +materialized: table
-    presentation:
-      +materialized: table
     kpis:
       +materialized: table
 seeds:

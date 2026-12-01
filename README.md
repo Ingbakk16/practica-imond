@@ -185,7 +185,6 @@ permisos, usar los CSV públicos de arriba.
 | `validate_warehouse.py` | Auditoría del modelo local y sus exportaciones. |
 | `generator/` | Generadores y validadores de datos sintéticos. |
 | `dbt/`, `cloud/`, `.github/workflows/` | Extensión BigQuery, pruebas y automatización existentes. |
-| `lookerstudio/` | Referencia del dashboard anterior, no la entrega objetivo. |
 | `powerbi/` | Informe PBIP de cuatro páginas; modelo Import probado en Desktop, aceptación visual pendiente. |
 
 ## Documentación vigente
@@ -195,7 +194,7 @@ permisos, usar los CSV públicos de arriba.
 - [Contrato de KPIs, filtros y exportación local](METRICAS.md).
 - [Diagrama de origen](assets/DER.png) y [modelo estrella actual](dw/modelo_estrella.md).
 - [Guía técnica cloud](cloud/README.md).
-- [Referencia de Looker Studio anterior a la migración](lookerstudio/README.md).
+- [Informe Power BI](powerbi/README.md).
 
 Los planes y reportes de estado anteriores se retiraron para evitar instrucciones
 contradictorias; permanecen disponibles en el historial de Git.

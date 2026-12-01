@@ -178,4 +178,4 @@ Las consultas de [validacion.dax](validacion.dax) se pueden ejecutar en la vista
 de consultas DAX de Desktop. Son diagnósticos; no son medidas de negocio del
 informe.
 
-No se retiró Looker ni se cambiaron tablas, IAM, schedules o recursos cloud.
+La integración con Looker Studio se retiró del repositorio; no se cambiaron IAM, schedules ni recursos cloud.
