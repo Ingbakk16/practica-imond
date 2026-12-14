@@ -223,7 +223,6 @@ marketing/
 /PERFILADO.md
 /ESTADO_PROYECTO.md
 /VALIDACION.md
-/powerbi/VALIDACION.md
 /WORKFLOW.md
 
 # Skills instaladas y configuración local del MCP
@@ -234,15 +233,6 @@ marketing/
 # Copias locales de los adjuntos originales de la consigna
 README (1).md
 Marketing _ TP Final Consigna.docx
-
-# Power BI: estado local, credenciales de conexión/caché y recuperación
-**/.pbi/
-*.pbix
-*.pbit
-*.pbip.bak
-*.pbix.bak
-*.pbix.lock
-*.abf
 
 # Instrucciones y memoria de asistentes de IA (no forman parte de la entrega)
 CLAUDE.md
