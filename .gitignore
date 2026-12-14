@@ -214,12 +214,6 @@ __marimo__/
 # Entorno virtual local
 marketing/
 
-# dbt outputs and temporary Google authentication files
-dbt/logs/
-dbt/dbt_packages/
-gha-creds-*.json
-.venv-cloud/
-
 # Documentos internos de desarrollo (no forman parte de la entrega)
 /PLAN_CORRECCIONES.md
 /COBERTURA_WAREHOUSE.md

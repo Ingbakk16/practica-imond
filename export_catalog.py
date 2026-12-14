@@ -19,7 +19,6 @@ ALLOWED_KEYS = {"label", "periodo", "start", "end", "channels", "provinces", "pr
                 "visible"}
 OPEN_END = "latest"
 LIST_SEPARATOR = "|"
-SEED_PATH = ROOT / "dbt" / "seeds" / "kpi_context_catalog.csv"
 
 
 @dataclass(frozen=True)
@@ -118,11 +117,6 @@ def write_rows(path: Path, rows):
         writer.writerows(rows)
 
 
-def write_seed(catalog, path: Path = SEED_PATH):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    write_rows(path, [context_row(entry) for entry in catalog])
-
-
 def export_catalog(con, catalog, source_dir: Path, output: Path):
     output = prepare_output(source_dir, output)
     hashes, snapshot_id = snapshot(source_dir)
@@ -150,17 +144,10 @@ def main():
     parser = argparse.ArgumentParser(description="Exporta un catálogo de contextos precalculados para importar en BI.")
     parser.add_argument("--dw", type=Path, default=ROOT / "dw")
     parser.add_argument("--catalog", type=Path, default=ROOT / "metrics" / "contextos.json")
-    target = parser.add_mutually_exclusive_group(required=True)
-    target.add_argument("--out", type=Path, help="Carpeta nueva con los CSV calculados.")
-    target.add_argument("--seed", nargs="?", const=SEED_PATH, type=Path,
-                        help="Regenerar el seed dbt del catálogo (no lee el DW).")
+    parser.add_argument("--out", type=Path, required=True, help="Carpeta nueva con los CSV calculados.")
     args = parser.parse_args()
     try:
         catalog = load_catalog(args.catalog)
-        if args.seed:
-            write_seed(catalog, args.seed)
-            print(f"Seed con {len(catalog)} contextos escrito en {args.seed}")
-            return
         with duckdb.connect(":memory:") as con:
             load_exports(con, args.dw)
             export_catalog(con, catalog, args.dw, args.out)

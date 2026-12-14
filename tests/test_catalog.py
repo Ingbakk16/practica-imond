@@ -9,7 +9,7 @@ import duckdb
 
 from analysis.hallazgos import bar_chart, charts
 from calculate_metrics import FAMILIES, ROOT, Context, calculate, load_exports
-from export_catalog import SEED_PATH, export_catalog, load_catalog, write_seed
+from export_catalog import export_catalog, load_catalog
 
 ALL = "Histórico · Todos los canales · Todas las provincias"
 ONLINE = "Histórico · ONLINE · Todas las provincias"
@@ -200,13 +200,6 @@ class CatalogTests(unittest.TestCase):
             export_catalog(self.con, self.catalog, ROOT / "dw", self.out)
         with self.assertRaisesRegex(ValueError, "solaparse"):
             export_catalog(self.con, self.catalog, ROOT / "dw", ROOT / "dw" / "catalogo")
-
-    def test_committed_dbt_seed_matches_catalog(self):
-        generated = Path(self.tmp.name) / "seed.csv"
-        write_seed(self.catalog, generated)
-        self.assertEqual(SEED_PATH.read_text(encoding="utf-8"),
-                         generated.read_text(encoding="utf-8"),
-                         "Regenerar con: python export_catalog.py --seed")
 
     def test_manifest_lists_contexts_and_scope(self):
         manifest = json.loads((self.out / "catalog.json").read_text(encoding="utf-8"))
