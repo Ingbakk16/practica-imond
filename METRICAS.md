@@ -119,9 +119,9 @@ solo contienen grupos con eventos válidos; no se rellenan meses sin actividad.
 Un mes ausente no autoriza a convertir un NPS/ticket desconocido en cero.
 
 El CLI permite recalcular cualquier combinación soportada. El tablero, en cambio,
-es una página estática: solo ofrece los contextos previamente calculados del
-catálogo. Filtros libres (varias provincias, un mes suelto) requieren ejecutar
-`calculate_metrics.py` para esa selección.
+es una página estática: solo ofrece selecciones previamente calculadas (rangos de
+meses completos, un canal o todos, una provincia o todas). Otras selecciones
+(varias provincias, fechas a mitad de mes) requieren ejecutar `calculate_metrics.py`.
 
 ## Catálogo de contextos
 
@@ -132,7 +132,7 @@ período que lo contiene.
 
 | Período | Rango | Uso |
 |---|---|---|
-| Histórico | 2024-01-01 → 2025-09-30 | Todo el corte; opción «Todo» del tablero |
+| Histórico | 2024-01-01 → 2025-09-30 | Todo el corte; base de los hallazgos |
 | 2024 | 2024-01-01 → 2024-12-31 | Año completo |
 | 2025 | 2025-01-01 → 2025-09-30 | Enero a septiembre, fin del corte |
 
@@ -151,13 +151,25 @@ python export_catalog.py --out metrics-output/catalogo
 Escribe `contexts.csv` (período, canal, provincia, fechas y `context_id`) y un CSV
 por familia con la columna `context_id`, a una carpeta nueva o vacía.
 
-### Consumo en el tablero
+## Consumo en el tablero
 
-`python dashboard/build_dashboard.py` exporta el catálogo, guarda las filas como
-JSON dentro de `dashboard/index.html` y no agrega cálculos de negocio.
+`python dashboard/build_dashboard.py` ejecuta las consultas de `metrics/` con
+`calculate_family`, guarda las filas como JSON dentro de `dashboard/index.html`
+y no agrega cálculos de negocio. El período se elige con un slider de meses
+completos, de enero de 2024 a septiembre de 2025 (21 meses, 231 rangos).
 
+| Bloque del JSON | Contextos | Niveles |
+|---|---|---|
+| `mensual` | Corte completo × canal × provincia (15) | Ventas, sesiones y NPS `month`; productos `month_product`; ranking |
+| `rangos.sales`, `rangos.products` | Rango × canal × provincia (3.465) | `total` y `province` / `total` y `product` |
+| `rangos.nps` | Rango × canal (693) | `total`: la provincia no se aplica |
+| `rangos.sessions` | Rango (231) | `total`: canal y provincia no se aplican |
+
+- Las series se recortan a los meses del rango: con meses completos, la fila de
+  un mes es la misma en cualquier rango que lo contenga. Los totales, en cambio,
+  salen de la consulta de ese rango y nunca de sumar meses.
 - Los filtros de fecha, canal y provincia son de **selección única**: los tres
-  juntos identifican exactamente un contexto.
+  juntos identifican exactamente una fila de totales.
 - Cada visual lee el `level` que le corresponde: tarjetas `total`, series
   `month`, provincia `province`, ranking por `month_start`/`posicion`.
 - La serie de ventas apilada por canal y las barras por provincia leen los
@@ -165,8 +177,8 @@ JSON dentro de `dashboard/index.html` y no agrega cálculos de negocio.
 - Seleccionar un canal o una provincia no borra sesiones: sus filas en ese
   contexto son las del mismo rango sin filtro, porque esos filtros no aplican.
   El tablero lo indica en cada sección.
-- El filtro de producto selecciona filas `product`/`month_product` y marca
-  `destacado` en el ranking; no cambia ventas por pedido, ticket ni NPS.
+- El filtro de producto selecciona filas `product`/`month_product` y resalta el
+  producto en el ranking; no cambia ventas por pedido, ticket ni NPS.
 - **Nunca agregar entre contextos ni niveles**: los distintos y cocientes no son
   aditivos (los compradores de 2024 más los de 2025 superan los del histórico).
   La única cuenta de la página es la proporción de promotores, pasivos y
@@ -189,6 +201,7 @@ conservan las sesiones del rango, la no aditividad de compradores y los
 rechazos de catálogos inválidos sin escribir salida.
 
 `tests/test_dashboard.py` comprueba que el HTML versionado está al día, que
-sus filas coinciden con la salida de `export_catalog.py`, que hay una combinación
-de filtros por contexto, las referencias históricas y los hallazgos, y que la
-página no carga recursos externos.
+sus filas mensuales y una muestra de rangos coinciden con `calculate()`, que hay
+filas para cada posición del slider, que los atajos «Todo», 2024 y 2025 coinciden
+con los períodos del catálogo, las referencias históricas y los hallazgos, y que
+la página no carga recursos externos.

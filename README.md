@@ -55,20 +55,22 @@ archivo, sin librerías ni conexiones externas: funciona sin internet.
 | Productos | Ventas mensuales por producto, total del período y ranking mensual top N. |
 | Hallazgos | Las tres conclusiones de [HALLAZGOS.md](HALLAZGOS.md), con cifras leídas de los datos. |
 
-**Filtros:** fecha (todo el corte, 2024 o 2025), canal, provincia y producto. Hacer
+**Filtros:** un slider de meses para el período, con atajos para todo el corte,
+2024 y 2025, más canal, provincia y producto. Hacer
 clic en una provincia, un canal o un producto de los gráficos también filtra.
 Cada sección indica qué filtros no le aplican: las sesiones web no tienen canal
 ni provincia, y las respuestas NPS no tienen provincia ni producto. El producto
 no cambia las ventas por pedido: filtra las ventas de líneas (sin IVA ni envío)
-y destaca el producto en el ranking. El detalle por mes se lee en las series
-de cada período. Cada gráfico tiene una tabla con sus datos y un detalle al pasar el mouse.
+y destaca el producto en el ranking. Cada gráfico tiene una tabla con sus datos y un detalle al pasar el mouse.
 
-**Cómo se arma:** `build_dashboard.py` ejecuta `export_catalog.py`, que calcula en
-DuckDB los KPIs de los 45 contextos de [metrics/contextos.json](metrics/contextos.json)
-(3 períodos × 3 opciones de canal × 5 de provincia), y guarda los resultados como
-JSON dentro de [dashboard/template.html](dashboard/template.html). La página no
-calcula KPIs: con cada filtro busca la fila ya calculada y la dibuja. Después de
-cambiar `dw/`, el catálogo o la plantilla, volver a ejecutar
+**Cómo se arma:** `build_dashboard.py` ejecuta en DuckDB el mismo SQL de
+[metrics/](metrics/) para cada rango de meses que permite el slider (231 rangos ×
+3 opciones de canal × 5 de provincia) y para las series mensuales, y guarda los
+resultados como JSON dentro de [dashboard/template.html](dashboard/template.html).
+Tarda alrededor de medio minuto. La página no calcula KPIs: con cada filtro busca
+la fila ya calculada y la dibuja. Los totales de cada rango salen de su propia
+consulta, porque usuarios y compradores distintos, ticket y NPS no se pueden sumar
+mes a mes. Después de cambiar `dw/`, `metrics/` o la plantilla, volver a ejecutar
 `python dashboard/build_dashboard.py`; `--check` falla si el HTML quedó
 desactualizado, y la CI lo comprueba en cada pull request y en cada push a `main`.
 
@@ -100,7 +102,8 @@ python -m unittest discover -s tests -v
 
 Ambos leen los CSV existentes de `dw/`, no modifican las fuentes ni reconstruyen
 el DW. `calculate_metrics.py` admite cualquier rango de fechas y combinación de
-filtros; `export_catalog.py` exporta los 45 contextos que usa el tablero.
+filtros; `export_catalog.py` exporta los 45 contextos del
+[catálogo](metrics/contextos.json), que también usa la sección de hallazgos.
 
 El warehouse representa las 13 fuentes en seis dimensiones y seis hechos.
 Categorías y direcciones se integran en producto, tienda y provincia del pedido.
@@ -160,7 +163,7 @@ base ya creada.
 | Respuestas NPS | 3.083 |
 | NPS, redondeado a un decimal | 30,0 |
 
-Estas cifras corresponden al corte completo, el período «Todo» del tablero.
+Estas cifras corresponden al corte completo, el atajo «Todo» del tablero.
 
 ## Consultas clave
 
@@ -296,7 +299,7 @@ sus tipos y relaciones están en el [modelo estrella](dw/modelo_estrella.md).
 ## Documentación vigente
 
 - [Diccionario de datos del warehouse](DICCIONARIO_DATOS.md).
-- [Contrato de KPIs, filtros y catálogo del tablero](METRICAS.md).
+- [Contrato de KPIs, filtros, catálogo y tablero](METRICAS.md).
 - [Hallazgos comerciales: ventas, satisfacción y productos](HALLAZGOS.md).
 - [Diagrama de origen](assets/DER.png) y [modelo estrella actual](dw/modelo_estrella.md).
 - [Generador de datos de ejemplo](generator/README.md).

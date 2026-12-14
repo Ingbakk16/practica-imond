@@ -1,21 +1,30 @@
 #!/usr/bin/env python3
 """Genera el tablero comercial en un único HTML autocontenido.
 
-Los KPIs se calculan en SQL (DuckDB) con export_catalog.py sobre los CSV de
-dw/. Este script solo empaqueta esos resultados como JSON dentro de la página:
+Los KPIs se calculan en SQL (DuckDB) con las consultas de metrics/ sobre los CSV
+de dw/. Este script solo empaqueta esos resultados como JSON dentro de la página:
 el JavaScript del tablero elige la fila que corresponde a los filtros y la
 dibuja, sin recalcular métricas de negocio.
+
+- «mensual»: filas por mes (y el ranking) del corte completo, una por combinación
+  de canal y provincia. El slider de fechas solo recorta qué meses se muestran:
+  con meses completos, la fila de un mes no depende del rango elegido.
+- «rangos»: totales de cada rango de meses que permite el slider, calculados con
+  el mismo SQL. Los distintos y los cocientes no se pueden sumar entre meses.
 """
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import csv
+from datetime import date, timedelta
 from decimal import Decimal
 import json
 import re
 from pathlib import Path
 import sys
 import tempfile
+import threading
 
 import duckdb
 
@@ -23,15 +32,27 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from analysis.hallazgos import charts  # noqa: E402
-from calculate_metrics import FAMILIES, FILTER_SCOPE, load_exports  # noqa: E402
+from calculate_metrics import (  # noqa: E402
+    FILTER_SCOPE, HISTORICAL_END, HISTORICAL_START, Context, calculate_family, load_exports, snapshot,
+)
 from export_catalog import export_catalog, load_catalog  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 TEMPLATE = HERE / "template.html"
 OUTPUT = HERE / "index.html"
 PLACEHOLDER = "/*__DATOS__*/null"
-DROP = {"context_id", "snapshot_id", "cobertura"}
-TEXT_COLUMNS = {"level", "month_start", "province", "producto", "destacado"}
+TOP_N = 5
+# Niveles que usa el tablero de cada familia.
+MONTHLY_LEVELS = {"sales": {"month"}, "sessions": {"month"}, "nps": {"month"},
+                  "products": {"month_product"}, "ranking": None}
+RANGE_LEVELS = {"sales": {"total", "province"}, "sessions": {"total"}, "nps": {"total"},
+                "products": {"total", "product"}}
+# Dimensiones que definen la clave de cada familia en «rangos»: las que filtran.
+RANGE_KEYS = {family: [d for d in ("channel", "province") if d in FILTER_SCOPE[family]]
+              for family in RANGE_LEVELS}
+# Columnas que no se embeben: la cobertura es siempre «completa» con meses enteros,
+# el nombre del producto está en «productos» y el nivel es único donde se quita.
+DROP = {"cobertura", "producto", "destacado"}
 
 
 def read_csv(path: Path):
@@ -39,23 +60,37 @@ def read_csv(path: Path):
         return list(csv.DictReader(stream))
 
 
-def value(column, text):
-    if text == "":
-        return None
-    if column in TEXT_COLUMNS:
-        return text
-    number = Decimal(text)
-    return int(number) if number == number.to_integral_value() and "." not in text else float(number)
+def plain(value):
+    if isinstance(value, Decimal):
+        return int(value) if value == value.to_integral_value() else float(value)
+    if isinstance(value, date):
+        return value.isoformat()
+    return value
 
 
-def family(directory: Path, name: str):
-    rows = read_csv(directory / f"{name}.csv")
-    columns = [c for c in rows[0] if c not in DROP]
-    by_context = {}
-    for row in rows:
-        by_context.setdefault(row["context_id"], []).append(
-            [value(c, row[c]) for c in columns])
-    return {"cols": columns, "rows": by_context}
+def pack(rows_by_key, levels, drop=()):
+    """Convierte {clave: [dict]} en {cols, rows} sin repetir nombres de columna."""
+    columns = None
+    packed = {}
+    for key, rows in rows_by_key.items():
+        rows = [r for r in rows if levels is None or r.get("level") in levels]
+        if columns is None and rows:
+            columns = [c for c in rows[0] if c not in DROP and c not in drop]
+        packed[key] = [[plain(r[c]) for c in columns] for r in rows]
+    return {"cols": columns, "rows": packed}
+
+
+def months():
+    month, result = HISTORICAL_START, []
+    while month <= HISTORICAL_END:
+        result.append(month)
+        month = (month.replace(day=28) + timedelta(days=4)).replace(day=1)
+    return result
+
+
+def month_end(month):
+    following = (month.replace(day=28) + timedelta(days=4)).replace(day=1)
+    return min(following - timedelta(days=1), HISTORICAL_END)
 
 
 def es_number(amount, decimals=1):
@@ -118,25 +153,63 @@ def dimension(name, key, label):
 
 def collect(dw: Path, catalog_path: Path):
     catalog = load_catalog(catalog_path)
+    channels = [c["code"] for c in dimension("channel", "code", "name")]
+    provinces = [p["code"] for p in dimension("province", "code", "name")]
+    meses = months()
     with tempfile.TemporaryDirectory() as tmp, duckdb.connect(":memory:") as con:
         load_exports(con, dw)
         out = Path(tmp) / "catalogo"
-        snapshot_id = export_catalog(con, catalog, dw, out)
-        contexts = read_csv(out / "contexts.csv")
+        export_catalog(con, catalog, dw, out)
+        local = threading.local()
+
+        def run(task):
+            group, key, context = task
+            if not hasattr(local, "cursor"):
+                local.cursor = con.cursor()
+            return group, key, calculate_family(local.cursor, group[2:], context)
+
+        def context(start, end, channel, province):
+            return Context(start, end, channels=(channel,) if channel else (),
+                           provinces=(province,) if province else (), top_n=TOP_N)
+
+        tasks = []
+        for channel in [None, *channels]:
+            for province in [None, *provinces]:
+                key = f"{channel or 'Todos'}|{province or 'Todas'}"
+                full = context(HISTORICAL_START, HISTORICAL_END, channel, province)
+                tasks += [("m:" + family, key, full) for family in MONTHLY_LEVELS]
+        for i, first in enumerate(meses):
+            for j in range(i, len(meses)):
+                for family, dims in RANGE_KEYS.items():
+                    for channel in [None, *channels] if "channel" in dims else [None]:
+                        for province in [None, *provinces] if "province" in dims else [None]:
+                            key = ".".join([str(i), str(j)]
+                                           + ([channel or "Todos"] if "channel" in dims else [])
+                                           + ([province or "Todas"] if "province" in dims else []))
+                            tasks.append(("r:" + family, key,
+                                          context(first, month_end(meses[j]), channel, province)))
+        results = {}
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            for group, key, rows in pool.map(run, tasks):
+                results.setdefault(group, {})[key] = rows
+        _, snapshot_id = snapshot(dw)
         data = {
             "meta": {
                 "snapshot_id": snapshot_id,
-                "desde": min(r["start_date"] for r in contexts),
-                "hasta": max(r["end_date"] for r in contexts),
-                "top_n": int(contexts[0]["top_n"]),
+                "desde": HISTORICAL_START.isoformat(),
+                "hasta": HISTORICAL_END.isoformat(),
+                "top_n": TOP_N,
                 "alcance": FILTER_SCOPE,
             },
+            "meses": [m.isoformat() for m in meses],
             "canales": dimension("channel", "code", "name"),
             "provincias": dimension("province", "code", "name"),
             "productos": dimension("product", "product_id", "name"),
-            "contextos": [{"id": r["context_id"], "periodo": r["periodo"], "canal": r["canal"],
-                           "provincia": r["provincia"]} for r in contexts],
-            "familias": {name: family(out, name) for name in FAMILIES},
+            "mensual": {family: pack(results["m:" + family], levels, drop={"level"})
+                        for family, levels in MONTHLY_LEVELS.items()},
+            "rangos": {family: pack(results["r:" + family], levels, drop={"month_start"}
+                                    | ({"level"} if levels == {"total"} else set()))
+                       for family, levels in RANGE_LEVELS.items()},
             "hallazgos": hallazgos(out),
         }
     return data

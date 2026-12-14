@@ -69,7 +69,8 @@ def load_exports(con, directory: Path):
         types = {"venta_neta": "DECIMAL(18,2)"} if table in (
             "fact_sales_order", "fact_sales_order_item"
         ) else None
-        con.read_csv(str(path), dtype=types).create_view(table)
+        # Tabla en memoria, no vista: las consultas no vuelven a leer el CSV.
+        con.read_csv(str(path), dtype=types).create(table)
 
 
 def validate_filters(con, context: Context):
@@ -86,14 +87,7 @@ def validate_filters(con, context: Context):
 
 def calculate(con, context: Context, coverage: bool = True):
     validate_filters(con, context)
-    results = {}
-    for family in FAMILIES:
-        sql = (ROOT / "metrics" / f"{family}.sql").read_text(encoding="utf-8")
-        names = set(re.findall(r"\$([a-z_]+)", sql))
-        parameters = {key: value for key, value in context.parameters().items() if key in names}
-        cursor = con.execute(sql, parameters)
-        columns = [column[0] for column in cursor.description]
-        results[family] = [dict(zip(columns, row)) for row in cursor.fetchall()]
+    results = {family: calculate_family(con, family, context) for family in FAMILIES}
     if coverage:
         add_uncovered_months(con, context, results)
     else:
@@ -101,6 +95,16 @@ def calculate(con, context: Context, coverage: bool = True):
             for row in rows:
                 row.pop("cobertura", None)
     return results
+
+
+def calculate_family(con, family: str, context: Context):
+    """Ejecuta el SQL de una familia para un contexto, sin filas de cobertura."""
+    sql = (ROOT / "metrics" / f"{family}.sql").read_text(encoding="utf-8")
+    names = set(re.findall(r"\$([a-z_]+)", sql))
+    parameters = {key: value for key, value in context.parameters().items() if key in names}
+    cursor = con.execute(sql, parameters)
+    columns = [column[0] for column in cursor.description]
+    return [dict(zip(columns, row)) for row in cursor.fetchall()]
 
 
 def uncovered_months(context: Context):
