@@ -1,6 +1,6 @@
 # EcoBottle AR · Hallazgos comerciales
 
-**Período:** enero de 2024 a septiembre de 2025 inclusive. Usamos el **Corte original** de `dw/`, con todas las provincias y ambos canales salvo donde se indica lo contrario. Como control, el corte suma **ARS 382.410.636 en 10.998 pedidos vendidos**. Es un período fijo y reproducible; el selector «Histórico» del informe publicado, en cambio, avanza con cada carga validada.
+**Período:** enero de 2024 a septiembre de 2025 inclusive. Usamos el corte completo de `dw/` (período «Histórico» del catálogo, «Todo» en el [tablero](dashboard/index.html)), con todas las provincias y ambos canales salvo donde se indica lo contrario. Como control, el corte suma **ARS 382.410.636 en 10.998 pedidos vendidos**. El tablero muestra estas tres conclusiones en su sección «Hallazgos», con las cifras leídas de los mismos datos.
 
 ## Ventas: diciembre de 2024 fue el pico, también en pedidos
 
@@ -26,10 +26,6 @@ El **NPS online fue 24,0** sobre **1.991 respuestas**; el **offline fue 40,9** s
 
 **Límite y decisión:** liderar por facturación no implica vender más unidades ni aportar más margen. Antes de asignar el próximo presupuesto de reposición, contrastar las unidades mensuales de ambos productos con el stock disponible; mantener cobertura de Classic en vez de concentrar la compra en Sport solo por el ranking.
 
-## Lotes diarios: demostración del pipeline
-
-Los lotes sintéticos posteriores al corte se publican en BigQuery para demostrar la actualización del informe. Tienen reglas propias de generación de pedidos y sesiones y no incorporan encuestas. Se excluyen de los tres gráficos y de las recomendaciones: los días sin cobertura no representan ventas nulas, y la ausencia de encuestas no equivale a un NPS de cero. Ver [cobertura y publicación](METRICAS.md) y [evidencias del informe acumulado](powerbi/README.md).
-
 ## Reproducir las cifras y los gráficos
 
 Desde la raíz del repositorio, con `requirements.txt` instalado, ejecutar:
@@ -42,7 +38,7 @@ python3 analysis/hallazgos.py "$salida/catalogo"
 ```
 
 - **Ventas:** `sales.csv` de `corte` contiene el total (`level=total`) y los importes y pedidos de cada mes (`level=month`). El gráfico divide los importes por un millón y redondea solo la etiqueta.
-- **NPS:** el script selecciona en `catalogo/contexts.csv` las filas de «Corte original» para todas las provincias y lee `level=total` de `nps.csv` para cada canal. La brecha se obtiene restando el NPS online al offline antes de redondear.
+- **NPS:** el script selecciona en `catalogo/contexts.csv` las filas de «Histórico» para todas las provincias y lee `level=total` de `nps.csv` para cada canal. La brecha se obtiene restando el NPS online al offline antes de redondear.
 - **Productos:** `ranking.csv` de `corte` permite identificar cada mes y ganador (`posicion=1`); el gráfico cuenta esas filas por producto. Los manifiestos de las exportaciones identifican el snapshot de origen por sus hashes.
 
 Para contrastar las cifras citadas (incluida la brecha de NPS) y los gráficos con un nuevo cálculo sobre `dw/`:
