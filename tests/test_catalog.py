@@ -16,9 +16,7 @@ ONLINE = "Histórico · ONLINE · Todas las provincias"
 OFFLINE = "Histórico · OFFLINE · Todas las provincias"
 Y2024 = "2024 · Todos los canales · Todas las provincias"
 Y2025 = "2025 · Todos los canales · Todas las provincias"
-Y2026 = "2026 · Todos los canales · Todas las provincias"
-ORIGINAL = "Corte original · Todos los canales · Todas las provincias"
-PERIODS = ("Histórico", "2024", "2025", "2026", "Corte original")
+PERIODS = ("Histórico", "2024", "2025")
 
 
 def read_csv(path):
@@ -73,14 +71,14 @@ class CatalogTests(unittest.TestCase):
                         self.assertEqual({k: remote[k] for k in local},
                                          {k: as_text(v) for k, v in local.items()})
 
-    def test_hallazgos_del_corte_original(self):
+    def test_hallazgos_del_historico(self):
         figures = charts(self.out)
         for name, spec in figures.items():
             asset = ROOT / "assets" / "hallazgos" / f"{name}.svg"
             self.assertEqual(asset.read_text(encoding="utf-8"), bar_chart(*spec))
 
-        sales = self.rows("sales", self.by_label[ORIGINAL])
-        total = self.total("sales", ORIGINAL)
+        sales = self.rows("sales", self.by_label[ALL])
+        total = self.total("sales", ALL)
         self.assertEqual((total["ventas_ars"], total["pedidos"]), ("382410636.00", "10998"))
         months = {r["month_start"]: r for r in sales if r["level"] == "month"}
         for metric in ("ventas_ars", "pedidos"):
@@ -105,41 +103,28 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual((online["channels"], online["provinces"]), ("ONLINE", ""))
         self.assertEqual((online["periodo"], online["canal"], online["provincia"]),
                          ("Histórico", "ONLINE", "Todas"))
-        self.assertEqual((online["end_date"], online["visible"]), ("", "true"),
-                         "Histórico no declara fin: llega a la última fecha validada")
+        self.assertEqual((online["start_date"], online["end_date"]), ("2024-01-01", "2025-09-30"))
         selectors = {(r["periodo"], r["canal"], r["provincia"]) for r in contexts}
         self.assertEqual(len(selectors), len(contexts), "cada selección debe ser única")
         self.assertEqual(len(contexts), len(PERIODS) * 3 * 5)
-        self.assertEqual({r["periodo"] for r in contexts if r["visible"] == "false"},
-                         {"Corte original"})
-        original = next(row for row in contexts if row["label"] == "Corte original · ONLINE · Todas las provincias")
         single = Context(date(2024, 1, 1), date(2025, 9, 30), channels=("ONLINE",))
-        self.assertEqual(original["context_id"], single.context_id)
+        self.assertEqual(online["context_id"], single.context_id)
         by_label = {row["label"]: row["context_id"] for row in contexts}
-        self.assertEqual((by_label[ORIGINAL], by_label[Y2024]),
+        self.assertEqual((by_label[ALL], by_label[Y2024]),
                          ("43d77e5c79ab8ccd", "c5a765e075b7ac60"))
 
-    def test_open_and_clipped_ends_follow_the_last_validated_date(self):
-        later = load_catalog(ROOT / "metrics" / "contextos.json", data_until=date(2026, 11, 8))
-        for before, after in zip(self.catalog, later):
-            self.assertEqual(before.context.context_id, after.context.context_id,
-                             "el id no cambia al avanzar la última fecha validada")
-        ends = {entry.label: entry.context.end_date for entry in later}
-        self.assertEqual((ends[ALL], ends[Y2025], ends[Y2026], ends[ORIGINAL], ends[Y2024]),
-                         (date(2026, 11, 8), date(2025, 12, 31), date(2026, 11, 8),
-                          date(2025, 9, 30), date(2024, 12, 31)))
-        self.assertLess(self.by_label[Y2026].end_date, self.by_label[Y2026].start_date)
-
-    def test_local_snapshot_keeps_original_references_and_empty_2026(self):
-        for family in ("sales", "sessions", "nps", "products"):
-            self.assertEqual({k: v for k, v in self.total(family, ALL).items() if k != "context_id"},
-                             {k: v for k, v in self.total(family, ORIGINAL).items() if k != "context_id"})
+    def test_periods_stay_within_the_original_cut(self):
+        periods = {entry.periodo: (entry.context.start_date, entry.context.end_date)
+                   for entry in self.catalog}
+        self.assertEqual(periods, {
+            "Histórico": (date(2024, 1, 1), date(2025, 9, 30)),
+            "2024": (date(2024, 1, 1), date(2024, 12, 31)),
+            "2025": (date(2025, 1, 1), date(2025, 9, 30)),
+        })
         self.assertEqual((self.total("sales", Y2025)["ventas_ars"], self.total("sales", Y2025)["pedidos"]),
                          ("170630917.50", "4906"))
-        empty = self.total("sales", Y2026)
-        self.assertEqual((empty["pedidos"], empty["ventas_ars"], empty["ticket_promedio_ars"]),
-                         ("0", "0.00", ""))
-        self.assertEqual(self.total("nps", Y2026)["nps"], "")
+        years = [int(self.total("sales", label)["pedidos"]) for label in (Y2024, Y2025)]
+        self.assertEqual(sum(years), int(self.total("sales", ALL)["pedidos"]))
 
     def test_historical_references(self):
         sales = self.total("sales", ALL)
@@ -179,7 +164,7 @@ class CatalogTests(unittest.TestCase):
             "periodo inválido": ([{**base, "periodo": ""}], 1),
             "inválidos": ([{"label": "A", "start": "2024-01-01"}], 1),
             "anterior o igual": ([{**base, "start": "2024-02-01"}], 1),
-            "visible debe ser": ([{**base, "visible": "no"}], 1),
+            "claves desconocidas.*visible": ([{**base, "visible": True}], 1),
         }
         for message, (contexts, version) in cases.items():
             with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):

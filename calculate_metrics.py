@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 import csv
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 from datetime import date, timedelta
 import hashlib
 import json
@@ -37,11 +37,9 @@ class Context:
     provinces: tuple[str, ...] = ()
     products: tuple[int, ...] = ()
     top_n: int = 5
-    catalog_id: str | None = field(default=None, compare=False)
-    allow_empty: bool = field(default=False, compare=False)
 
     def __post_init__(self):
-        if self.start_date > self.end_date and not self.allow_empty:
+        if self.start_date > self.end_date:
             raise ValueError("La fecha inicial debe ser anterior o igual a la final.")
         if not 1 <= self.top_n <= 100:
             raise ValueError("top_n debe estar entre 1 y 100.")
@@ -56,13 +54,11 @@ class Context:
         }
 
     def definition(self):
-        values = asdict(self)
-        del values["catalog_id"], values["allow_empty"]
-        return values
+        return asdict(self)
 
     @property
     def context_id(self):
-        return self.catalog_id or context_hash(self.definition())
+        return context_hash(self.definition())
 
 
 def load_exports(con, directory: Path):
