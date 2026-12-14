@@ -71,6 +71,11 @@ jobs:
         run: |
           python validate_warehouse.py 2>&1 | tee "$LOG_DIR/audit.log"
 
+      - name: Check the HTML dashboard matches the warehouse
+        id: dashboard
+        run: |
+          python dashboard/build_dashboard.py --check 2>&1 | tee "$LOG_DIR/dashboard.log"
+
       - name: Verify source data is unchanged
         id: source_preservation
         if: ${{ always() && !cancelled() }}
@@ -96,6 +101,7 @@ jobs:
           METRIC_TESTS: ${{ steps.metric_tests.outcome }}
           BUILD: ${{ steps.build.outcome }}
           AUDIT: ${{ steps.audit.outcome }}
+          DASHBOARD: ${{ steps.dashboard.outcome }}
           SOURCE_PRESERVATION: ${{ steps.source_preservation.outcome }}
         run: |
           mkdir -p "$LOG_DIR"
@@ -111,6 +117,7 @@ jobs:
           | KPI calculations and filter contexts (offline) | $METRIC_TESTS |
           | Warehouse build | $BUILD |
           | Warehouse and CSV audit | $AUDIT |
+          | HTML dashboard up to date | $DASHBOARD |
           | Source preservation | $SOURCE_PRESERVATION |
 
           Logs are available in the validation-logs artifact for 7 days.
