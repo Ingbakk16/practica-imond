@@ -46,6 +46,10 @@ warehouse y el tablero coinciden con lo versionado.
 Abrir [dashboard/index.html](dashboard/index.html) en el navegador. Es un único
 archivo, sin librerías ni conexiones externas: funciona sin internet.
 
+![Resumen del tablero: filtros en el panel lateral, slider de meses y los cuatro KPIs de la consigna](assets/tablero/resumen.jpg)
+
+![Sección de satisfacción con el slider en 2025: composición de respuestas, NPS por canal y su evolución mensual](assets/tablero/satisfaccion-2025.jpg)
+
 | Sección | Contenido |
 |---|---|
 | Resumen | Tarjetas de ventas ($M), usuarios activos (nK), ticket promedio ($K) y NPS, cada una con su evolución mensual. |

@@ -277,14 +277,14 @@ tr.destacado td { background: var(--suave); font-weight: 600; }
   </aside>
 
   <main class="contenido">
-    <header class="portada" id="resumen">
+    <section id="resumen" aria-label="Resumen">
+    <header class="portada">
       <p class="volanta">EcoBottle AR · datos sintéticos · DuckDB</p>
       <h1>Informe comercial</h1>
       <p class="seleccion" id="seleccion"></p>
     </header>
 
-    <section aria-label="Indicadores principales">
-      <div class="franja" id="kpis"></div>
+      <div class="franja" id="kpis" role="group" aria-label="Indicadores principales"></div>
     </section>
 
     <section id="ventas" class="bloque" aria-labelledby="h-ventas">
