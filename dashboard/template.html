@@ -1,0 +1,936 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EcoBottle AR · Informe comercial</title>
+<meta name="description" content="Informe comercial de EcoBottle AR: ventas, usuarios activos, ticket promedio, NPS, provincias y ranking mensual por producto, calculados en SQL sobre el data warehouse DuckDB.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2312535F'/%3E%3Cpath d='M13 6h6v3l2 3v13a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2V12l2-3z' fill='%23FFFDF9'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --online: #257de0;
+  --offline: #f47230;
+  --prod-1: #00b894;
+  --prod-2: #6a4ce2;
+  --identificados: #087f6b;
+  --anonimas: #b3bcba;
+  --promotor: #257de0;
+  --pasivo: #c2c2c2;
+  --detractor: #ec4647;
+  --serie: #087f6b;
+  --papel: #f5f2ea;
+  --lateral: #ece7db;
+  --hoja: #fffdf9;
+  --tinta: #1c1a16;
+  --tinta-2: #4d4940;
+  --tinta-3: #6f6a5f;
+  --borde: #e2dccf;
+  --grilla: #ebe6db;
+  --eje: #c9c2b3;
+  --suave: #efe9dc;
+  --acento: #12535f;
+  --sobre-acento: #fffdf9;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --online: #338ced;
+    --offline: #e76624;
+    --prod-1: #00a888;
+    --prod-2: #9887ef;
+    --identificados: #3fb59b;
+    --anonimas: #55605e;
+    --promotor: #338ced;
+    --pasivo: #5a5a5a;
+    --detractor: #eb6263;
+    --serie: #3fb59b;
+    --papel: #131210;
+    --lateral: #181714;
+    --hoja: #1c1b18;
+    --tinta: #ece7dc;
+    --tinta-2: #c3bdb0;
+    --tinta-3: #9a9487;
+    --borde: #302d28;
+    --grilla: #2a2824;
+    --eje: #4a463f;
+    --suave: #26241f;
+    --acento: #7cc4c7;
+    --sobre-acento: #131210;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--papel); color: var(--tinta);
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--acento); }
+code { font-size: .88em; background: var(--suave); padding: 1px 5px; border-radius: 3px; }
+.serif { font-family: var(--serif); }
+button:focus-visible, select:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--acento); outline-offset: 2px; }
+
+/* --- Estructura: panel lateral fijo + contenido ------------------------- */
+.app { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 100vh; }
+.lateral { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--lateral);
+  border-right: 1px solid var(--borde); padding: 26px 24px 22px; display: flex; flex-direction: column; gap: 22px; }
+.contenido { padding: 40px 48px 32px; max-width: 1160px; width: 100%; }
+
+.marca { display: flex; gap: 12px; align-items: center; }
+.marca svg { flex: none; }
+.marca strong { display: block; font-family: var(--serif); font-size: 19px; line-height: 1.1; }
+.marca span { font-size: 12px; color: var(--tinta-3); letter-spacing: .04em; }
+
+.filtros { display: flex; flex-direction: column; gap: 18px; border: 0; margin: 0; padding: 0; }
+.campo { display: flex; flex-direction: column; gap: 7px; }
+.campo > .etq { font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--tinta-3); }
+.rango-texto { font-family: var(--serif); font-size: 17px; color: var(--tinta); }
+
+.rango { position: relative; height: 30px; margin: 2px 0 0; }
+.rango .pista, .rango .relleno { position: absolute; top: 13px; height: 4px; border-radius: 2px; }
+.rango .pista { left: 9px; right: 9px; background: var(--borde); }
+.rango .relleno { background: var(--acento); }
+.rango input { position: absolute; left: 0; top: 0; width: 100%; height: 30px; margin: 0; background: none;
+  pointer-events: none; -webkit-appearance: none; appearance: none; }
+.rango input::-webkit-slider-runnable-track { height: 4px; background: transparent; }
+.rango input::-moz-range-track { background: transparent; }
+.rango input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 18px; height: 18px; margin-top: -7px;
+  border-radius: 50%; background: var(--hoja); border: 2px solid var(--acento); cursor: grab; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+.rango input::-moz-range-thumb { pointer-events: auto; width: 14px; height: 14px; border-radius: 50%; background: var(--hoja);
+  border: 2px solid var(--acento); cursor: grab; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+.rango input:active::-webkit-slider-thumb { cursor: grabbing; }
+.rango input:focus-visible { outline: none; }
+.rango input:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--acento); outline-offset: 2px; }
+.rango input:focus-visible::-moz-range-thumb { outline: 2px solid var(--acento); outline-offset: 2px; }
+.rango-escala { position: relative; height: 16px; font-size: 11px; color: var(--tinta-3); }
+.rango-escala span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.rango-escala span::before { content: ""; position: absolute; left: 50%; top: -5px; width: 1px; height: 4px; background: var(--eje); }
+
+.atajos, .pastillas { display: flex; flex-wrap: wrap; gap: 6px; }
+.atajos button, .pastillas button { font: inherit; font-size: 13px; border: 1px solid var(--borde); background: var(--hoja);
+  color: var(--tinta-2); border-radius: 999px; padding: 3px 12px; cursor: pointer; }
+.atajos button:hover, .pastillas button:hover { border-color: var(--eje); color: var(--tinta); }
+.atajos button[aria-pressed="true"], .pastillas button[aria-pressed="true"] { background: var(--acento); border-color: var(--acento);
+  color: var(--sobre-acento); font-weight: 600; }
+select { font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid var(--borde); border-radius: 6px;
+  background: var(--hoja); color: var(--tinta); width: 100%; }
+.restablecer { align-self: flex-start; font: inherit; font-size: 13px; background: none; border: 0; padding: 0;
+  color: var(--acento); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+.indice { border-top: 1px solid var(--borde); padding-top: 16px; }
+.indice .etq { font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--tinta-3); }
+.indice ol { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; }
+.indice a { display: block; text-decoration: none; color: var(--tinta-2); font-size: 14px; padding: 3px 0 3px 10px;
+  border-left: 2px solid transparent; }
+.indice a:hover { color: var(--tinta); border-left-color: var(--eje); }
+.indice a.activo { color: var(--tinta); border-left-color: var(--acento); font-weight: 600; }
+.lateral-pie { margin-top: auto; font-size: 12px; color: var(--tinta-3); }
+
+/* --- Portada y franja de KPIs ------------------------------------------- */
+.portada { margin-bottom: 26px; }
+.volanta { margin: 0; font-size: 12px; letter-spacing: .09em; text-transform: uppercase; color: var(--tinta-3); }
+.portada h1 { font-family: var(--serif); font-weight: 600; font-size: 40px; line-height: 1.1; margin: 6px 0 10px; }
+.portada .seleccion { margin: 0; font-size: 16px; color: var(--tinta-2); max-width: 760px; }
+.portada .seleccion strong { color: var(--tinta); font-weight: 600; }
+
+.franja { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--hoja);
+  border: 1px solid var(--borde); border-radius: 6px; }
+.kpi { padding: 18px 20px 14px; min-width: 0; }
+.kpi + .kpi { border-left: 1px solid var(--borde); }
+.kpi h3 { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--tinta-3); }
+.kpi .valor { font-family: var(--serif); font-size: 38px; font-weight: 600; line-height: 1.1; margin: 8px 0 4px;
+  font-variant-numeric: lining-nums tabular-nums; }
+.kpi .detalle { font-size: 13px; color: var(--tinta-2); min-height: 2.8em; }
+.kpi .spark svg { display: block; width: 100%; height: 36px; margin-top: 8px; }
+
+/* --- Secciones y gráficos ----------------------------------------------- */
+.bloque { padding-top: 46px; scroll-margin-top: 12px; }
+.bloque-cab { display: flex; align-items: baseline; gap: 16px; margin-bottom: 4px; }
+.bloque-cab h2 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 27px; white-space: nowrap; }
+.bloque-cab::after { content: ""; flex: 1; border-top: 1px solid var(--eje); transform: translateY(-6px); }
+.bajada { margin: 0 0 18px; color: var(--tinta-2); max-width: 820px; }
+.aviso { display: block; margin-top: 4px; font-size: 13px; color: var(--tinta-3); }
+.aviso::before { content: "◦ "; }
+
+.grilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.ficha { background: var(--hoja); border: 1px solid var(--borde); border-radius: 6px; padding: 18px 20px; min-width: 0; }
+.ancha { grid-column: 1 / -1; }
+.ficha-cab { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; align-items: baseline; }
+.ficha-cab h3 { margin: 0; font-size: 15px; font-weight: 650; }
+.ayuda { margin: 2px 0 12px; font-size: 13px; color: var(--tinta-3); }
+.leyenda { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--tinta-2); }
+.leyenda li { display: inline-flex; align-items: center; gap: 6px; }
+.clave { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.clave.linea { height: 3px; width: 14px; border-radius: 2px; }
+.grafico { position: relative; min-height: 120px; }
+.grafico svg { display: block; width: 100%; height: auto; overflow: visible; }
+.grafico text { fill: var(--tinta-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.grafico text.fuerte { fill: var(--tinta); font-weight: 600; }
+.vacio { color: var(--tinta-3); font-size: 14px; padding: 30px 0; text-align: center; }
+
+.tabla-datos { margin-top: 12px; font-size: 13px; border-top: 1px dashed var(--borde); padding-top: 8px; }
+.tabla-datos summary { cursor: pointer; color: var(--tinta-3); }
+.tabla-scroll { overflow-x: auto; margin-top: 8px; }
+.tabla-scroll.alto { max-height: 360px; overflow-y: auto; margin-top: 0; }
+.tabla-scroll.alto thead th { position: sticky; top: 0; background: var(--hoja); }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 5px 8px; border-bottom: 1px solid var(--grilla); text-align: right; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--tinta-3); font-weight: 600; font-size: 12px; }
+tr.destacado td { background: var(--suave); font-weight: 600; }
+.ranking td .clave { margin-right: 6px; vertical-align: middle; }
+.ranking tr.mes-nuevo td { border-top: 1px solid var(--eje); }
+
+.segbar { display: flex; gap: 2px; height: 26px; margin: 10px 0 10px; }
+.segbar div { border-radius: 3px; display: flex; align-items: center; padding-left: 8px; color: #fff; font-size: 13px; font-weight: 600; overflow: hidden; white-space: nowrap; min-width: 0; }
+.segbar .pasivo { color: #0b0b0b; }
+.subtit { margin: 20px 0 4px; font-size: 13px; font-weight: 650; color: var(--tinta-2); }
+.nps-cifra { display: flex; gap: 28px; flex-wrap: wrap; align-items: baseline; }
+.nps-cifra .grande { font-family: var(--serif); font-size: 42px; font-weight: 600; line-height: 1.1; font-variant-numeric: lining-nums; }
+.nps-cifra .etq { font-size: 13px; color: var(--tinta-3); }
+
+.hallazgos { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.hallazgo { background: var(--hoja); border: 1px solid var(--borde); border-left: 4px solid var(--acento); border-radius: 6px; padding: 16px 20px; }
+.hallazgo h3 { margin: 0 0 4px; font-family: var(--serif); font-size: 20px; font-weight: 600; }
+.hallazgo p { margin: 0 0 6px; color: var(--tinta-2); font-size: 14px; max-width: 860px; }
+.hallazgo a { font-size: 13px; }
+
+.tip { position: fixed; z-index: 10; pointer-events: none; background: var(--hoja); color: var(--tinta);
+  border: 1px solid var(--borde); border-radius: 6px; padding: 8px 10px; font-size: 13px; box-shadow: 0 6px 20px rgba(0, 0, 0, .16);
+  min-width: 140px; display: none; }
+.tip .tit { color: var(--tinta-3); margin-bottom: 4px; }
+.tip .fila { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.tip .fila span:first-child { display: inline-flex; align-items: center; gap: 6px; color: var(--tinta-2); }
+.tip strong { font-variant-numeric: tabular-nums; }
+
+.notas { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--eje); color: var(--tinta-3); font-size: 13px; }
+.notas h2 { margin: 0 0 4px; font-family: var(--serif); font-size: 17px; color: var(--tinta-2); }
+.notas ul { margin: 6px 0; padding-left: 18px; }
+
+@media (max-width: 1100px) {
+  .franja { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi:nth-child(3) { border-left: 0; }
+  .kpi:nth-child(n + 3) { border-top: 1px solid var(--borde); }
+}
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; }
+  .lateral { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--borde); }
+  .indice, .lateral-pie { display: none; }
+  .contenido { padding: 28px 18px; }
+  .grilla { grid-template-columns: 1fr; }
+}
+@media (max-width: 540px) {
+  .franja { grid-template-columns: 1fr; }
+  .kpi + .kpi { border-left: 0; border-top: 1px solid var(--borde); }
+  .portada h1 { font-size: 30px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="lateral">
+    <div class="marca">
+      <svg viewBox="0 0 32 32" width="38" height="38" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--acento)"/><path d="M13 6h6v3l2 3v13a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2V12l2-3z" fill="var(--sobre-acento)"/></svg>
+      <div><strong>EcoBottle AR</strong><span>Informe comercial</span></div>
+    </div>
+
+    <section class="filtros" aria-label="Filtros">
+      <div class="campo">
+        <span class="etq" id="etq-fecha">Período</span>
+        <output class="rango-texto" id="rango-texto" for="f-desde f-hasta"></output>
+        <div class="rango" role="group" aria-labelledby="etq-fecha">
+          <div class="pista"></div>
+          <div class="relleno" id="rango-relleno"></div>
+          <input type="range" id="f-desde" aria-label="Mes inicial" min="0" step="1">
+          <input type="range" id="f-hasta" aria-label="Mes final" min="0" step="1">
+        </div>
+        <div class="rango-escala" id="rango-escala" aria-hidden="true"></div>
+        <div class="atajos" id="f-atajos" role="group" aria-label="Atajos de período"></div>
+      </div>
+      <div class="campo">
+        <span class="etq" id="etq-canal">Canal</span>
+        <div class="pastillas" id="f-canal" role="group" aria-labelledby="etq-canal"></div>
+      </div>
+      <div class="campo">
+        <label class="etq" for="f-provincia">Provincia</label>
+        <select id="f-provincia"></select>
+      </div>
+      <div class="campo">
+        <label class="etq" for="f-producto">Producto</label>
+        <select id="f-producto"></select>
+      </div>
+      <button type="button" class="restablecer" id="f-reset">Restablecer filtros</button>
+    </section>
+
+    <nav class="indice" aria-label="Secciones">
+      <span class="etq">En este informe</span>
+      <ol id="indice">
+        <li><a href="#resumen">Resumen</a></li>
+        <li><a href="#ventas">Ventas</a></li>
+        <li><a href="#usuarios">Usuarios activos</a></li>
+        <li><a href="#nps">Satisfacción</a></li>
+        <li><a href="#productos">Productos</a></li>
+        <li><a href="#hallazgos">Hallazgos</a></li>
+      </ol>
+    </nav>
+    <p class="lateral-pie" id="lateral-pie"></p>
+  </aside>
+
+  <main class="contenido">
+    <section id="resumen" aria-label="Resumen">
+    <header class="portada">
+      <p class="volanta">EcoBottle AR · datos sintéticos · DuckDB</p>
+      <h1>Informe comercial</h1>
+      <p class="seleccion" id="seleccion"></p>
+    </header>
+
+      <div class="franja" id="kpis" role="group" aria-label="Indicadores principales"></div>
+    </section>
+
+    <section id="ventas" class="bloque" aria-labelledby="h-ventas">
+      <div class="bloque-cab"><h2 id="h-ventas">Ventas</h2></div>
+      <p class="bajada">Pedidos <code>PAID</code> o <code>FULFILLED</code>, con IVA y envío, según la fecha del pedido.</p>
+      <div class="grilla">
+        <article class="ficha ancha">
+          <header class="ficha-cab"><h3>Ventas mensuales por canal</h3><ul class="leyenda" id="ley-ventas"></ul></header>
+          <p class="ayuda">Millones de pesos, apilados por canal.</p>
+          <div class="grafico" id="g-ventas"></div>
+          <details class="tabla-datos"><summary>Datos en tabla</summary><div class="tabla-scroll"><table id="t-ventas"></table></div></details>
+        </article>
+        <article class="ficha">
+          <header class="ficha-cab"><h3>Ventas por provincia</h3></header>
+          <p class="ayuda">Provincia de la dirección de envío. Un clic en la barra filtra el informe.</p>
+          <div class="grafico" id="g-provincias"></div>
+          <details class="tabla-datos"><summary>Datos en tabla</summary><div class="tabla-scroll"><table id="t-provincias"></table></div></details>
+        </article>
+        <article class="ficha">
+          <header class="ficha-cab"><h3>Ticket promedio mensual</h3></header>
+          <p class="ayuda">Ventas ÷ pedidos vendidos de cada mes, en miles de pesos.</p>
+          <div class="grafico" id="g-ticket"></div>
+          <details class="tabla-datos"><summary>Datos en tabla</summary><div class="tabla-scroll"><table id="t-ticket"></table></div></details>
+        </article>
+      </div>
+    </section>
+
+    <section id="usuarios" class="bloque" aria-labelledby="h-usuarios">
+      <div class="bloque-cab"><h2 id="h-usuarios">Usuarios activos</h2></div>
+      <p class="bajada">Fórmula de la consigna: clientes identificados distintos más sesiones anónimas.
+        <span class="aviso">Canal y provincia no se aplican: las sesiones web no tienen canal de venta ni ubicación.</span></p>
+      <div class="grilla">
+        <article class="ficha ancha">
+          <header class="ficha-cab"><h3>Usuarios activos por mes</h3><ul class="leyenda" id="ley-usuarios"></ul></header>
+          <p class="ayuda">Cada sesión anónima cuenta como un usuario, así que la cifra sobreestima personas.</p>
+          <div class="grafico" id="g-usuarios"></div>
+          <details class="tabla-datos"><summary>Datos en tabla</summary><div class="tabla-scroll"><table id="t-usuarios"></table></div></details>
+        </article>
+      </div>
+    </section>
+
+    <section id="nps" class="bloque" aria-labelledby="h-nps">
+      <div class="bloque-cab"><h2 id="h-nps">Satisfacción</h2></div>
+      <p class="bajada">NPS = % promotores (9–10) − % detractores (0–6), según la fecha de respuesta.
+        <span class="aviso">La provincia no se aplica: la encuesta no tiene pedido ni dirección asociada.</span></p>
+      <div class="grilla">
+        <article class="ficha">
+          <header class="ficha-cab"><h3>Composición de las respuestas</h3></header>
+          <div id="g-nps-composicion"></div>
+          <h4 class="subtit">NPS por canal</h4>
+          <div class="grafico" id="g-nps-canal"></div>
+        </article>
+        <article class="ficha">
+          <header class="ficha-cab"><h3>NPS mensual por canal</h3><ul class="leyenda" id="ley-nps"></ul></header>
+          <p class="ayuda">La línea punteada marca el cero.</p>
+          <div class="grafico" id="g-nps"></div>
+          <details class="tabla-datos"><summary>Datos en tabla</summary><div class="tabla-scroll"><table id="t-nps"></table></div></details>
+        </article>
+      </div>
+    </section>
+
+    <section id="productos" class="bloque" aria-labelledby="h-productos">
+      <div class="bloque-cab"><h2 id="h-productos">Productos</h2></div>
+      <p class="bajada">Ventas de líneas de pedidos vendidos, sin IVA ni envío.
+        <span class="aviso">El filtro de producto se aplica solo a esta sección: un pedido puede incluir los dos productos.</span></p>
+      <div class="grilla">
+        <article class="ficha ancha">
+          <header class="ficha-cab"><h3>Ventas mensuales por producto</h3><ul class="leyenda" id="ley-productos"></ul></header>
+          <p class="ayuda">Millones de pesos.</p>
+          <div class="grafico" id="g-productos"></div>
+          <details class="tabla-datos"><summary>Datos en tabla</summary><div class="tabla-scroll"><table id="t-productos"></table></div></details>
+        </article>
+        <article class="ficha">
+          <header class="ficha-cab"><h3>Ventas del período por producto</h3></header>
+          <p class="ayuda">Un clic en la barra elige el producto.</p>
+          <div class="grafico" id="g-productos-total"></div>
+          <details class="tabla-datos"><summary>Datos en tabla</summary><div class="tabla-scroll"><table id="t-productos-total"></table></div></details>
+        </article>
+        <article class="ficha">
+          <header class="ficha-cab"><h3 id="tit-ranking">Ranking mensual</h3></header>
+          <p class="ayuda" id="ayuda-ranking"></p>
+          <div class="tabla-scroll alto"><table class="ranking" id="t-ranking"></table></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="hallazgos" class="bloque" aria-labelledby="h-hallazgos">
+      <div class="bloque-cab"><h2 id="h-hallazgos">Hallazgos</h2></div>
+      <p class="bajada">Lecturas de todo el corte, con todos los canales y provincias. No cambian con los filtros.</p>
+      <ol class="hallazgos" id="lista-hallazgos"></ol>
+    </section>
+
+    <footer class="notas">
+      <h2>Fuente y reglas</h2>
+      <ul>
+        <li>Fuente: data warehouse DuckDB (<code>dw/*.csv</code>) construido por <code>run_sql.py</code> desde <code>raw/</code>. Los KPIs se calculan con el SQL de <code>metrics/</code>; esta página la genera <code>dashboard/build_dashboard.py</code> y no recalcula nada.</li>
+        <li>Cada rango de meses del slider tiene sus totales calculados en SQL: usuarios y compradores distintos, ticket y NPS no se suman mes a mes.</li>
+        <li>Venta: pedido <code>PAID</code> o <code>FULFILLED</code>. Ticket promedio = ventas ÷ pedidos vendidos.</li>
+        <li id="pie-datos"></li>
+      </ul>
+    </footer>
+  </main>
+</div>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script id="datos" type="application/json">/*__DATOS__*/null</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("datos").textContent);
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const MESES_LARGOS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const COLOR_CANAL = { ONLINE: "var(--online)", OFFLINE: "var(--offline)" };
+const ULTIMO = D.meses.length - 1;
+const eje = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 });
+const nf = (d) => new Intl.NumberFormat("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmt = {
+  millones: (v) => v == null ? "—" : "$ " + nf(1).format(v / 1e6) + " M",
+  miles: (v) => v == null ? "—" : "$ " + nf(1).format(v / 1e3) + " K",
+  milesN: (v) => v == null ? "—" : nf(1).format(v / 1e3) + " K",
+  entero: (v) => v == null ? "—" : nf(0).format(v),
+  nps: (v) => v == null ? "—" : nf(1).format(v),
+  pesos: (v) => v == null ? "—" : "$ " + nf(2).format(v),
+};
+const mesCorto = (m) => MESES[+m.slice(5, 7) - 1] + " " + m.slice(2, 4);
+const mesLargo = (m) => MESES_LARGOS[+m.slice(5, 7) - 1] + " de " + m.slice(0, 4);
+const mesAnio = (m) => MESES[+m.slice(5, 7) - 1] + " " + m.slice(0, 4);
+
+const INICIAL = { desde: 0, hasta: ULTIMO, canal: "Todos", provincia: "Todas", producto: "" };
+const estado = { ...INICIAL };
+const el = (id) => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+
+function nodo(tag, attrs, parent, text) {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v);
+  if (text != null) n.textContent = text;
+  if (parent) parent.appendChild(n);
+  return n;
+}
+function html(tag, attrs, parent, text) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v);
+  if (text != null) n.textContent = text;
+  if (parent) parent.appendChild(n);
+  return n;
+}
+
+// --- Datos: solo se buscan filas ya calculadas en SQL ----------------------
+function objetos(bloque, clave) {
+  return (bloque.rows[clave] || []).map((r) => Object.fromEntries(bloque.cols.map((c, i) => [c, r[i]])));
+}
+// Filas mensuales del corte completo para canal/provincia, recortadas al rango del slider.
+function mensual(familia, canal = estado.canal, provincia = estado.provincia) {
+  const desde = D.meses[estado.desde], hasta = D.meses[estado.hasta];
+  return objetos(D.mensual[familia], `${canal}|${provincia}`)
+    .filter((r) => r.month_start >= desde && r.month_start <= hasta);
+}
+function porMes(familia, canal, provincia) {
+  return Object.fromEntries(mensual(familia, canal, provincia).map((r) => [r.month_start, r]));
+}
+// Totales del rango de meses elegido: cada rango tiene su propia fila calculada.
+function rango(familia, canal = estado.canal, provincia = estado.provincia) {
+  const partes = [estado.desde, estado.hasta];
+  if (familia !== "sessions") partes.push(canal);
+  if (familia === "sales" || familia === "products") partes.push(provincia);
+  return objetos(D.rangos[familia], partes.join("."));
+}
+function totalRango(familia, canal, provincia) {
+  const filas = rango(familia, canal, provincia);
+  return filas.find((r) => r.level === "total") || filas.find((r) => r.level === undefined) || {};
+}
+const mesesVisibles = () => D.meses.slice(estado.desde, estado.hasta + 1);
+const nombreProducto = (id) => (D.productos.find((p) => String(p.code) === String(id)) || {}).name || String(id);
+const colorProducto = (id) => +id === 1 ? "var(--prod-1)" : "var(--prod-2)";
+const nombreProvincia = (code) => (D.provincias.find((p) => p.code === code) || {}).name || code;
+const canalesActivos = () => estado.canal === "Todos" ? D.canales.map((c) => c.code) : [estado.canal];
+const nombreCanal = (code) => code === "ONLINE" ? "Online" : code === "OFFLINE" ? "Offline" : code;
+
+// --- Tooltip ---------------------------------------------------------------
+const tip = el("tip");
+function mostrarTip(evento, titulo, filasTip) {
+  tip.replaceChildren();
+  html("div", { class: "tit" }, tip, titulo);
+  for (const f of filasTip) {
+    const fila = html("div", { class: "fila" }, tip);
+    const izq = html("span", {}, fila);
+    if (f.color) html("i", { class: "clave linea", style: "background:" + f.color }, izq);
+    izq.appendChild(document.createTextNode(f.nombre));
+    html("strong", {}, fila, f.valor);
+  }
+  tip.style.display = "block";
+  const x = Math.min(evento.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+  const y = Math.min(evento.clientY + 14, window.innerHeight - tip.offsetHeight - 8);
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function ocultarTip() { tip.style.display = "none"; }
+
+// --- Gráficos SVG ----------------------------------------------------------
+function lienzo(contenedor, alto) {
+  contenedor.replaceChildren();
+  const ancho = Math.max(contenedor.clientWidth, 280);
+  const svg = nodo("svg", { viewBox: `0 0 ${ancho} ${alto}`, width: ancho, height: alto, role: "img" }, contenedor);
+  return { svg, ancho, alto };
+}
+function sinDatos(contenedor) {
+  contenedor.replaceChildren();
+  html("p", { class: "vacio" }, contenedor, "Sin datos para esta selección.");
+}
+function escala(vmin, vmax, pasos = 4) {
+  // marcas redondas: paso de 1, 2, 2,5 o 5 × 10^k
+  const rango = (vmax - vmin) || Math.abs(vmax) || 1;
+  const bruto = rango / pasos;
+  const p = Math.pow(10, Math.floor(Math.log10(bruto)));
+  const paso = [1, 2, 2.5, 5, 10].map((k) => k * p).find((k) => k >= bruto);
+  return { min: Math.floor(vmin / paso) * paso, max: Math.ceil(vmax / paso) * paso, paso };
+}
+function ejeY(svg, m, ancho, alto, esc, formato) {
+  const n = Math.max(1, Math.round((esc.max - esc.min) / esc.paso));
+  for (let i = 0; i <= n; i++) {
+    const v = esc.min + esc.paso * i;
+    const y = alto - m.b - (alto - m.t - m.b) * i / n;
+    nodo("line", { x1: m.l, x2: ancho - m.r, y1: y, y2: y, style: `stroke:var(${i === 0 ? "--eje" : "--grilla"});stroke-width:1` }, svg);
+    nodo("text", { x: m.l - 6, y: y + 4, "text-anchor": "end" }, svg, Math.abs(v) < 1e-9 ? "0" : formato(v));
+  }
+}
+function etiquetasX(svg, meses, xCentro, alto, m) {
+  const cada = Math.ceil(meses.length / Math.max(1, Math.floor((svg.viewBox.baseVal.width - m.l - m.r) / 52)));
+  meses.forEach((mes, i) => {
+    if (i % cada === 0 || i === meses.length - 1) nodo("text", { x: xCentro(i), y: alto - m.b + 16, "text-anchor": "middle" }, svg, mesCorto(mes));
+  });
+}
+function barraV(x, y, w, h, redondeo) {
+  // columna con extremo redondeado de 4px arriba y base recta
+  const r = Math.min(redondeo ? 4 : 0, w / 2, h);
+  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+}
+function conTeclado(objetivo, titulo, filasTip) {
+  objetivo.addEventListener("mousemove", (e) => mostrarTip(e, titulo, filasTip()));
+  objetivo.addEventListener("mouseleave", ocultarTip);
+  objetivo.addEventListener("focus", () => { const r = objetivo.getBoundingClientRect(); mostrarTip({ clientX: r.left + r.width / 2, clientY: r.top }, titulo, filasTip()); });
+  objetivo.addEventListener("blur", ocultarTip);
+}
+
+function columnasApiladas(contenedor, { meses, series, formatoEje, formatoValor, titulo }) {
+  const totales = meses.map((_, i) => series.reduce((s, se) => s + (se.valores[i] || 0), 0));
+  if (!totales.some((v) => v > 0)) { sinDatos(contenedor); return; }
+  const { svg, ancho, alto } = lienzo(contenedor, 280);
+  const m = { t: 12, r: 12, b: 26, l: 58 };
+  const esc = escala(0, Math.max(...totales));
+  const max = esc.max;
+  ejeY(svg, m, ancho, alto, esc, formatoEje);
+  const banda = (ancho - m.l - m.r) / meses.length;
+  const w = Math.min(28, banda * 0.66);
+  const xCentro = (i) => m.l + banda * (i + 0.5);
+  const yDe = (v) => alto - m.b - (alto - m.t - m.b) * v / max;
+  meses.forEach((mes, i) => {
+    let acumulado = 0;
+    const visibles = series.filter((s) => (s.valores[i] || 0) > 0);
+    visibles.forEach((s, k) => {
+      const v = s.valores[i] || 0;
+      const y0 = yDe(acumulado), y1 = yDe(acumulado + v);
+      const gap = k > 0 ? 2 : 0;
+      nodo("path", { d: barraV(xCentro(i) - w / 2, y1, w, Math.max(0, y0 - y1 - gap), k === visibles.length - 1), style: `fill:${s.color}` }, svg);
+      acumulado += v;
+    });
+    const hit = nodo("rect", { x: m.l + banda * i, y: m.t, width: banda, height: alto - m.t - m.b, fill: "transparent", tabindex: 0,
+      "aria-label": `${mesLargo(mes)}: ${formatoValor(totales[i])}` }, svg);
+    conTeclado(hit, mesLargo(mes), () => [...series.map((s) => ({ nombre: s.nombre, color: s.color, valor: formatoValor(s.valores[i]) })),
+      ...(series.length > 1 ? [{ nombre: "Total", valor: formatoValor(totales[i]) }] : [])]);
+  });
+  etiquetasX(svg, meses, xCentro, alto, m);
+  svg.setAttribute("aria-label", titulo);
+}
+
+function lineas(contenedor, { meses, series, formatoEje, formatoValor, titulo, cero }) {
+  const valores = series.flatMap((s) => s.valores.filter((v) => v != null));
+  if (!valores.length) { sinDatos(contenedor); return; }
+  const { svg, ancho, alto } = lienzo(contenedor, 240);
+  const m = { t: 14, r: 16, b: 26, l: 58 };
+  // Las líneas no necesitan partir de cero: la escala se ajusta al rango de los datos.
+  const esc = escala(Math.min(...valores), Math.max(...valores));
+  const { min, max } = esc;
+  ejeY(svg, m, ancho, alto, esc, formatoEje);
+  const paso = meses.length > 1 ? (ancho - m.l - m.r) / (meses.length - 1) : 0;
+  const xDe = (i) => meses.length > 1 ? m.l + paso * i : (ancho + m.l - m.r) / 2;
+  const yDe = (v) => alto - m.b - (alto - m.t - m.b) * (v - min) / ((max - min) || 1);
+  if (cero && min < 0 && max > 0) nodo("line", { x1: m.l, x2: ancho - m.r, y1: yDe(0), y2: yDe(0), style: "stroke:var(--tinta-3);stroke-width:1.5;stroke-dasharray:6 4" }, svg);
+  for (const s of series) {
+    let d = "";
+    s.valores.forEach((v, i) => { if (v != null) d += (d && s.valores[i - 1] != null ? "L" : "M") + xDe(i) + "," + yDe(v); });
+    nodo("path", { d, style: `fill:none;stroke:${s.color};stroke-width:2;stroke-linejoin:round;stroke-linecap:round` }, svg);
+    const ult = s.valores.length - 1;
+    if (s.valores[ult] != null) nodo("circle", { cx: xDe(ult), cy: yDe(s.valores[ult]), r: 4, style: `fill:${s.color};stroke:var(--hoja);stroke-width:2` }, svg);
+  }
+  etiquetasX(svg, meses, xDe, alto, m);
+  const cruz = nodo("line", { y1: m.t, y2: alto - m.b, style: "stroke:var(--eje);stroke-width:1;display:none" }, svg);
+  const puntos = series.map((s) => nodo("circle", { r: 4, style: `fill:${s.color};stroke:var(--hoja);stroke-width:2;display:none` }, svg));
+  const zona = nodo("rect", { x: m.l - 10, y: m.t, width: ancho - m.l - m.r + 20, height: alto - m.t - m.b, fill: "transparent" }, svg);
+  zona.addEventListener("mousemove", (e) => {
+    const r = svg.getBoundingClientRect();
+    const x = (e.clientX - r.left) * ancho / r.width;
+    const i = Math.max(0, Math.min(meses.length - 1, Math.round((x - m.l) / (paso || 1))));
+    cruz.setAttribute("x1", xDe(i)); cruz.setAttribute("x2", xDe(i)); cruz.style.display = "";
+    series.forEach((s, k) => {
+      const v = s.valores[i];
+      if (v == null) { puntos[k].style.display = "none"; return; }
+      puntos[k].setAttribute("cx", xDe(i)); puntos[k].setAttribute("cy", yDe(v)); puntos[k].style.display = "";
+    });
+    mostrarTip(e, mesLargo(meses[i]), series.map((s) => ({ nombre: s.nombre, color: s.color, valor: formatoValor(s.valores[i]) })));
+  });
+  zona.addEventListener("mouseleave", () => { cruz.style.display = "none"; puntos.forEach((p) => p.style.display = "none"); ocultarTip(); });
+  svg.setAttribute("aria-label", titulo);
+}
+
+function barrasH(contenedor, { items, formatoValor, titulo, alClic, activo }) {
+  if (!items.length) { sinDatos(contenedor); return; }
+  const fila = 40;
+  const { svg, ancho } = lienzo(contenedor, items.length * fila + 8);
+  const m = { l: 110, r: 92 };
+  const max = Math.max(...items.map((i) => i.valor), 1);
+  items.forEach((it, k) => {
+    const y = 4 + k * fila;
+    const w = Math.max(0, (ancho - m.l - m.r) * it.valor / max);
+    const atenuado = activo && it.clave !== activo;
+    nodo("text", { x: m.l - 8, y: y + fila / 2 + 4, "text-anchor": "end", class: it.clave === activo ? "fuerte" : "" }, svg, it.nombre);
+    const h = Math.min(22, fila - 14);
+    const r = Math.min(4, w / 2);
+    const y0 = y + (fila - h) / 2, y1 = y + (fila + h) / 2;
+    nodo("path", { d: `M${m.l},${y0}H${m.l + w - r}Q${m.l + w},${y0} ${m.l + w},${y0 + r}V${y1 - r}Q${m.l + w},${y1} ${m.l + w - r},${y1}H${m.l}Z`,
+      style: `fill:${it.color};opacity:${atenuado ? .35 : 1}` }, svg);
+    nodo("text", { x: m.l + w + 6, y: y + fila / 2 + 4, class: "fuerte" }, svg, formatoValor(it.valor));
+    const hit = nodo("rect", { x: 0, y, width: ancho, height: fila, fill: "transparent", tabindex: 0, style: alClic ? "cursor:pointer" : "",
+      "aria-label": `${it.nombre}: ${formatoValor(it.valor)}` }, svg);
+    conTeclado(hit, it.nombre, () => it.tip || [{ nombre: titulo, valor: formatoValor(it.valor) }]);
+    if (alClic) {
+      hit.addEventListener("click", () => alClic(it.clave));
+      hit.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); alClic(it.clave); } });
+    }
+  });
+  svg.setAttribute("aria-label", titulo);
+}
+
+function minigrafico(contenedor, valores) {
+  contenedor.replaceChildren();
+  const ancho = 200, alto = 36;
+  const svg = nodo("svg", { viewBox: `0 0 ${ancho} ${alto}`, preserveAspectRatio: "none", "aria-hidden": "true" }, contenedor);
+  const vs = valores.filter((v) => v != null);
+  if (vs.length < 2) return;
+  const min = Math.min(...vs), max = Math.max(...vs);
+  const x = (i) => 2 + (ancho - 4) * i / (valores.length - 1);
+  const y = (v) => alto - 3 - (alto - 6) * (v - min) / ((max - min) || 1);
+  let d = "";
+  valores.forEach((v, i) => { if (v != null) d += (d ? "L" : "M") + x(i) + "," + y(v); });
+  nodo("path", { d, style: "fill:none;stroke:var(--serie);stroke-width:1.75;vector-effect:non-scaling-stroke" }, svg);
+}
+
+function leyenda(ul, items, linea) {
+  ul.replaceChildren();
+  for (const it of items) {
+    const li = html("li", {}, ul);
+    html("i", { class: "clave" + (linea ? " linea" : ""), style: "background:" + it.color }, li);
+    li.appendChild(document.createTextNode(it.nombre));
+  }
+}
+function tabla(t, encabezados, filasTabla) {
+  t.replaceChildren();
+  const tr = html("tr", {}, html("thead", {}, t));
+  for (const h of encabezados) html("th", { scope: "col" }, tr, h);
+  const tb = html("tbody", {}, t);
+  for (const f of filasTabla) {
+    const r = html("tr", {}, tb);
+    for (const c of f) html("td", {}, r, c);
+  }
+}
+
+// --- Secciones -------------------------------------------------------------
+function textoRango() {
+  const a = D.meses[estado.desde], b = D.meses[estado.hasta];
+  return estado.desde === estado.hasta ? mesLargo(a) : `${mesLargo(a)} a ${mesLargo(b)}`;
+}
+
+function renderResumen() {
+  const v = totalRango("sales"), s = totalRango("sessions"), n = totalRango("nps");
+  const meses = mesesVisibles();
+  const mv = porMes("sales"), ms = porMes("sessions"), mn = porMes("nps");
+  const sel = el("seleccion");
+  sel.replaceChildren();
+  sel.appendChild(document.createTextNode("Resultados de "));
+  html("strong", {}, sel, textoRango());
+  sel.appendChild(document.createTextNode(", " + (estado.canal === "Todos" ? "ambos canales" : "canal " + nombreCanal(estado.canal)) + " y " +
+    (estado.provincia === "Todas" ? "todas las provincias" : nombreProvincia(estado.provincia)) + "."));
+  const tarjetas = [
+    { titulo: "Ventas", valor: fmt.millones(v.ventas_ars), detalle: `${fmt.entero(v.pedidos)} pedidos vendidos · ${fmt.entero(v.clientes_compradores)} compradores`, serie: meses.map((m) => mv[m] && mv[m].ventas_ars) },
+    { titulo: "Usuarios activos", valor: fmt.milesN(s.usuarios_activos), detalle: `${fmt.entero(s.usuarios_identificados_activos)} identificados + ${fmt.entero(s.sesiones_anonimas)} sesiones anónimas`, serie: meses.map((m) => ms[m] && ms[m].usuarios_activos) },
+    { titulo: "Ticket promedio", valor: fmt.miles(v.ticket_promedio_ars), detalle: `${fmt.pesos(v.ticket_promedio_ars)} por pedido vendido`, serie: meses.map((m) => mv[m] && mv[m].ticket_promedio_ars) },
+    { titulo: "NPS", valor: fmt.nps(n.nps), detalle: `${fmt.entero(n.respuestas)} respuestas · ${fmt.entero(n.promotores)} promotores y ${fmt.entero(n.detractores)} detractores`, serie: meses.map((m) => mn[m] && mn[m].nps) },
+  ];
+  const cont = el("kpis");
+  cont.replaceChildren();
+  for (const t of tarjetas) {
+    const art = html("article", { class: "kpi" }, cont);
+    html("h3", {}, art, t.titulo);
+    html("div", { class: "valor" }, art, t.valor);
+    html("div", { class: "detalle" }, art, t.detalle);
+    minigrafico(html("div", { class: "spark" }, art), t.serie);
+  }
+}
+
+function renderVentas() {
+  const meses = mesesVisibles();
+  const series = canalesActivos().map((code) => {
+    const mm = porMes("sales", code);
+    return { nombre: nombreCanal(code), color: COLOR_CANAL[code], valores: meses.map((m) => mm[m] ? mm[m].ventas_ars : null) };
+  });
+  leyenda(el("ley-ventas"), series);
+  columnasApiladas(el("g-ventas"), { meses, series, titulo: "Ventas mensuales por canal",
+    formatoEje: (v) => eje.format(v / 1e6) + " M", formatoValor: fmt.millones });
+  const mv = porMes("sales");
+  tabla(el("t-ventas"), ["Mes", ...series.map((s) => s.nombre), "Total", "Pedidos", "Ticket"],
+    meses.map((m, i) => [mesLargo(m), ...series.map((s) => fmt.pesos(s.valores[i])), fmt.pesos(mv[m] && mv[m].ventas_ars),
+      fmt.entero(mv[m] && mv[m].pedidos), fmt.pesos(mv[m] && mv[m].ticket_promedio_ars)]));
+
+  // Provincias: siempre desde el rango sin filtro de provincia, para poder elegir una.
+  const prov = rango("sales", estado.canal, "Todas").filter((r) => r.level === "province").sort((a, b) => b.ventas_ars - a.ventas_ars);
+  barrasH(el("g-provincias"), {
+    items: prov.map((p) => ({ clave: p.province, nombre: nombreProvincia(p.province), valor: p.ventas_ars, color: "var(--serie)",
+      tip: [{ nombre: "Ventas", valor: fmt.millones(p.ventas_ars) }, { nombre: "Pedidos", valor: fmt.entero(p.pedidos) }, { nombre: "Ticket", valor: fmt.miles(p.ticket_promedio_ars) }] })),
+    formatoValor: fmt.millones, titulo: "Ventas por provincia", activo: estado.provincia === "Todas" ? null : estado.provincia,
+    alClic: (code) => { estado.provincia = estado.provincia === code ? "Todas" : code; render(); },
+  });
+  tabla(el("t-provincias"), ["Provincia", "Ventas", "Pedidos", "Ticket", "Compradores"],
+    prov.map((p) => [nombreProvincia(p.province), fmt.pesos(p.ventas_ars), fmt.entero(p.pedidos), fmt.pesos(p.ticket_promedio_ars), fmt.entero(p.clientes_compradores)]));
+
+  lineas(el("g-ticket"), { meses, series: [{ nombre: "Ticket promedio", color: "var(--serie)", valores: meses.map((m) => mv[m] ? mv[m].ticket_promedio_ars : null) }],
+    titulo: "Ticket promedio mensual", formatoEje: (v) => eje.format(v / 1e3) + " K", formatoValor: fmt.miles });
+  tabla(el("t-ticket"), ["Mes", "Ticket promedio", "Pedidos"], meses.map((m) => [mesLargo(m), fmt.pesos(mv[m] && mv[m].ticket_promedio_ars), fmt.entero(mv[m] && mv[m].pedidos)]));
+}
+
+function renderUsuarios() {
+  const meses = mesesVisibles();
+  const ms = porMes("sessions");
+  const series = [
+    { nombre: "Clientes identificados", color: "var(--identificados)", valores: meses.map((m) => ms[m] ? ms[m].usuarios_identificados_activos : null) },
+    { nombre: "Sesiones anónimas", color: "var(--anonimas)", valores: meses.map((m) => ms[m] ? ms[m].sesiones_anonimas : null) },
+  ];
+  leyenda(el("ley-usuarios"), series);
+  columnasApiladas(el("g-usuarios"), { meses, series, titulo: "Usuarios activos por mes",
+    formatoEje: (v) => eje.format(v / 1e3) + " K", formatoValor: fmt.entero });
+  tabla(el("t-usuarios"), ["Mes", "Usuarios activos", "Identificados", "Sesiones anónimas", "Sesiones"],
+    meses.filter((m) => ms[m]).map((m) => [mesLargo(m), fmt.entero(ms[m].usuarios_activos), fmt.entero(ms[m].usuarios_identificados_activos), fmt.entero(ms[m].sesiones_anonimas), fmt.entero(ms[m].sesiones)]));
+}
+
+function renderNps() {
+  const n = totalRango("nps");
+  const cont = el("g-nps-composicion");
+  cont.replaceChildren();
+  if (!n.respuestas) { html("p", { class: "vacio" }, cont, "Sin respuestas para esta selección."); }
+  else {
+    const cifra = html("div", { class: "nps-cifra" }, cont);
+    const a = html("div", {}, cifra); html("div", { class: "grande" }, a, fmt.nps(n.nps)); html("div", { class: "etq" }, a, "NPS del período");
+    const b = html("div", {}, cifra); html("div", { class: "grande" }, b, fmt.entero(n.respuestas)); html("div", { class: "etq" }, b, "respuestas");
+    const grupos = [["Promotores", n.promotores, "var(--promotor)", ""], ["Pasivos", n.pasivos, "var(--pasivo)", "pasivo"], ["Detractores", n.detractores, "var(--detractor)", ""]];
+    const barra = html("div", { class: "segbar", role: "img", "aria-label": grupos.map(([g, v]) => `${g}: ${fmt.entero(v)}`).join(", ") }, cont);
+    for (const [g, v, c, cls] of grupos) {
+      if (!v) continue;
+      const pct = 100 * v / n.respuestas; // proporción solo para dibujar la barra
+      const d = html("div", { class: cls, style: `flex:${v};background:${c}` }, barra, pct >= 12 ? nf(0).format(pct) + " %" : "");
+      d.addEventListener("mousemove", (e) => mostrarTip(e, g, [{ nombre: "Respuestas", valor: fmt.entero(v) }, { nombre: "Participación", valor: nf(1).format(pct) + " %" }]));
+      d.addEventListener("mouseleave", ocultarTip);
+    }
+    leyenda(html("ul", { class: "leyenda" }, cont), grupos.map(([g, v, c]) => ({ nombre: `${g} (${fmt.entero(v)})`, color: c })));
+  }
+  const porCanal = D.canales.map((c) => ({ code: c.code, fila: totalRango("nps", c.code) })).filter((c) => c.fila.respuestas);
+  barrasH(el("g-nps-canal"), {
+    items: porCanal.map((c) => ({ clave: c.code, nombre: nombreCanal(c.code), valor: c.fila.nps, color: COLOR_CANAL[c.code],
+      tip: [{ nombre: "NPS", valor: fmt.nps(c.fila.nps) }, { nombre: "Respuestas", valor: fmt.entero(c.fila.respuestas) }] })),
+    formatoValor: fmt.nps, titulo: "NPS por canal", activo: estado.canal === "Todos" ? null : estado.canal,
+    alClic: (code) => { estado.canal = estado.canal === code ? "Todos" : code; render(); },
+  });
+  const meses = mesesVisibles();
+  const series = canalesActivos().map((code) => {
+    const mm = porMes("nps", code);
+    return { nombre: nombreCanal(code), color: COLOR_CANAL[code], valores: meses.map((m) => mm[m] ? mm[m].nps : null) };
+  });
+  leyenda(el("ley-nps"), series, true);
+  lineas(el("g-nps"), { meses, series, titulo: "NPS mensual por canal", cero: true, formatoEje: (v) => eje.format(v), formatoValor: fmt.nps });
+  const mn = porMes("nps");
+  tabla(el("t-nps"), ["Mes", ...series.map((s) => "NPS " + s.nombre), "Respuestas"],
+    meses.map((m, i) => [mesLargo(m), ...series.map((s) => fmt.nps(s.valores[i])), fmt.entero(mn[m] && mn[m].respuestas)]));
+}
+
+function renderProductos() {
+  const meses = mesesVisibles();
+  const elegidos = D.productos.filter((p) => !estado.producto || String(p.code) === estado.producto);
+  const mp = mensual("products");
+  const series = elegidos.map((p) => ({
+    nombre: p.name, color: colorProducto(p.code),
+    valores: meses.map((m) => { const r = mp.find((x) => x.month_start === m && String(x.product_id) === String(p.code)); return r ? r.ventas_producto_ars : null; }),
+  }));
+  leyenda(el("ley-productos"), series, true);
+  lineas(el("g-productos"), { meses, series, titulo: "Ventas mensuales por producto",
+    formatoEje: (v) => eje.format(v / 1e6) + " M", formatoValor: fmt.millones });
+  tabla(el("t-productos"), ["Mes", ...series.map((s) => s.nombre)], meses.map((m, i) => [mesLargo(m), ...series.map((s) => fmt.pesos(s.valores[i]))]));
+
+  const tot = rango("products").filter((r) => r.level === "product").sort((a, b) => b.ventas_producto_ars - a.ventas_producto_ars);
+  barrasH(el("g-productos-total"), {
+    items: tot.map((p) => ({ clave: String(p.product_id), nombre: nombreProducto(p.product_id).replace(" Bottle", ""), valor: p.ventas_producto_ars, color: colorProducto(p.product_id),
+      tip: [{ nombre: "Ventas", valor: fmt.millones(p.ventas_producto_ars) }, { nombre: "Unidades", valor: fmt.entero(p.unidades_vendidas) }] })),
+    formatoValor: fmt.millones, titulo: "Ventas del período por producto", activo: estado.producto || null,
+    alClic: (id) => { estado.producto = estado.producto === id ? "" : id; render(); },
+  });
+  tabla(el("t-productos-total"), ["Producto", "Ventas", "Unidades"], tot.map((p) => [nombreProducto(p.product_id), fmt.pesos(p.ventas_producto_ars), fmt.entero(p.unidades_vendidas)]));
+
+  const ranking = mensual("ranking").sort((a, b) => a.month_start.localeCompare(b.month_start) || a.posicion - b.posicion);
+  el("tit-ranking").textContent = `Ranking mensual (top ${D.meta.top_n})`;
+  el("ayuda-ranking").textContent = "Puestos de cada mes por ventas de líneas. " +
+    (estado.producto ? `Resaltado: ${nombreProducto(estado.producto)}.` : "Elegí un producto para resaltarlo.");
+  const t = el("t-ranking");
+  t.replaceChildren();
+  const trh = html("tr", {}, html("thead", {}, t));
+  for (const h of ["Mes", "Puesto", "Producto", "Ventas"]) html("th", { scope: "col" }, trh, h);
+  const tb = html("tbody", {}, t);
+  for (const r of ranking) {
+    const clases = [r.posicion === 1 ? "mes-nuevo" : "", estado.producto && String(r.product_id) === estado.producto ? "destacado" : ""].filter(Boolean).join(" ");
+    const tr = html("tr", clases ? { class: clases } : {}, tb);
+    html("td", {}, tr, r.posicion === 1 ? mesLargo(r.month_start) : "");
+    html("td", {}, tr, String(r.posicion));
+    const td = html("td", {}, tr);
+    html("i", { class: "clave", style: "background:" + colorProducto(r.product_id) }, td);
+    td.appendChild(document.createTextNode(nombreProducto(r.product_id)));
+    html("td", {}, tr, fmt.pesos(r.ventas_producto_ars));
+  }
+}
+
+function renderHallazgos() {
+  const cont = el("lista-hallazgos");
+  cont.replaceChildren();
+  for (const h of D.hallazgos) {
+    const li = html("li", { class: "hallazgo" }, cont);
+    html("h3", {}, li, h.titulo);
+    html("p", {}, li, h.texto);
+    html("a", { href: "#" + h.seccion }, li, "Ir al gráfico →");
+  }
+}
+
+// --- Filtros ---------------------------------------------------------------
+const desde = el("f-desde"), hasta = el("f-hasta");
+const ATAJOS = [["Todo", 0, ULTIMO], ...[...new Set(D.meses.map((m) => m.slice(0, 4)))].map((anio) => {
+  const idx = D.meses.map((m, i) => [m, i]).filter(([m]) => m.startsWith(anio)).map(([, i]) => i);
+  return [anio, idx[0], idx[idx.length - 1]];
+})];
+const posicion = (i) => `calc(9px + (100% - 18px) * ${i / ULTIMO})`;
+
+function pintarRango() {
+  desde.max = hasta.max = ULTIMO;
+  desde.value = estado.desde; hasta.value = estado.hasta;
+  desde.setAttribute("aria-valuetext", mesLargo(D.meses[estado.desde]));
+  hasta.setAttribute("aria-valuetext", mesLargo(D.meses[estado.hasta]));
+  // Con los dos mangos juntos, queda arriba el que todavía puede moverse.
+  desde.style.zIndex = estado.desde === estado.hasta && estado.hasta === ULTIMO ? 3 : 1;
+  hasta.style.zIndex = 2;
+  const relleno = el("rango-relleno");
+  relleno.style.left = posicion(estado.desde);
+  relleno.style.width = `calc((100% - 18px) * ${(estado.hasta - estado.desde) / ULTIMO})`;
+  const a = D.meses[estado.desde], b = D.meses[estado.hasta];
+  el("rango-texto").textContent = estado.desde === estado.hasta ? mesAnio(a) : `${mesAnio(a)} – ${mesAnio(b)}`;
+  const at = el("f-atajos");
+  at.replaceChildren();
+  for (const [texto, i, j] of ATAJOS) {
+    const btn = html("button", { type: "button", "aria-pressed": String(estado.desde === i && estado.hasta === j) }, at, texto);
+    btn.addEventListener("click", () => { estado.desde = i; estado.hasta = j; render(); });
+  }
+}
+function pintarEscala() {
+  const esc = el("rango-escala");
+  esc.replaceChildren();
+  D.meses.forEach((m, i) => {
+    if (m.slice(5, 7) === "01" || i === ULTIMO) html("span", { style: "left:" + posicion(i) }, esc, m.slice(5, 7) === "01" ? m.slice(0, 4) : mesCorto(m));
+  });
+}
+let cuadro;
+function alMover(cual) {
+  return () => {
+    const i = +desde.value, j = +hasta.value;
+    if (cual === "desde") { estado.desde = Math.min(i, estado.hasta); }
+    else { estado.hasta = Math.max(j, estado.desde); }
+    pintarRango();
+    cancelAnimationFrame(cuadro);
+    cuadro = requestAnimationFrame(renderDatos);
+  };
+}
+desde.addEventListener("input", alMover("desde"));
+hasta.addEventListener("input", alMover("hasta"));
+
+function pastillas(cont, opciones, clave) {
+  cont.replaceChildren();
+  for (const [valor, texto] of opciones) {
+    const b = html("button", { type: "button", "aria-pressed": String(estado[clave] === valor) }, cont, texto);
+    b.addEventListener("click", () => { estado[clave] = valor; render(); });
+  }
+}
+function opcionesSelect(sel, opciones, clave) {
+  sel.replaceChildren();
+  for (const [valor, texto] of opciones) html("option", { value: valor }, sel, texto);
+  sel.value = estado[clave];
+}
+function pintarControles() {
+  pintarRango();
+  pastillas(el("f-canal"), [["Todos", "Todos"], ...D.canales.map((c) => [c.code, nombreCanal(c.code)])], "canal");
+  opcionesSelect(el("f-provincia"), [["Todas", "Todas"], ...D.provincias.map((p) => [p.code, p.name])], "provincia");
+  opcionesSelect(el("f-producto"), [["", "Todos"], ...D.productos.map((p) => [String(p.code), p.name])], "producto");
+}
+el("f-provincia").addEventListener("change", (e) => { estado.provincia = e.target.value; render(); });
+el("f-producto").addEventListener("change", (e) => { estado.producto = e.target.value; render(); });
+el("f-reset").addEventListener("click", () => { Object.assign(estado, INICIAL); render(); });
+
+function renderDatos() {
+  ocultarTip();
+  renderResumen();
+  renderVentas();
+  renderUsuarios();
+  renderNps();
+  renderProductos();
+}
+function render() {
+  pintarControles();
+  renderDatos();
+}
+
+// Índice: marca la sección visible.
+const enlaces = [...document.querySelectorAll("#indice a")];
+const observador = new IntersectionObserver((entradas) => {
+  for (const e of entradas) if (e.isIntersecting) {
+    enlaces.forEach((a) => a.classList.toggle("activo", a.getAttribute("href") === "#" + e.target.id));
+  }
+}, { rootMargin: "-20% 0px -70% 0px" });
+enlaces.forEach((a) => observador.observe(document.querySelector(a.getAttribute("href"))));
+
+const fecha = (iso) => iso.split("-").reverse().join("/");
+el("pie-datos").textContent = `Datos del ${fecha(D.meta.desde)} al ${fecha(D.meta.hasta)}. Snapshot ${D.meta.snapshot_id.slice(0, 12)}.`;
+el("lateral-pie").textContent = `Corte ${fecha(D.meta.desde)} – ${fecha(D.meta.hasta)}`;
+pintarEscala();
+renderHallazgos();
+render();
+let espera;
+window.addEventListener("resize", () => { clearTimeout(espera); espera = setTimeout(renderDatos, 150); });
+</script>
+</body>
+</html>

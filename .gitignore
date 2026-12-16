@@ -214,22 +214,14 @@ __marimo__/
 # Entorno virtual local
 marketing/
 
-# dbt outputs and temporary Google authentication files
-dbt/logs/
-dbt/dbt_packages/
-gha-creds-*.json
-.venv-cloud/
-
 # Documentos internos de desarrollo (no forman parte de la entrega)
 /PLAN_CORRECCIONES.md
 /COBERTURA_WAREHOUSE.md
 /ROADMAP.md
-/ROADMAP_BIGQUERY.md
 /PLAN_CIERRE.md
 /PERFILADO.md
 /ESTADO_PROYECTO.md
 /VALIDACION.md
-/powerbi/VALIDACION.md
 /WORKFLOW.md
 
 # Skills instaladas y configuración local del MCP
@@ -240,15 +232,6 @@ gha-creds-*.json
 # Copias locales de los adjuntos originales de la consigna
 README (1).md
 Marketing _ TP Final Consigna.docx
-
-# Power BI: estado local, credenciales de conexión/caché y recuperación
-**/.pbi/
-*.pbix
-*.pbit
-*.pbip.bak
-*.pbix.bak
-*.pbix.lock
-*.abf
 
 # Instrucciones y memoria de asistentes de IA (no forman parte de la entrega)
 CLAUDE.md

@@ -4,12 +4,12 @@
 
 Este documento describe las **12 tablas y 108 columnas** exportadas a [dw/](dw/),
 con seis dimensiones, seis hechos, doce PK y 32 FK declaradas en DuckDB.
-Es el diccionario del modelo vigente, no del futuro dashboard Power BI.
+Es el diccionario del warehouse; los KPIs del tablero se documentan en [METRICAS.md](METRICAS.md).
 Complementa el [modelo estrella](dw/modelo_estrella.md) y el [README](README.md).
 
 Fuentes de la definición: [DDL de dimensiones](sql/01_dimensiones.sql),
-[DDL de hechos](sql/02_hechos.sql), [modelos dbt](dbt/models/marts/),
-[contratos dbt](dbt/models/marts/schema.yml) y [pruebas SQL](dbt/tests/).
+[DDL de hechos](sql/02_hechos.sql), [carga](sql/) y
+[pruebas de restricciones](tests/test_warehouse_constraints.py).
 Los CSV contienen valores y encabezados, pero no conservan tipos ni restricciones.
 
 - **Grano:** qué representa exactamente una fila. PK significa clave primaria;
@@ -24,12 +24,12 @@ Los CSV contienen valores y encabezados, pero no conservan tipos ni restriccione
   tienen unidad; salvo dominio explícito, el DDL no impone una enumeración.
   Un valor observado en un CSV no constituye por sí solo una restricción.
 - Las dimensiones no guardan versiones históricas (no hay SCD tipo 2). La carga
-  local reconstruye todo el warehouse; los atributos describen el origen cargado.
+  reconstruye todo el warehouse; los atributos describen el origen cargado.
 
 ### Tiempo, moneda y reglas de negocio
 
 - Histórico: **01/01/2024–30/09/2025**, con corte al 30/09/2025 23:59:59,
-  hora de Argentina. Los `TIMESTAMP` locales y `DATETIME` cloud representan
+  hora de Argentina. Los `TIMESTAMP` representan
   fecha/hora civil sin zona horaria incorporada; no se realiza conversión de zona.
 - Las claves de fecha se obtienen del día del evento, con formato entero `AAAAMMDD`.
   Pedido y líneas usan fecha de pedido; sesiones, inicio; NPS, respuesta.
@@ -54,12 +54,11 @@ Los CSV contienen valores y encabezados, pero no conservan tipos ni restriccione
 
 ### Claves y miembros especiales
 
-En local, las claves de producto, canal, provincia, cliente y tienda se generan
+Las claves de producto, canal, provincia, cliente y tienda se generan
 con `ROW_NUMBER()` ordenado por el ID de negocio. No se debe asumir que son
-iguales al ID ni estables ante cambios en el conjunto de origen. En cloud se usa
-directamente el ID de negocio como clave de esas dimensiones. Para conciliar
-entornos, usar los IDs de negocio, no comparar las claves técnicas.
-`date_key` se deriva del calendario en ambos entornos. Los hechos conservan sus
+iguales al ID ni estables ante cambios en el conjunto de origen. Para conciliar
+con el origen, usar los IDs de negocio, no las claves técnicas.
+`date_key` se deriva del calendario. Los hechos conservan sus
 IDs originales como PK; no generan otra clave sustituta.
 
 - `dim_customer.customer_key = -1`: fila «Desconocido». Solo ella permite ID,
@@ -81,9 +80,9 @@ IDs originales como PK; no generan otra clave sustituta.
 **Propósito:** identificar el canal comercial. **Grano:** un canal.
 **Origen:** `raw.channel`. **PK:** `channel_key`. **FK:** ninguna.
 
-| Columna | Tipo local | Nulo | Significado, dominio y transformación |
+| Columna | Tipo DuckDB | Nulo | Significado, dominio y transformación |
 |---|---|---|---|
-| `channel_key` | INTEGER | No | Clave técnica PK; numeración local por `channel_id`; en cloud, ID de origen. |
+| `channel_key` | INTEGER | No | Clave técnica PK; numeración por `channel_id`. |
 | `channel_id` | INTEGER | No | ID de negocio del canal, único; directo. |
 | `code` | VARCHAR | No | Código del canal, único; directo; sin lista cerrada impuesta por DDL. |
 | `name` | VARCHAR | No | Nombre legible del canal; directo. |
@@ -94,9 +93,9 @@ IDs originales como PK; no generan otra clave sustituta.
 **Grano:** un cliente, más una fila `-1`. **Origen:** `raw.customer` y fila sintética.
 **PK:** `customer_key`. **FK:** ninguna.
 
-| Columna | Tipo local | Nulo | Significado, dominio y transformación |
+| Columna | Tipo DuckDB | Nulo | Significado, dominio y transformación |
 |---|---|---|---|
-| `customer_key` | INTEGER | No | PK; numeración local por `customer_id`, ID en cloud; positivo para reales, `-1` desconocido. |
+| `customer_key` | INTEGER | No | PK; numeración por `customer_id`; positivo para reales, `-1` desconocido. |
 | `customer_id` | INTEGER | Solo -1 | ID original único; directo para reales, `NULL` en desconocido. |
 | `email` | VARCHAR | Solo -1 | Email único exacto y no vacío; directo para reales, `NULL` en desconocido. |
 | `first_name` | VARCHAR | No | Nombre original; literal `Desconocido` en la fila `-1`. |
@@ -108,11 +107,9 @@ IDs originales como PK; no generan otra clave sustituta.
 
 **Propósito:** calendario compartido con varios roles de fecha.
 **Grano:** un día. **Origen:** calendario generado, no un CSV fuente.
-**PK:** `date_key`. **FK:** ninguna. Local: 01/01/2024–30/09/2025 inclusive.
-Cloud: desde 01/01/2024 hasta el máximo día de actividad de pedidos, sesiones,
-NPS, pagos, despachos y entregas incluidos en staging.
+**PK:** `date_key`. **FK:** ninguna. Cubre 01/01/2024–30/09/2025 inclusive.
 
-| Columna | Tipo local | Nulo | Significado, dominio y transformación |
+| Columna | Tipo DuckDB | Nulo | Significado, dominio y transformación |
 |---|---|---|---|
 | `date_key` | INTEGER | No | PK; fecha codificada como entero `AAAAMMDD`. |
 | `date_value` | DATE | No | Día de calendario único, sin hora. |
@@ -133,9 +130,9 @@ no de `CHECK` específicos para sus atributos.
 `raw.product_category` (categoría y su padre inmediato).
 **PK:** `product_key`. **FK:** ninguna declarada.
 
-| Columna | Tipo local | Nulo | Significado, dominio y transformación |
+| Columna | Tipo DuckDB | Nulo | Significado, dominio y transformación |
 |---|---|---|---|
-| `product_key` | INTEGER | No | PK; numeración local por `product_id`; en cloud, ID de origen. |
+| `product_key` | INTEGER | No | PK; numeración por `product_id`. |
 | `product_id` | INTEGER | No | ID de negocio único del producto; directo. |
 | `sku` | VARCHAR | No | Código SKU único; directo. |
 | `name` | VARCHAR | No | Nombre del producto; directo. |
@@ -150,9 +147,9 @@ no de `CHECK` específicos para sus atributos.
 **Grano:** una provincia. **Origen:** `raw.province`.
 **PK:** `province_key`. **FK:** ninguna.
 
-| Columna | Tipo local | Nulo | Significado, dominio y transformación |
+| Columna | Tipo DuckDB | Nulo | Significado, dominio y transformación |
 |---|---|---|---|
-| `province_key` | INTEGER | No | PK; numeración local por `province_id`; en cloud, ID de origen. |
+| `province_key` | INTEGER | No | PK; numeración por `province_id`. |
 | `province_id` | INTEGER | No | ID original único de provincia; directo. |
 | `code` | VARCHAR | No | Código original único de provincia; no se transforma a otro estándar geográfico. |
 | `name` | VARCHAR | No | Nombre original de provincia. |
@@ -165,9 +162,9 @@ no de `CHECK` específicos para sus atributos.
 **PK:** `store_key`. **FK:** ninguna declarada; `address_id` es linaje al origen,
 no FK a una dimensión de direcciones. `province_code` tampoco es una FK declarada.
 
-| Columna | Tipo local | Nulo | Significado, dominio y transformación |
+| Columna | Tipo DuckDB | Nulo | Significado, dominio y transformación |
 |---|---|---|---|
-| `store_key` | INTEGER | No | PK; numeración local por `store_id`, ID en cloud; positivo para reales, `-1` sin tienda. |
+| `store_key` | INTEGER | No | PK; numeración por `store_id`; positivo para reales, `-1` sin tienda. |
 | `store_id` | INTEGER | Solo -1 | ID de negocio único; directo para reales. |
 | `name` | VARCHAR | No | Nombre original; literal `Sin tienda` para `-1`. |
 | `address_id` | INTEGER | Solo -1 | ID original de dirección de tienda; directo de `store`. |
@@ -187,7 +184,7 @@ registros, pero no autorizan a sumar importes después de un cruce uno a muchos.
 **Origen:** `raw.sales_order`, `raw.address` (dirección de envío) y dimensiones.
 **PK:** `order_id`. **FK:** cinco, detalladas en las filas siguientes.
 
-| Columna | Tipo local | Nulo | Significado, dominio y transformación |
+| Columna | Tipo DuckDB | Nulo | Significado, dominio y transformación |
 |---|---|---|---|
 | `order_id` | BIGINT | No | PK; ID original del pedido. |
 | `date_key` | INTEGER | No | FK → `dim_date.date_key`; día de `order_date`. |
@@ -215,7 +212,7 @@ un reemplazo automático por provincia de tienda.
 **Origen:** `raw.sales_order_item`, pedido transformado y `dim_product`.
 **PK:** `order_item_id`. **FK:** siete (pedido y seis dimensiones).
 
-| Columna | Tipo local | Nulo | Significado, dominio y transformación |
+| Columna | Tipo DuckDB | Nulo | Significado, dominio y transformación |
 |---|---|---|---|
 | `order_item_id` | BIGINT | No | PK; ID original de la línea. |
 | `order_id` | BIGINT | No | FK → `fact_sales_order.order_id`; pedido original de la línea. |
@@ -238,7 +235,7 @@ un reemplazo automático por provincia de tienda.
 **Grano:** una sesión. **Origen:** `raw.web_session` y dimensiones.
 **PK:** `session_id`. **FK:** dos.
 
-| Columna | Tipo local | Nulo | Significado, dominio y transformación |
+| Columna | Tipo DuckDB | Nulo | Significado, dominio y transformación |
 |---|---|---|---|
 | `session_id` | BIGINT | No | PK; ID original de sesión, no identificador de persona anónima. |
 | `date_key` | INTEGER | No | FK → `dim_date.date_key`; día de inicio de sesión. |
@@ -261,7 +258,7 @@ corresponde al acuerdo de KPIs, no se resuelve en este diccionario.
 **Grano:** una respuesta, no un cliente único.
 **Origen:** `raw.nps_response` y dimensiones. **PK:** `nps_id`. **FK:** tres.
 
-| Columna | Tipo local | Nulo | Significado, dominio y transformación |
+| Columna | Tipo DuckDB | Nulo | Significado, dominio y transformación |
 |---|---|---|---|
 | `nps_id` | BIGINT | No | PK; ID original de respuesta. |
 | `date_key` | INTEGER | No | FK → `dim_date.date_key`; día de respuesta, no de compra. |
@@ -284,12 +281,12 @@ atribuirlos a través de otras compras del cliente.
 **Origen:** `raw.payment`, pedido transformado y calendario.
 **PK:** `payment_id`. **FK:** siete.
 
-| Columna | Tipo local | Nulo | Significado, dominio y transformación |
+| Columna | Tipo DuckDB | Nulo | Significado, dominio y transformación |
 |---|---|---|---|
 | `payment_id` | BIGINT | No | PK; ID original del pago. |
 | `order_id` | BIGINT | No | FK → `fact_sales_order.order_id`; pedido original asociado. |
 | `order_date_key` | INTEGER | No | FK → `dim_date.date_key`; fecha comercial heredada del pedido. |
-| `paid_date_key` | INTEGER | Sí | FK → `dim_date.date_key`; día de `paid_at` mediante `LEFT JOIN`; `NULL` sin fecha o sin coincidencia en calendario local. |
+| `paid_date_key` | INTEGER | Sí | FK → `dim_date.date_key`; día de `paid_at` mediante `LEFT JOIN`; `NULL` sin fecha o sin coincidencia en el calendario. |
 | `channel_key` | INTEGER | No | FK → `dim_channel.channel_key`; heredada del pedido. |
 | `customer_key` | INTEGER | No | FK → `dim_customer.customer_key`; heredada del pedido. |
 | `store_key` | INTEGER | No | FK → `dim_store.store_key`; heredada del pedido, admite `-1`. |
@@ -308,13 +305,13 @@ atribuirlos a través de otras compras del cliente.
 **Origen:** `raw.shipment`, pedido transformado y calendario.
 **PK:** `shipment_id`. **FK:** ocho.
 
-| Columna | Tipo local | Nulo | Significado, dominio y transformación |
+| Columna | Tipo DuckDB | Nulo | Significado, dominio y transformación |
 |---|---|---|---|
 | `shipment_id` | BIGINT | No | PK; ID original de envío. |
 | `order_id` | BIGINT | No | FK → `fact_sales_order.order_id`; pedido original asociado. |
 | `order_date_key` | INTEGER | No | FK → `dim_date.date_key`; fecha comercial heredada del pedido. |
-| `shipped_date_key` | INTEGER | Sí | FK → `dim_date.date_key`; día de despacho por `LEFT JOIN`; `NULL` sin fecha o sin coincidencia en calendario local. |
-| `delivered_date_key` | INTEGER | Sí | FK → `dim_date.date_key`; día de entrega por `LEFT JOIN`; `NULL` sin fecha o sin coincidencia en calendario local. |
+| `shipped_date_key` | INTEGER | Sí | FK → `dim_date.date_key`; día de despacho por `LEFT JOIN`; `NULL` sin fecha o sin coincidencia en el calendario. |
+| `delivered_date_key` | INTEGER | Sí | FK → `dim_date.date_key`; día de entrega por `LEFT JOIN`; `NULL` sin fecha o sin coincidencia en el calendario. |
 | `channel_key` | INTEGER | No | FK → `dim_channel.channel_key`; heredada del pedido. |
 | `customer_key` | INTEGER | No | FK → `dim_customer.customer_key`; heredada del pedido. |
 | `store_key` | INTEGER | No | FK → `dim_store.store_key`; heredada del pedido, admite `-1`. |
@@ -352,28 +349,9 @@ El DW no permite reconstruir direcciones completas ni consultar teléfono,
 fecha de creación de producto, moneda por pedido o dirección de facturación.
 La cobertura de una fuente no significa que todos sus atributos se exporten.
 
-## Diferencias de implementación local y cloud
+## Fechas fuera del calendario
 
-| Aspecto | DuckDB local | BigQuery / dbt |
-|---|---|---|
-| Enteros | `INTEGER` de 32 bits y `BIGINT` de 64 bits según las tablas. | `INT64` (también denominado `INTEGER`) para ambos. |
-| Texto y booleanos | `VARCHAR`, `BOOLEAN`. | `STRING`, `BOOL`/`BOOLEAN`. |
-| Dinero | `DECIMAL(12,2)`, conversión explícita al insertar. | `NUMERIC`, origen cargado con ese tipo; no impone automáticamente precisión `(12,2)`. |
-| Fecha/hora | `DATE`, `TIMESTAMP` sin zona. | `DATE`, `DATETIME` del origen; no confundir con `TIMESTAMP` UTC de BigQuery. |
-| Claves dimensionales | Numeración por ID de negocio en cinco dimensiones. | IDs de negocio como claves; miembros `-1` equivalentes. |
-| Calendario | Intervalo histórico fijo. | Hasta el máximo evento incluido en staging. |
-| Fuentes | Los 13 CSV históricos de `raw/`. | Histórico más lotes diarios con estado `complete`, mediante `UNION ALL` en staging de dirección, cliente, pedido, línea, pago, envío y sesión. Canal, producto, categorías, provincia, tienda y NPS solo usan histórico. |
-| Restricciones | PK, FK, unicidad, nulabilidad y `CHECK` declarados en DDL; rechazan cargas inválidas. | Los modelos no imponen las restricciones del DDL local; contratos de pruebas dbt verifican integridad después de construir. Una prueba no equivale a rechazo transaccional al insertar. |
-| Publicación | CSV históricos generados por `run_sql.py`. | Tablas de marts y resultados `kpi_*`, publicados para Power BI en `ecobottle_bi`; estos últimos no forman parte de las 12 exportaciones de este diccionario. |
-
-Las nulabilidades y dominios documentados son el contrato esperado, no una
-afirmación sobre el indicador físico `NULLABLE` de cada columna en BigQuery.
-Las pruebas genéricas cubren unicidad, relaciones, obligatorios y dominios;
-`warehouse_constraints.sql` cubre excepciones de cliente/tienda, email vacío,
-cantidad y duración. Otros tests verifican finanzas, conservación de fuentes,
-miembros desconocidos y sesiones. Su ejecución real en cloud requiere credenciales.
-
-Los eventos opcionales fuera del calendario local pueden conservar fecha/hora
+Los eventos opcionales fuera del calendario pueden conservar fecha/hora
 pero no clave de fecha por el `LEFT JOIN`; no interpretar siempre una clave
 nula como ausencia de evento. Las fechas obligatorias usan uniones internas:
 un origen fuera de alcance o sin correspondencia exige revisar conservación de
@@ -393,9 +371,8 @@ filas; no es una regla para descartar silenciosamente datos.
   mensuales sin reconstruir numeradores y denominadores.
 - No inferir canal comercial de `source`, personas únicas de sesiones anónimas,
   conversión sesión–pedido, ni producto/provincia de una respuesta NPS.
-- Separar siempre el histórico de la extensión sintética diaria al conciliar
-  con las cifras del README. No se definen aquí nuevas reglas de KPIs, filtros
-  ni relaciones de Power BI pendientes de acuerdo.
+- Las reglas de KPIs y filtros están en [METRICAS.md](METRICAS.md); este
+  documento no define otras.
 
 ## Comprobación documental
 
@@ -425,4 +402,4 @@ PY
 ```
 
 Esta comprobación verifica cobertura, no sustituye la revisión semántica frente
-al SQL ni la auditoría del warehouse. No requiere regenerar CSV ni cargar cloud.
+al SQL ni la auditoría del warehouse. No requiere regenerar CSV.

@@ -13,7 +13,7 @@ def rows(directory, family):
 
 def charts(directory):
     contexts = {r["canal"]: r["context_id"] for r in rows(directory, "contexts")
-                if r["periodo"] == "Corte original" and r["provincia"] == "Todas"}
+                if r["periodo"] == "Histórico" and r["provincia"] == "Todas"}
     sales = [(r["month_start"][:7], Decimal(r["ventas_ars"]))
              for r in rows(directory, "sales")
              if r["context_id"] == contexts["Todos"] and r["level"] == "month"]

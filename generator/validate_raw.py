@@ -287,12 +287,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Valida que los CSV de raw/ respeten las reglas del sistema de origen de EcoBottle.", formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dir", type=Path, default=Path(__file__).resolve().parent.parent / "raw",
                         help="carpeta con los CSV (default: raw/)")
-    parser.add_argument("--snapshot", type=datetime.fromisoformat, default=SNAPSHOT,
-                        help="corte para validar una combinación de histórico y lotes diarios")
     args = parser.parse_args()
     data = load(args.dir)
     report = Report()
-    validate(data, report, snapshot=args.snapshot, end=args.snapshot.date())
+    validate(data, report)
     summary(data)
     if report.failures:
         print(f"\n{report.failures} reglas con fallas")
