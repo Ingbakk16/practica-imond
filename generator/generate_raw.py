@@ -1,4 +1,18 @@
 #!/usr/bin/env python3
+"""Generador reproducible de los datos de ejemplo de EcoBottle AR (carpeta raw/).
+
+Simula el sistema transaccional (OLTP) de EcoBottle: clientes que se registran,
+compran online o en tienda, pagan, reciben envíos, navegan la web y responden la
+encuesta NPS. Todas las tablas se derivan de esa simulación, por lo que fechas,
+montos y estados son coherentes entre sí.
+
+Uso:
+    python generator/generate_raw.py                     # semilla 42, escribe en raw/
+    python generator/generate_raw.py --seed 7 --out tmp/  # otra semilla / carpeta
+
+Solo usa la biblioteca estándar (Python 3.9+). Las reglas de negocio simuladas
+están documentadas en generator/README.md.
+"""
 from __future__ import annotations
 
 import argparse
@@ -11,22 +25,28 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-START = date(2024, 1, 1)
-END = date(2025, 9, 30)
+# ---------------------------------------------------------------------------
+# Parámetros generales
+# ---------------------------------------------------------------------------
+START = date(2024, 1, 1)                      # primer día con pedidos
+END = date(2025, 9, 30)                       # último día con pedidos
 START_DT = datetime.combine(START, time())
-SNAPSHOT = datetime(2025, 9, 30, 23, 59, 59)
+SNAPSHOT = datetime(2025, 9, 30, 23, 59, 59)  # momento de la extracción
 
 TARGET_ONLINE_ORDERS = 7300
 TARGET_OFFLINE_ORDERS = 4700
 TARGET_SESSIONS = 100_000
-PRE_EXISTING_CUSTOMERS = 650
-NEWSLETTER_ONLY_CUSTOMERS = 180
-P_NEW_CUSTOMER = {1: 0.24, 2: 0.20}
+PRE_EXISTING_CUSTOMERS = 650       # clientes registrados antes de 2024
+NEWSLETTER_ONLY_CUSTOMERS = 180    # se registran en la web pero nunca compran
+P_NEW_CUSTOMER = {1: 0.24, 2: 0.20}  # prob. de que un pedido sea de un cliente nuevo
 
-TAX_RATE = 0.21
-FREE_SHIPPING_FROM = 45000.00
-SHIPPING_FEE = {1: 1200.00, 2: 1500.00, 3: 1500.00, 4: 1800.00}
+TAX_RATE = 0.21                    # IVA sobre el subtotal (los precios de lista no incluyen IVA)
+FREE_SHIPPING_FROM = 45000.00      # subtotal desde el cual el envío es gratis
+SHIPPING_FEE = {1: 1200.00, 2: 1500.00, 3: 1500.00, 4: 1800.00}  # por provincia destino
 
+# ---------------------------------------------------------------------------
+# Catálogos
+# ---------------------------------------------------------------------------
 CHANNELS = [(1, "ONLINE", "Tienda Online"), (2, "OFFLINE", "Tiendas Físicas")]
 PROVINCES = [(1, "Buenos Aires", "BA"), (2, "Córdoba", "CBA"), (3, "Santa Fe", "SF"), (4, "Mendoza", "MZA")]
 PROVINCE_WEIGHTS = {1: 0.44, 2: 0.22, 3: 0.21, 4: 0.13}
@@ -38,6 +58,7 @@ PRODUCTS = [
 ]
 LIST_PRICE = {p[0]: p[4] for p in PRODUCTS}
 
+# provincia -> [(ciudad, código postal, característica telefónica, peso)]
 CITIES = {
     1: [("La Plata", "1900", "221", 0.30), ("Mar del Plata", "7600", "223", 0.22),
         ("Quilmes", "1878", "11", 0.20), ("San Isidro", "1642", "11", 0.16),
@@ -49,9 +70,10 @@ CITIES = {
     4: [("Mendoza", "5500", "261", 0.50), ("Godoy Cruz", "5501", "261", 0.30),
         ("San Rafael", "5600", "260", 0.20)],
 }
-FAST_CITIES = {"La Plata", "Quilmes", "San Isidro"}
+FAST_CITIES = {"La Plata", "Quilmes", "San Isidro"}  # cerca del depósito online
 BIG_CITIES = {"Córdoba", "Rosario", "Santa Fe", "Mendoza", "Godoy Cruz"}
 
+# store_id -> (nombre, provincia, calle, ciudad, cp, apertura). address_id = store_id
 STORES = {
     1: ("Tienda BA", 1, "Av. 7 1045", "La Plata", "1900", datetime(2023, 3, 15, 10, 0)),
     2: ("Tienda CBA", 2, "Av. Colón 480", "Córdoba", "5000", datetime(2023, 5, 10, 10, 0)),
@@ -99,12 +121,13 @@ NPS_COMMENTS = {
     "detractor_refund": ["Tuve que devolverlo"],
 }
 
+# Tiendas cerradas y sin despachos del correo
 HOLIDAYS = {date(2024, 1, 1), date(2024, 5, 1), date(2024, 12, 25),
             date(2025, 1, 1), date(2025, 5, 1), date(2025, 12, 25)}
 
 ONLINE_HOURS = [3, 2, 1.2, 0.8, 0.6, 0.7, 1.2, 2, 3, 4, 5, 5.5,
                 6, 6, 5.5, 5.5, 5.5, 6, 7, 8, 9, 9.5, 8, 5]
-STORE_HOURS = {
+STORE_HOURS = {  # horario de atención: lunes a sábado de 10 a 21
     "weekday": {10: 4, 11: 6, 12: 7, 13: 6, 14: 5, 15: 5, 16: 6, 17: 8, 18: 9, 19: 8, 20: 5},
     "saturday": {10: 5, 11: 8, 12: 9, 13: 9, 14: 8, 15: 8, 16: 8, 17: 8, 18: 7, 19: 6, 20: 4},
 }
@@ -114,20 +137,23 @@ MONTH_SEASON = {1: 1.15, 2: 1.10, 3: 1.05, 4: 0.95, 5: 0.95, 6: 0.92,
 SPORT_SHARE = {1: 0.60, 2: 0.55, 3: 0.42, 4: 0.40, 5: 0.42, 6: 0.52,
                7: 0.32, 8: 0.34, 9: 0.40, 10: 0.42, 11: 0.50, 12: 0.58}
 ONLINE_WEEKDAY = [1.10, 1.05, 1.00, 1.00, 0.95, 0.85, 1.05]
-OFFLINE_WEEKDAY = [0.85, 0.85, 0.90, 0.95, 1.15, 1.60, 0.00]
+OFFLINE_WEEKDAY = [0.85, 0.85, 0.90, 0.95, 1.15, 1.60, 0.00]  # domingo cerrado
 
 
+# ---------------------------------------------------------------------------
+# Calendario comercial
+# ---------------------------------------------------------------------------
 @dataclass
 class DayInfo:
-    online: float = 1.0
-    offline: float = 1.0
-    traffic: float = 1.0
-    promo_discount: float = 0.0
+    online: float = 1.0          # multiplicador de pedidos online
+    offline: float = 1.0         # multiplicador de ventas en tienda
+    traffic: float = 1.0         # multiplicador de tráfico web
+    promo_discount: float = 0.0  # descuento de campaña (Hot Sale, Cyber, Black Friday)
     free_shipping: bool = False
-    campaign: bool = False
-    email_day: bool = False
-    sport_share: float = 0.45
-    extra_transit: tuple = (0, 0)
+    campaign: bool = False       # campaña paga en redes -> más tráfico "ads"
+    email_day: bool = False      # envío de newsletter -> más tráfico "direct"/"referral"
+    sport_share: float = 0.45    # prob. de que un pedido de un solo producto sea Sport B
+    extra_transit: tuple = (0, 0)  # días hábiles extra de demora del correo
 
 
 def nth_weekday(year: int, month: int, weekday: int, n: int) -> date:
@@ -156,12 +182,12 @@ def build_day_info(d: date) -> DayInfo:
         info.traffic *= 2.4
         info.promo_discount, info.free_shipping, info.campaign = 0.20, True, True
         info.extra_transit = (1, 2)
-    if in_range(d, date(2024, 11, 4), date(2024, 11, 6)):
+    if in_range(d, date(2024, 11, 4), date(2024, 11, 6)):  # CyberMonday
         info.online *= 2.6
         info.traffic *= 2.0
         info.promo_discount, info.free_shipping, info.campaign = 0.15, True, True
         info.extra_transit = (1, 2)
-    if in_range(d, date(2024, 11, 29), date(2024, 12, 1)):
+    if in_range(d, date(2024, 11, 29), date(2024, 12, 1)):  # Black Friday
         info.online *= 2.0
         info.offline *= 1.3
         info.traffic *= 1.7
@@ -181,11 +207,11 @@ def build_day_info(d: date) -> DayInfo:
         info.online *= 1.25
         info.offline *= 1.3
         info.sport_share = 0.30
-    if in_range(d, date(y, 2, 15), date(y, 3, 10)):
+    if in_range(d, date(y, 2, 15), date(y, 3, 10)):  # vuelta a clases
         info.online *= 1.3
         info.offline *= 1.35
         info.sport_share = 0.35
-    if in_range(d, date(y, 12, 10), date(y, 12, 24)):
+    if in_range(d, date(y, 12, 10), date(y, 12, 24)):  # fiestas
         info.online *= 1.8
         info.offline *= 2.0
         info.traffic *= 1.5
@@ -193,11 +219,11 @@ def build_day_info(d: date) -> DayInfo:
     if in_range(d, date(y, 12, 26), date(y, 12, 31)):
         info.online *= 0.8
         info.offline *= 0.8
-    if d.weekday() == 1 and (d.day - 1) // 7 in (1, 3):
+    if d.weekday() == 1 and (d.day - 1) // 7 in (1, 3):  # newsletter: 2.º y 4.º martes
         info.online *= 1.25
         info.traffic *= 1.3
         info.email_day = True
-    if in_range(d, date(2024, 7, 1), date(2024, 8, 31)):
+    if in_range(d, date(2024, 7, 1), date(2024, 8, 31)):  # demoras del correo
         info.extra_transit = (2, 5)
     if d in HOLIDAYS:
         info.offline = 0.0
@@ -216,6 +242,9 @@ def add_business_days(d: date, n: int) -> date:
     return d
 
 
+# ---------------------------------------------------------------------------
+# Entidades de la simulación
+# ---------------------------------------------------------------------------
 @dataclass
 class Address:
     province_id: int
@@ -236,14 +265,14 @@ class Customer:
     created_at: datetime
     province_id: int
     city: tuple
-    pref: str
-    propensity: float
-    active_until: datetime
+    pref: str                    # ONLINE / OFFLINE / OMNI
+    propensity: float            # qué tan seguido compra
+    active_until: datetime       # a partir de acá deja de comprar (churn)
     addresses: list = field(default_factory=list)
     status: str = "A"
     deactivated_at: datetime | None = None
     last_order_at: datetime | None = None
-    next_order_at: datetime | None = None
+    next_order_at: datetime | None = None  # no vuelve a comprar antes de esta fecha
     last_activity: datetime | None = None
     customer_id: int | None = None
 
@@ -260,17 +289,17 @@ class Order:
     store_id: int | None
     shipping_address: Address
     billing_address: Address | None
-    lines: list
+    lines: list                  # [(product_id, qty, unit_price, discount, line_total)]
     subtotal: float
     tax: float
     shipping_fee: float
     total: float
-    ships: bool
+    ships: bool                  # tiene envío (online o envío desde tienda)
     session_start: datetime | None = None
     method: str = ""
     paid_at: datetime | None = None
     failed_at: datetime | None = None
-    cancelled_at: datetime | None = None
+    cancelled_at: datetime | None = None  # cancelación después del pago
     refunded_at: datetime | None = None
     shipped_at: datetime | None = None
     delivered_at: datetime | None = None
@@ -288,6 +317,9 @@ class Session:
     device: str
 
 
+# ---------------------------------------------------------------------------
+# Simulación
+# ---------------------------------------------------------------------------
 class Simulation:
     def __init__(self, seed: int):
         self.rng = random.Random(seed)
@@ -308,6 +340,7 @@ class Simulation:
             for sid, (_, prov, street, city, cp, opened) in STORES.items()
         }
 
+    # -- utilidades ---------------------------------------------------------
     def pick(self, weights: dict):
         return self.rng.choices(list(weights), weights=list(weights.values()))[0]
 
@@ -342,6 +375,7 @@ class Simulation:
                 used.add(value)
                 return value
 
+    # -- clientes y direcciones ---------------------------------------------
     def make_email(self, first: str, last: str) -> str:
         def ascii_lower(s: str) -> str:
             return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
@@ -421,11 +455,12 @@ class Simulation:
             span = (START_DT - earliest).total_seconds()
             created = earliest + timedelta(seconds=span * self.rng.random() ** 0.8)
             self.new_customer(created, pref, province)
+        # Registrados en la web (newsletter) que nunca compran
         span = (SNAPSHOT - START_DT).total_seconds()
         for _ in range(NEWSLETTER_ONLY_CUSTOMERS):
             created = START_DT + timedelta(seconds=self.rng.uniform(0, span))
             self.new_customer(created, "ONLINE", with_address=False)
-            self.pool_online.pop()
+            self.pool_online.pop()  # no participan de la elección de compradores
             self.w_online.pop()
 
     def pick_active(self, pool: list, weights: list, t: datetime) -> Customer | None:
@@ -437,11 +472,12 @@ class Simulation:
                 continue
             if c.active_until > t:
                 return c
-            i = pool.index(c)
+            i = pool.index(c)  # abandonó: no vuelve a comprar
             pool.pop(i)
             weights.pop(i)
         return None
 
+    # -- pedidos ------------------------------------------------------------
     def simulate_orders(self) -> None:
         online_base = TARGET_ONLINE_ORDERS / sum(i.online for i in self.info.values())
         offline_base = TARGET_OFFLINE_ORDERS / sum(i.offline for i in self.info.values())
@@ -460,12 +496,12 @@ class Simulation:
             session_start = t - self.seconds(4 * 60, 35 * 60)
             c = None
             if rng.random() >= P_NEW_CUSTOMER[1]:
-                if rng.random() < 0.06:
+                if rng.random() < 0.06:  # cliente de tienda que prueba la web
                     p = self.pick(PROVINCE_WEIGHTS)
                     c = self.pick_active(self.pool_offline[p], self.w_offline[p], t)
                 else:
                     c = self.pick_active(self.pool_online, self.w_online, t)
-            if c is None:
+            if c is None:  # se registra al iniciar la sesión en la que compra
                 c = self.new_customer(session_start, self.random_pref("ONLINE"))
             session_start = max(session_start, c.created_at)
             shipping = self.choose_shipping_address(c, session_start, t)
@@ -477,10 +513,10 @@ class Simulation:
             c = None
             if rng.random() >= P_NEW_CUSTOMER[2]:
                 c = self.pick_active(self.pool_offline[province], self.w_offline[province], t)
-            if c is None:
+            if c is None:  # se registra en la caja
                 home = province if rng.random() < 0.97 else self.pick(PROVINCE_WEIGHTS)
                 c = self.new_customer(t - self.seconds(60, 240), self.random_pref("OFFLINE"), home)
-            ships = rng.random() < 0.05
+            ships = rng.random() < 0.05  # envío a domicilio desde la tienda
             shipping = c.addresses[0] if ships else self.store_addresses[store]
             billing = c.addresses[0] if rng.random() < 0.65 else None
 
@@ -502,7 +538,7 @@ class Simulation:
         self.orders.append(order)
 
     def choose_shipping_address(self, c: Customer, session_start: datetime, t: datetime) -> Address:
-        if len(c.addresses) < 3 and self.rng.random() < 0.07:
+        if len(c.addresses) < 3 and self.rng.random() < 0.07:  # carga una dirección nueva en el checkout
             province = c.province_id if self.rng.random() < 0.8 else self.pick(PROVINCE_WEIGHTS)
             created = session_start + (t - session_start) * self.rng.uniform(0.2, 0.9)
             address = self.new_address(province, self.random_city(province), created)
@@ -518,21 +554,21 @@ class Simulation:
             products = [1, 2]
         else:
             products = [2] if rng.random() < info.sport_share else [1]
-        bulk = rng.random() < 0.008
+        bulk = rng.random() < 0.008  # compras corporativas / regalos
         if bulk:
             pct = 0.15
         elif channel == 1:
             if info.promo_discount:
                 pct = info.promo_discount
             elif info.email_day and rng.random() < 0.30:
-                pct = 0.10
+                pct = 0.10  # cupón del newsletter
             else:
                 pct = 0.05 if rng.random() < 0.04 else 0.0
         else:
             if info.promo_discount and rng.random() < 0.5:
                 pct = 0.10
             else:
-                pct = 0.10 if rng.random() < 0.06 else 0.0
+                pct = 0.10 if rng.random() < 0.06 else 0.0  # promo bancaria
         lines = []
         for pid in products:
             qty = rng.randint(6, 15) if bulk else self.pick({1: 0.56, 2: 0.27, 3: 0.11, 4: 0.06})
@@ -541,6 +577,7 @@ class Simulation:
             lines.append((pid, qty, price, discount, round(qty * price - discount, 2)))
         return lines
 
+    # -- pagos y envíos -----------------------------------------------------
     def make_ref(self, o: Order) -> str | None:
         rng = self.rng
         alnum = string.ascii_uppercase + string.digits
@@ -557,6 +594,7 @@ class Simulation:
         return self.unique(self.used_refs, make)
 
     def dispatch_time(self, paid_at: datetime) -> datetime:
+        """Pagos confirmados antes de las 13 h de un día hábil salen ese día; si no, el siguiente."""
         d = paid_at.date()
         if not (is_business_day(d) and paid_at.hour < 13):
             d = add_business_days(d, 1)
@@ -592,7 +630,7 @@ class Simulation:
                     o.paid_at = t0 + self.seconds(15, 240)
             else:
                 x = rng.random()
-                if x < 0.22:
+                if x < 0.22:  # cupón de pago en efectivo (Rapipago / Pago Fácil), vence a las 72 h
                     if rng.random() < 0.25:
                         o.failed_at = t0 + timedelta(hours=72)
                     else:
@@ -603,7 +641,7 @@ class Simulation:
                     o.paid_at = t0 + self.seconds(30, 720)
         else:
             o.method = self.pick({"CASH": 0.38, "CARD": 0.50, "TRANSFER": 0.12})
-            if o.method == "CARD" and rng.random() < 0.025:
+            if o.method == "CARD" and rng.random() < 0.025:  # tarjeta rechazada, se anula la venta
                 o.failed_at = t0 + self.seconds(30, 120)
             else:
                 o.paid_at = t0 + self.seconds(10, 180)
@@ -611,11 +649,11 @@ class Simulation:
             return
         o.transaction_ref = self.make_ref(o)
         if not o.ships:
-            if rng.random() < 0.02:
+            if rng.random() < 0.02:  # devolución en tienda
                 o.refunded_at = o.paid_at + timedelta(days=rng.uniform(1, 25))
             return
         dispatch = self.dispatch_time(o.paid_at)
-        if o.channel_id == 1 and rng.random() < 0.015:
+        if o.channel_id == 1 and rng.random() < 0.015:  # el cliente cancela antes del despacho
             o.cancelled_at = o.paid_at + (dispatch - o.paid_at) * rng.uniform(0.1, 0.9)
             return
         o.shipped_at = dispatch
@@ -625,6 +663,7 @@ class Simulation:
         if rng.random() < (0.08 if days > 8 else 0.03):
             o.refunded_at = o.delivered_at + timedelta(days=rng.uniform(2, 15))
 
+    # -- NPS ----------------------------------------------------------------
     def nps_answer(self, o: Order) -> tuple:
         rng = self.rng
         late = False
@@ -658,6 +697,7 @@ class Simulation:
         return score, comment
 
     def simulate_nps(self) -> None:
+        """Encuesta 7 días después de la entrega (compras en tienda: al día siguiente)."""
         rng = self.rng
         for o in self.orders:
             if o.paid_at is None or o.cancelled_at:
@@ -676,11 +716,12 @@ class Simulation:
             if responded > SNAPSHOT:
                 continue
             score, comment = self.nps_answer(o)
-            customer = None if rng.random() < 0.04 else o.customer
+            customer = None if rng.random() < 0.04 else o.customer  # respuesta anónima
             if customer:
                 customer.touch(responded)
             self.nps.append((responded, customer, o.channel_id, score, comment))
 
+    # -- sesiones web -------------------------------------------------------
     def session_source(self, d: date, identified: bool) -> str:
         info = self.info.get(d, DayInfo())
         if info.campaign:
@@ -703,11 +744,11 @@ class Simulation:
         if start < START_DT or start > SNAPSHOT:
             return
         if end is None:
-            if self.rng.random() < 0.30:
+            if self.rng.random() < 0.30:  # rebote
                 end = start + self.seconds(5, 60)
             else:
                 end = start + timedelta(seconds=round(min(self.rng.lognormvariate(math.log(360), 0.8), 4500)))
-        if end > SNAPSHOT or self.rng.random() < 0.03:
+        if end > SNAPSHOT or self.rng.random() < 0.03:  # sesión abierta o sin evento de cierre
             end = None
         source = self.session_source(start.date(), customer is not None)
         self.sessions.append(Session(start, end, customer, source, self.session_device(source, start)))
@@ -721,12 +762,13 @@ class Simulation:
                 continue
             c = o.customer
             self.add_session(o.session_start, c, o.order_date + self.seconds(30, 480))
-            for _ in range(self.pick({0: 0.45, 1: 0.30, 2: 0.17, 3: 0.08})):
+            for _ in range(self.pick({0: 0.45, 1: 0.30, 2: 0.17, 3: 0.08})):  # sesiones de búsqueda previas
                 start = o.order_date - self.seconds(3 * 3600, 10 * 86400)
                 identified = start >= c.created_at and rng.random() < 0.6
                 self.add_session(start, c if identified else None)
 
     def mark_inactive(self) -> None:
+        """Algunos clientes sin compras recientes piden la baja (status = 'I')."""
         for c in self.customers:
             if c.last_order_at is None:
                 eligible = c.created_at < SNAPSHOT - timedelta(days=180)
@@ -738,7 +780,7 @@ class Simulation:
                     c.status, c.deactivated_at = "I", deactivated
 
     def simulate_browsing_sessions(self) -> None:
-        rate = {"ONLINE": 0.9, "OMNI": 0.7, "OFFLINE": 0.15}
+        rate = {"ONLINE": 0.9, "OMNI": 0.7, "OFFLINE": 0.15}  # sesiones logueadas por mes
         max_weight = max(ONLINE_HOURS)
         for c in self.customers:
             start = max(c.created_at, START_DT)
@@ -761,6 +803,7 @@ class Simulation:
             for _ in range(self.poisson(base * self.info[d].traffic)):
                 self.add_session(self.online_time(d), None)
 
+    # -- ejecución y salida -------------------------------------------------
     def run(self) -> None:
         self.create_initial_customers()
         self.simulate_orders()
@@ -774,6 +817,7 @@ class Simulation:
         self.assign_ids()
 
     def assign_ids(self) -> None:
+        """IDs autoincrementales en orden cronológico, como en una base real."""
         self.customers.sort(key=lambda c: c.created_at)
         for i, c in enumerate(self.customers, start=1):
             c.customer_id = i
@@ -848,7 +892,7 @@ class Simulation:
                 7_000_000_000 + i, o.order_id, o.method, pay_status, money(o.total),
                 ts(o.paid_at) if paid else None, o.transaction_ref if paid else None,
             ))
-            if o.ships and paid:
+            if o.ships and paid:  # el envío se crea al confirmarse el pago
                 if visible(o.cancelled_at):
                     ship_status = "CANCELLED"
                 elif visible(o.delivered_at):
@@ -903,7 +947,7 @@ class Simulation:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generador reproducible de los datos de ejemplo de EcoBottle AR (carpeta raw/).", formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--seed", type=int, default=42, help="semilla aleatoria (default: 42)")
     parser.add_argument("--out", type=Path, default=Path(__file__).resolve().parent.parent / "raw",
                         help="carpeta de salida (default: raw/)")

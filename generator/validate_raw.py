@@ -1,4 +1,14 @@
 #!/usr/bin/env python3
+"""Valida que los CSV de raw/ respeten las reglas del sistema de origen de EcoBottle.
+
+Uso:
+    python generator/validate_raw.py              # valida raw/
+    python generator/validate_raw.py --dir tmp/   # valida otra carpeta
+
+Imprime cada regla con OK/FALLA y, al final, los KPIs mensuales esperados
+(útiles para comparar contra el dashboard). Sale con código 1 si algo falla.
+Solo usa la biblioteca estándar (Python 3.9+).
+"""
 from __future__ import annotations
 
 import argparse
@@ -34,6 +44,7 @@ DOMAINS = [
     ("payment", "status", {"PENDING", "PAID", "FAILED", "REFUNDED"}),
     ("shipment", "status", {"READY", "SHIPPED", "DELIVERED", "CANCELLED"}),
 ]
+# (estado pedido, estado pago, estado envío) válidos. None = sin envío.
 VALID_STATES = {
     ("CREATED", "PENDING", None),
     ("CANCELLED", "FAILED", None),
@@ -41,9 +52,9 @@ VALID_STATES = {
     ("PAID", "PAID", "READY"),
     ("PAID", "PAID", "SHIPPED"),
     ("FULFILLED", "PAID", "DELIVERED"),
-    ("FULFILLED", "PAID", None),
+    ("FULFILLED", "PAID", None),       # venta en tienda
     ("REFUNDED", "REFUNDED", "DELIVERED"),
-    ("REFUNDED", "REFUNDED", None),
+    ("REFUNDED", "REFUNDED", None),    # devolución en tienda
 }
 
 
@@ -80,8 +91,7 @@ def load(folder: Path) -> dict:
     return data
 
 
-def validate(d: dict, r: Report, snapshot: datetime = SNAPSHOT, end=None) -> None:
-    end = end or END
+def validate(d: dict, r: Report) -> None:
     by_id = {name: {row[pk]: row for row in d[name]} for name, pk in TABLES.items()}
     orders, items, pays, ships = d["sales_order"], d["sales_order_item"], d["payment"], d["shipment"]
     customers, addresses, sessions, nps = by_id["customer"], by_id["address"], d["web_session"], d["nps_response"]
@@ -194,10 +204,10 @@ def validate(d: dict, r: Report, snapshot: datetime = SNAPSHOT, end=None) -> Non
         ("customer", ["created_at"]), ("address", ["created_at"]), ("sales_order", ["order_date"]),
         ("payment", ["paid_at"]), ("shipment", ["shipped_at", "delivered_at"]),
         ("web_session", ["started_at", "ended_at"]), ("nps_response", ["responded_at"])]
-        for row in d[name] for col in cols if row[col] and ts(row[col]) > snapshot]
-    r.check(f"Nada posterior al corte ({snapshot})", all_ts)
+        for row in d[name] for col in cols if row[col] and ts(row[col]) > SNAPSHOT]
+    r.check(f"Nada posterior al corte ({SNAPSHOT})", all_ts)
     r.check("Pedidos dentro del período",
-            [o["order_id"] for o in orders if not START_DT <= ts(o["order_date"]) <= snapshot or ts(o["order_date"]).date() > end])
+            [o["order_id"] for o in orders if not START_DT <= ts(o["order_date"]) <= SNAPSHOT or ts(o["order_date"]).date() > END])
     r.check("Pedido posterior al alta del cliente",
             [o["order_id"] for o in orders if ts(o["order_date"]) < ts(customers[o["customer_id"]]["created_at"])])
     r.check("Direcciones del pedido creadas antes del pedido",
@@ -234,7 +244,7 @@ def validate(d: dict, r: Report, snapshot: datetime = SNAPSHOT, end=None) -> Non
         if o["status"] in ("FULFILLED", "REFUNDED"):
             s = ship_by_order[o["order_id"]]
             done = ts(s[0]["delivered_at"]) if s else ts(o["order_date"])
-            wait = timedelta(days=7) if s else timedelta(days=1)
+            wait = timedelta(days=7) if s else timedelta(days=1)  # la encuesta sale a las 10 h de ese día
             delivered[(o["customer_id"], o["channel_id"])].append(done.date() + wait)
     r.check("NPS respondido después de la entrega (7 días) o de la compra en tienda (día siguiente)",
             [n["nps_id"] for n in nps if n["customer_id"]
@@ -244,10 +254,11 @@ def validate(d: dict, r: Report, snapshot: datetime = SNAPSHOT, end=None) -> Non
         last_order[o["customer_id"]] = max(last_order.get(o["customer_id"], ts(o["order_date"])), ts(o["order_date"]))
     r.check("Clientes inactivos sin compras en los últimos 90 días",
             [c for c, row in customers.items() if row["status"] == "I" and c in last_order
-              and last_order[c] > snapshot - timedelta(days=90)])
+             and last_order[c] > SNAPSHOT - timedelta(days=90)])
 
 
 def summary(d: dict) -> None:
+    """KPIs mensuales según las definiciones de la consigna."""
     month = lambda value: value[:7]
     orders = {o["order_id"]: o for o in d["sales_order"]}
     sales = defaultdict(float)
@@ -284,7 +295,7 @@ def summary(d: dict) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Valida que los CSV de raw/ respeten las reglas del sistema de origen de EcoBottle.", formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dir", type=Path, default=Path(__file__).resolve().parent.parent / "raw",
                         help="carpeta con los CSV (default: raw/)")
     args = parser.parse_args()
